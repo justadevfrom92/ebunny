@@ -1011,9 +1011,7 @@ div.btn.disabled { display: inline-flex; align-items: center; user-select: none;
 .up-avail { font-size: .78rem; font-weight: 600; text-decoration: none; margin-top: 2px; }
 .up-avail-available { color: var(--ok); } .up-avail-busy { color: var(--warn); } .up-avail-out { color: var(--bad); }
 /* Account → Two-Step Sign-in */
-.two-step-setup { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
-.two-step-setup .qr svg { width: 200px; height: 200px; display: block; background: #fff; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
-.two-step-setup p { margin: 0; }
-@media (max-width: 860px) { .two-step-setup { grid-template-columns: minmax(0, 1fr); } }
+.two-step-key { font-size: 1.15rem; letter-spacing: .08em; background: var(--row); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; word-break: break-all; }
+.form-stack > p { margin: 0; }
 .backup-codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
 .backup-codes span { background: var(--row); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; text-align: center; font-size: 1rem; letter-spacing: .05em; }

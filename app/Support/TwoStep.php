@@ -2,10 +2,6 @@
 
 namespace App\Support;
 
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
 use Illuminate\Support\Str;
 
 /**
@@ -60,12 +56,6 @@ class TwoStep
         $issuer = (string) config('brand.name', config('app.name'));
 
         return 'otpauth://totp/'.rawurlencode($issuer.':'.$email).'?secret='.$secret.'&issuer='.rawurlencode($issuer).'&digits=6&period=30';
-    }
-
-    /** The QR code for that, as an SVG to put in the page. */
-    public static function qrSvg(string $uri): string
-    {
-        return (new Writer(new ImageRenderer(new RendererStyle(200, 1), new SvgImageBackEnd)))->writeString($uri);
     }
 
     /** Ten backup codes like "K7Q2-9XPM", each usable once. */

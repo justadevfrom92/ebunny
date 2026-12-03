@@ -347,14 +347,13 @@ class AccountController extends Controller
 
     // ---------- Two-step sign-in ----------
 
-    /** Off, being set up (QR code + key to confirm), or on (backup codes left, new codes, turn off). */
+    /** Off, being set up (the key for their app, then a code to confirm), or on (backup codes left, new codes, turn off). */
     public function twoStep(Request $request): View
     {
         $u = $request->user();
         $pending = $u->hasTwoStep() ? null : $request->session()->get('two_step_setup');
-        $uri = $pending ? TwoStep::uri($pending, $u->email) : null;
 
-        return view('backend.account.two-step', ['u' => $u, 'pending' => $pending, 'qr' => $uri ? TwoStep::qrSvg($uri) : null,
+        return view('backend.account.two-step', ['u' => $u, 'pending' => $pending, 'uri' => $pending ? TwoStep::uri($pending, $u->email) : null,
             'key' => $pending ? TwoStep::pretty($pending) : null, 'codes' => $request->session()->get('two_step_codes'),
             'loggedInAs' => $request->session()->has('impersonator_id')]);
     }

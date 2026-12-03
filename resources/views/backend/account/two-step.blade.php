@@ -41,11 +41,11 @@
             </div>
         @elseif ($pending)
             <div class="panel"><div class="panel-head"><h2>Set Up Your App</h2></div>
-                <div class="panel-body two-step-setup">
-                    <div class="qr" aria-label="QR code to scan">{!! $qr !!}</div>
+                <div class="panel-body">
                     <form method="post" action="{{ route('admin.account.two-step.confirm') }}" class="form-stack">@csrf
-                        <p><b>1.</b> Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password…) and scan this code.</p>
-                        <p class="help">Can't scan? Add it by hand with this key: <span class="mono">{{ $key }}</span></p>
+                        <p><b>1.</b> Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password…), choose to add an account by entering a key, and type this key (time-based, 6 digits):</p>
+                        <div class="two-step-key mono">{{ $key }}</div>
+                        <p class="help">On a phone, <a href="{{ $uri }}">tap here</a> to open your authenticator app with the key filled in.</p>
                         <p><b>2.</b> Type the 6-digit code the app shows.</p>
                         <div class="field"><label for="code">Code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required autofocus>
                             @error('code')<div class="help" style="color:var(--red)">{{ $message }}</div>@enderror</div>

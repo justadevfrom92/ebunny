@@ -34,7 +34,7 @@ class TwoStepSignInTest extends TestCase
         $this->post('/admin/my/two-step/start', ['password' => 'wrong'])->assertSessionHasErrors('password');
         $this->post('/admin/my/two-step/start', ['password' => 'password'])->assertRedirect('/admin/my/two-step');
         $secret = session('two_step_setup');
-        $this->get('/admin/my/two-step')->assertSee('Set Up Your App')->assertSee('<svg', false)->assertSee(TwoStep::pretty($secret));
+        $this->get('/admin/my/two-step')->assertSee('Set Up Your App')->assertSee(TwoStep::pretty($secret))->assertSee('otpauth://totp/', false);
         $this->post('/admin/my/two-step/confirm', ['code' => '000000'])->assertSessionHasErrors('code');
         $this->post('/admin/my/two-step/confirm', ['code' => TwoStep::code($secret, intdiv(time(), 30))])->assertRedirect('/admin/my/two-step');
         $codes = session('two_step_codes');
