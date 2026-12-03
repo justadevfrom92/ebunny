@@ -302,6 +302,7 @@ return [
                 ['Availability', 'admin.account.availability'],
                 ['Settings', 'admin.settings'],
                 ['Change Password', 'admin.account.password'],
+                ['Two-Step Sign-in', 'admin.account.two-step'],
             ],
         ],
     ],

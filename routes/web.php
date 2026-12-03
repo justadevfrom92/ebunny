@@ -141,6 +141,9 @@ Route::prefix('admin')->group(function () {
     // Admin sign-in is the employee login (guard "web"); a My Account customer login never opens these pages
     Route::middleware('guest:web')->group(function () {
         Route::get('login', [Backend\AuthController::class, 'show'])->name('admin.login');
+        // Two-step sign-in: the code from their authenticator app, after a correct password
+        Route::get('login/two-step', [Backend\AuthController::class, 'twoStepForm'])->name('admin.login.two-step');
+        Route::post('login/two-step', [Backend\AuthController::class, 'twoStep'])->middleware('throttle:6,1')->name('admin.login.two-step.check');
         Route::post('login', [Backend\AuthController::class, 'login'])->middleware('throttle:10,1')->name('admin.login.attempt');
     });
 
@@ -182,6 +185,11 @@ Route::prefix('admin')->group(function () {
             Route::post('signed-in/{signIn}/block', 'deviceBlock')->whereNumber('signIn')->name('device.block');
             Route::post('signed-in/{signIn}/report', 'deviceReport')->whereNumber('signIn')->name('device.report');
             Route::delete('blocked/{block}', 'unblock')->name('unblock');
+            Route::get('two-step', 'twoStep')->name('two-step');
+            Route::post('two-step/start', 'twoStepStart')->name('two-step.start');
+            Route::post('two-step/confirm', 'twoStepConfirm')->name('two-step.confirm');
+            Route::post('two-step/backup-codes', 'twoStepNewCodes')->name('two-step.codes');
+            Route::delete('two-step', 'twoStepOff')->name('two-step.off');
             Route::get('work', 'work')->name('work');
             Route::get('bookmarks', 'bookmarks')->name('bookmarks');
             Route::delete('bookmarks/{customer}', 'removeBookmark')->name('bookmarks.remove');
@@ -656,6 +664,7 @@ Route::prefix('admin')->group(function () {
             Route::get('users/new', [Backend\Sheriff\UserController::class, 'create'])->name('users.create');
             Route::get('users/{user}', [Backend\Sheriff\UserController::class, 'show'])->name('users.show');
             Route::post('users/{user}/log-in-as', [Backend\Sheriff\UserController::class, 'logInAs'])->name('users.login-as');
+            Route::delete('users/{user}/two-step', [Backend\Sheriff\UserController::class, 'twoStepOff'])->name('users.two-step-off');
             Route::get('users/{user}/edit', [Backend\Sheriff\UserController::class, 'edit'])->name('users.edit');
             Route::patch('users/{user}', [Backend\Sheriff\UserController::class, 'update'])->name('users.update');
             Route::get('users/{user}/history', [Backend\HistoryController::class, 'user'])->name('users.history');

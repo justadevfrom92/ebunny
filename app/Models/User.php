@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\RecordsHistory;
 use App\Support\AdminApps;
+use App\Support\TwoStep;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -13,9 +14,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Hash;
 
 #[Fillable(['name', 'email', 'password', 'role_id', 'active', 'last_login_at', 'employee_id', 'title', 'department', 'manager_id', 'phone_ext', 'location', 'hired_on', 'company', 'access_ends_on', 'extra_perms', 'denied_perms', 'access_note', 'notification_prefs', 'availability', 'out_until', 'out_note', 'start_page', 'signature'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -39,6 +41,9 @@ class User extends Authenticatable
             'notification_prefs' => 'array',
             'denied_perms' => 'array',
             'out_until' => 'date',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -120,6 +125,41 @@ class User extends Authenticatable
         }
 
         return in_array($perm, $this->role?->perms ?? [], true) || in_array($perm, $this->extra_perms ?? [], true);
+    }
+
+    /** Two-step sign-in is on: a code from their authenticator app (or a backup code) is asked for after the password. */
+    public function hasTwoStep(): bool
+    {
+        return $this->two_factor_confirmed_at !== null && $this->two_factor_secret;
+    }
+
+    /** A 6-digit app code, or one of their backup codes (used up when it works). */
+    public function passesTwoStep(string $code): bool
+    {
+        if (! $this->hasTwoStep()) {
+            return false;
+        }
+        if (TwoStep::verify($this->two_factor_secret, $code)) {
+            return true;
+        }
+        $code = strtoupper(trim($code));
+        foreach ($this->two_factor_recovery_codes ?? [] as $i => $hash) {
+            if (Hash::check($code, $hash)) {
+                $left = $this->two_factor_recovery_codes;
+                unset($left[$i]);
+                $this->forceFill(['two_factor_recovery_codes' => array_values($left)])->save();
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Backup codes not used yet. */
+    public function backupCodesLeft(): int
+    {
+        return count($this->two_factor_recovery_codes ?? []);
     }
 
     public const AVAILABILITY = ['available' => ['Available', 'ok'], 'busy' => ['Busy', 'warn'], 'out' => ['Out of Office', 'bad']];

@@ -33,6 +33,9 @@
             <dt>Email</dt><dd><a href="mailto:{{ $u->email }}">{{ $u->email }}</a></dd>
             <dt>Phone Ext.</dt><dd>{{ $u->phone_ext ?? '—' }}</dd>
             <dt>Status</dt><dd>@include('backend.partials.pill', $u->active ? ['text' => 'Can sign in', 'tone' => 'ok'] : ['text' => 'Disabled', 'tone' => 'bad'])</dd>
+            <dt>Two-Step Sign-in</dt><dd>@if ($u->hasTwoStep())@include('backend.partials.pill', ['text' => 'On', 'tone' => 'ok']) <span class="muted">{{ $u->backupCodesLeft() }} backup codes left</span>
+                <form method="post" action="{{ route('sheriff.users.two-step-off', $u) }}" class="inline" data-confirm="Turn off {{ $u->name }}'s two-step sign-in?|For a lost phone: their password alone will sign them in until they turn it on again.|Turn Off">@csrf @method('delete')<button class="btn sm ghost">Turn Off</button></form>
+                @else @include('backend.partials.pill', ['text' => 'Off', 'tone' => '']) @endif</dd>
             <dt>Last Sign-in</dt><dd>{{ $u->last_login_at?->format('n/j/Y g:i A') ?? 'Never' }}@if ($u->last_login_at) <span class="muted">({{ $u->last_login_at->diffForHumans() }})</span>@endif</dd>
             <dt>Recent Sign-ins</dt><dd>@forelse ($logins as $l)<div class="help">{{ $l->created_at->format('n/j g:i A') }} · {{ $l->summary }}</div>@empty — @endforelse</dd>
         </dl></div></div>

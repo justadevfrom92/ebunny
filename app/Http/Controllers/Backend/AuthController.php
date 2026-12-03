@@ -52,30 +52,75 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials + ['active' => true], $request->boolean('remember'))) {
+        // Check the password without signing in yet: a blocked device or two-step sign-in may still stop it
+        if (! Auth::validate($credentials + ['active' => true])) {
             throw ValidationException::withMessages([
                 'email' => 'That email and password do not match an active account.',
             ])->redirectTo(route('admin.login'));
         }
+        $user = Auth::getLastAttempted();
 
         // A device the person blocked (My Profile → Signed In On) can't sign in to their account
-        if (UserBlock::blocks($request->user(), $request)) {
-            $blockedId = $request->user()->id;
-            Auth::guard('web')->logout();
-            History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $blockedId, 'action' => 'logged', 'summary' => 'Sign-in refused: blocked device '.$request->ip()]);
+        if (UserBlock::blocks($user, $request)) {
+            History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $user->id, 'action' => 'logged', 'summary' => 'Sign-in refused: blocked device '.$request->ip()]);
             throw ValidationException::withMessages(['email' => 'This device was blocked from signing in to that account. Ask an administrator if you think this is wrong.'])->redirectTo(route('admin.login'));
         }
+
+        // Two-step sign-in: the password was right; now the code from their app (Account → Two-Step Sign-in)
+        if ($user->hasTwoStep()) {
+            $request->session()->put('two_step', ['id' => $user->id, 'remember' => $request->boolean('remember'), 'at' => now()->timestamp]);
+
+            return redirect()->route('admin.login.two-step');
+        }
+
+        return $this->finishSignIn($request, $user, $request->boolean('remember'));
+    }
+
+    /** Signed in: a fresh session, the sign-in recorded, then where they were going (or their start page). */
+    private function finishSignIn(Request $request, User $user, bool $remember, string $how = 'password'): RedirectResponse
+    {
+        Auth::login($user, $remember);
         $request->session()->regenerate();
-        $request->session()->forget('impersonator_id');
-        UserSignIn::start($request, $request->user());
-        $request->user()->forceFill(['last_login_at' => now()])->save();
-        History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $request->user()->id,
-            'action' => 'logged', 'summary' => 'Signed in to the admin', 'data' => ['user_agent' => substr((string) $request->userAgent(), 0, 250)]]);
+        $request->session()->forget(['impersonator_id', 'two_step']);
+        UserSignIn::start($request, $user);
+        $user->forceFill(['last_login_at' => now()])->save();
+        History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $user->id,
+            'action' => 'logged', 'summary' => 'Signed in to the admin'.($how === 'two_step' ? ' (two-step)' : ''), 'data' => ['user_agent' => substr((string) $request->userAgent(), 0, 250)]]);
 
         // Only go back to an admin page (not a My Account page left over in the session)
         $intended = (string) $request->session()->pull('url.intended');
 
-        return redirect(str_starts_with($intended, url('admin')) && rtrim($intended, '/') !== url('admin') ? $intended : $request->user()->startUrl());
+        return redirect(str_starts_with($intended, url('admin')) && rtrim($intended, '/') !== url('admin') ? $intended : $user->startUrl());
+    }
+
+    /** Two-step sign-in: the page asking for the code (only right after a correct password, for 10 minutes). */
+    public function twoStepForm(Request $request): View|RedirectResponse
+    {
+        $p = $request->session()->get('two_step');
+        if (! $p || $p['at'] < now()->subMinutes(10)->timestamp) {
+            return redirect()->route('admin.login')->withErrors(['email' => 'Sign in again.']);
+        }
+
+        return view('backend.auth.two-step', ['user' => User::find($p['id'])]);
+    }
+
+    public function twoStep(Request $request): RedirectResponse
+    {
+        $p = $request->session()->get('two_step');
+        $user = $p && $p['at'] >= now()->subMinutes(10)->timestamp ? User::where('active', true)->find($p['id']) : null;
+        if (! $user) {
+            $request->session()->forget('two_step');
+
+            return redirect()->route('admin.login')->withErrors(['email' => 'Sign in again.']);
+        }
+        $code = (string) $request->validate(['code' => ['required', 'string', 'max:20']])['code'];
+        if (! $user->passesTwoStep($code)) {
+            History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $user->id, 'action' => 'logged', 'summary' => 'Two-step code wrong']);
+
+            return back()->withErrors(['code' => 'That code didn\'t work. Use the 6-digit code your app shows now, or one of your backup codes.']);
+        }
+
+        return $this->finishSignIn($request, $user, (bool) $p['remember'], 'two_step');
     }
 
     /** End "Log in as": switch back to the person who started it. */

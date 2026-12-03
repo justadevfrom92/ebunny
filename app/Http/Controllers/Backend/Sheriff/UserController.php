@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend\Sheriff;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminNotification;
 use App\Models\HistoryItem;
 use App\Models\Role;
 use App\Models\User;
@@ -57,6 +58,16 @@ class UserController extends Controller
             'activity' => HistoryItem::with('customer')->where('user_id', $user->id)->latest('created_at')->latest('id')->limit(20)->get(),
             'logins' => HistoryItem::where('model', 'AdminLogin_model')->where('record_id', $user->id)->latest('created_at')->limit(6)->get(),
         ]);
+    }
+
+    /** Lost phone and backup codes: turn their two-step sign-in off so their password works on its own; they turn it on again with a new phone. */
+    public function twoStepOff(Request $request, User $user): RedirectResponse
+    {
+        $user->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'two_factor_recovery_codes' => null])->save();
+        History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $user->id, 'action' => 'updated', 'summary' => 'Two-step sign-in turned off by '.$request->user()->name]);
+        AdminNotification::notify($user, 'security', 'Your two-step sign-in was turned off', $request->user()->name.' turned it off in Sheriff. Turn it on again in Account → Two-Step Sign-in.', route('admin.account.two-step'));
+
+        return back()->with('status', $user->name.'\'s two-step sign-in is off.');
     }
 
     /** Sign in as this person to see the admin the way they do. The session remembers who you are so you can switch back. */

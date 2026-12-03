@@ -16,6 +16,7 @@ use App\Models\UserBlock;
 use App\Models\UserSignIn;
 use App\Support\AdminApps;
 use App\Support\History;
+use App\Support\TwoStep;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -342,6 +343,72 @@ class AccountController extends Controller
             'access_note' => ($extra || $denied) ? ($data['access_note'] ?? $u->access_note) : null]);
 
         return redirect()->to(route('admin.account.profile').'#access')->with('status', $name.': '.($u->fresh()->hasPerm($perm) ? 'you can open it' : 'no access').'.');
+    }
+
+    // ---------- Two-step sign-in ----------
+
+    /** Off, being set up (QR code + key to confirm), or on (backup codes left, new codes, turn off). */
+    public function twoStep(Request $request): View
+    {
+        $u = $request->user();
+        $pending = $u->hasTwoStep() ? null : $request->session()->get('two_step_setup');
+        $uri = $pending ? TwoStep::uri($pending, $u->email) : null;
+
+        return view('backend.account.two-step', ['u' => $u, 'pending' => $pending, 'qr' => $uri ? TwoStep::qrSvg($uri) : null,
+            'key' => $pending ? TwoStep::pretty($pending) : null, 'codes' => $request->session()->get('two_step_codes'),
+            'loggedInAs' => $request->session()->has('impersonator_id')]);
+    }
+
+    /** Turn On: a new key for their app (kept in the session until they confirm a code from it). */
+    public function twoStepStart(Request $request): RedirectResponse
+    {
+        abort_if($request->session()->has('impersonator_id') || $request->user()->hasTwoStep(), 403);
+        $request->validate(['password' => ['required', 'current_password']], ['password.current_password' => 'That is not your current password.']);
+        $request->session()->put('two_step_setup', TwoStep::newSecret());
+
+        return redirect()->route('admin.account.two-step');
+    }
+
+    /** The code their app shows proves it's set up: two-step sign-in is on, and here are their backup codes (shown once). */
+    public function twoStepConfirm(Request $request): RedirectResponse
+    {
+        abort_if($request->session()->has('impersonator_id'), 403);
+        $secret = $request->session()->get('two_step_setup') ?? abort(404);
+        $code = (string) $request->validate(['code' => ['required', 'string', 'max:10']])['code'];
+        if (! TwoStep::verify($secret, $code)) {
+            return back()->withErrors(['code' => 'That code didn\'t match. Type the 6-digit code your app shows now.']);
+        }
+        $codes = TwoStep::newBackupCodes();
+        $request->user()->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now(),
+            'two_factor_recovery_codes' => array_map(fn ($c) => Hash::make($c), $codes)])->save();
+        $request->session()->forget('two_step_setup');
+        $request->session()->flash('two_step_codes', $codes);
+        History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $request->user()->id, 'action' => 'updated', 'summary' => 'Turned on two-step sign-in']);
+
+        return redirect()->route('admin.account.two-step')->with('status', 'Two-step sign-in is on.');
+    }
+
+    /** New backup codes (the old ones stop working). */
+    public function twoStepNewCodes(Request $request): RedirectResponse
+    {
+        abort_if($request->session()->has('impersonator_id') || ! $request->user()->hasTwoStep(), 403);
+        $request->validate(['password' => ['required', 'current_password']], ['password.current_password' => 'That is not your current password.']);
+        $codes = TwoStep::newBackupCodes();
+        $request->user()->forceFill(['two_factor_recovery_codes' => array_map(fn ($c) => Hash::make($c), $codes)])->save();
+        $request->session()->flash('two_step_codes', $codes);
+        History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $request->user()->id, 'action' => 'updated', 'summary' => 'Made new two-step backup codes']);
+
+        return redirect()->route('admin.account.two-step')->with('status', 'New backup codes made. The old ones no longer work.');
+    }
+
+    public function twoStepOff(Request $request): RedirectResponse
+    {
+        abort_if($request->session()->has('impersonator_id'), 403);
+        $request->validate(['password' => ['required', 'current_password']], ['password.current_password' => 'That is not your current password.']);
+        $request->user()->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'two_factor_recovery_codes' => null])->save();
+        History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $request->user()->id, 'action' => 'updated', 'summary' => 'Turned off two-step sign-in']);
+
+        return redirect()->route('admin.account.two-step')->with('status', 'Two-step sign-in is off.');
     }
 
     // ---------- My Work, My Bookmarks, My Team, Availability, start page and signature ----------
