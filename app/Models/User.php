@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\RecordsHistory;
 use App\Support\AdminApps;
+use App\Support\PasswordRules;
 use App\Support\TwoStep;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -16,7 +17,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
 
-#[Fillable(['name', 'email', 'password', 'role_id', 'active', 'last_login_at', 'employee_id', 'title', 'department', 'manager_id', 'phone_ext', 'location', 'hired_on', 'company', 'access_ends_on', 'extra_perms', 'denied_perms', 'access_note', 'notification_prefs', 'availability', 'out_until', 'out_note', 'start_page', 'signature'])]
+#[Fillable(['name', 'email', 'password', 'role_id', 'active', 'last_login_at', 'employee_id', 'title', 'department', 'manager_id', 'phone_ext', 'location', 'hired_on', 'company', 'access_ends_on', 'extra_perms', 'denied_perms', 'access_note', 'notification_prefs', 'availability', 'out_until', 'out_note', 'start_page', 'signature', 'password_changed_at'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
@@ -41,6 +42,7 @@ class User extends Authenticatable
             'notification_prefs' => 'array',
             'denied_perms' => 'array',
             'out_until' => 'date',
+            'password_changed_at' => 'datetime',
             'two_factor_secret' => 'encrypted',
             'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at' => 'datetime',
@@ -125,6 +127,21 @@ class User extends Authenticatable
         }
 
         return in_array($perm, $this->role?->perms ?? [], true) || in_array($perm, $this->extra_perms ?? [], true);
+    }
+
+    /** A changed password is remembered (no reuse) and dated (it expires). Set by an administrator, they change it at next sign-in. */
+    protected static function booted(): void
+    {
+        static::saving(function (User $u) {
+            if ($u->isDirty('password') && ! $u->isDirty('password_changed_at')) {
+                $u->password_changed_at = now();
+            }
+        });
+        static::saved(function (User $u) {
+            if ($u->wasChanged('password') || $u->wasRecentlyCreated) {
+                PasswordRules::record($u);
+            }
+        });
     }
 
     /** Two-step sign-in is on: a code from their authenticator app (or a backup code) is asked for after the password. */

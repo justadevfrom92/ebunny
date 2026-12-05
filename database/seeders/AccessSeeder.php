@@ -20,7 +20,7 @@ class AccessSeeder extends Seeder
         foreach ($users as $u) {
             User::updateOrCreate(['email' => $u['email']], [
                 'name' => $u['name'],
-                'password' => $password,
+                'password' => $password, 'password_changed_at' => now(),
                 'role_id' => Role::where('name', $u['role'])->value('id'),
                 'active' => $u['active'],
                 'employee_id' => $u['employee_id'] ?? null, 'title' => $u['title'] ?? null, 'department' => $u['department'] ?? null,

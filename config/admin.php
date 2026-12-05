@@ -328,6 +328,13 @@ return [
     'departments' => ['Customer Service', 'Pricing', 'Marketing', 'Finance', 'AI Operations', 'IT', 'Management'],
 
     // Extra permissions a role can hold besides app access
+    // Employee password rules: shortest allowed, how many past passwords can't be reused, days before a new one is needed (0 = never)
+    'passwords' => [
+        'min_length' => (int) env('ADMIN_PASSWORD_MIN', 12),
+        'remember' => (int) env('ADMIN_PASSWORD_REMEMBER', 5),
+        'max_age_days' => (int) env('ADMIN_PASSWORD_MAX_AGE_DAYS', 90),
+    ],
+
     'permissions' => [
         'refunds' => 'Refunds & reversals',
     ],

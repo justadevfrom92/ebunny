@@ -119,12 +119,12 @@ class AdminTest extends TestCase
     {
         $admin = $this->user();
         $csr = $this->user('csr@example.com');
-        $this->actingAs($admin)->patch('/admin/sheriff/users/'.$csr->id, ['password' => 'a-brand-new-password'])->assertRedirect();
+        $this->actingAs($admin)->patch('/admin/sheriff/users/'.$csr->id, ['password' => 'a-brand-new-password-26'])->assertRedirect();
 
         $item = HistoryItem::where('model', 'User_model')->where('record_id', $csr->id)->latest('id')->firstOrFail();
         $this->assertSame(['(hidden)', '(changed)'], $item->changes['password']);
         $this->assertArrayNotHasKey('password', $item->data);
-        $this->assertStringNotContainsString('a-brand-new-password', json_encode($item->toArray()));
+        $this->assertStringNotContainsString('a-brand-new-password-26', json_encode($item->toArray()));
     }
 
     public function test_new_admin_app_can_be_created_opened_edited_and_deleted(): void

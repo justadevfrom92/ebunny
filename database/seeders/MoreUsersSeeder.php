@@ -98,7 +98,7 @@ class MoreUsersSeeder extends Seeder
 
     private function make(array $attrs, string $password): void
     {
-        $u = User::updateOrCreate(['email' => $attrs['email']], $attrs + ['password' => $password, 'active' => true]);
+        $u = User::updateOrCreate(['email' => $attrs['email']], $attrs + ['password' => $password, 'password_changed_at' => now(), 'active' => true]);
         $u->forceFill(['last_login_at' => ($u->active ? now()->subMinutes(mt_rand(20, 60 * 24 * 9)) : now()->subMonths(2))])->save();
     }
 }

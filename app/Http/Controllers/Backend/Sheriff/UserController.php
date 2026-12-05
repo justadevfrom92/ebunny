@@ -10,11 +10,11 @@ use App\Models\User;
 use App\Models\UserSignIn;
 use App\Support\AdminApps;
 use App\Support\History;
+use App\Support\PasswordRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 /**
@@ -127,9 +127,9 @@ class UserController extends Controller
 
                 return back()->with('status', $user->name.($user->active ? ' enabled' : ' disabled'));
             }
-            $user->update($request->validate(['password' => ['required', Password::min(12)]]));
+            $user->update($request->validate(['password' => ['required', ...PasswordRules::rules($user)]]) + ['password_changed_at' => null]);
 
-            return back()->with('status', $user->name.'\'s password changed');
+            return back()->with('status', $user->name.'\'s password changed. They\'ll pick their own at their next sign-in.');
         }
         $data = $this->validated($request, $user);
         if ($user->is($request->user()) && ($data['role_id'] != $user->role_id || in_array('sheriff', $data['denied_perms'], true))) {
@@ -159,7 +159,7 @@ class UserController extends Controller
             'access' => ['array'],
             'access.*' => [Rule::in(['role', 'allow', 'deny'])],
             'access_note' => ['nullable', 'string', 'max:250'],
-            'password' => [$user ? 'nullable' : 'required', Password::min(12)],
+            'password' => [$user ? 'nullable' : 'required', ...PasswordRules::rules($user)],
         ]);
         // Per-person access: "allow" adds what the role lacks, "deny" takes away what it has
         $role = Role::find($data['role_id']);
@@ -181,6 +181,8 @@ class UserController extends Controller
         }
         if (empty($data['password'])) {
             unset($data['password']);
+        } else {
+            $data['password_changed_at'] = null;   // set by an administrator: they pick their own at next sign-in
         }
 
         return $data;

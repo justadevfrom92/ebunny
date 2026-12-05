@@ -79,7 +79,7 @@ return [
     ],
 
     // Fields never stored in snapshots or change lists
-    'hidden' => ['password', 'remember_token'],
+    'hidden' => ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'],
 
     // Fields left out of change lists (they change on every save)
     'ignore_changes' => ['updated_at', 'created_at', 'last_login_at'],

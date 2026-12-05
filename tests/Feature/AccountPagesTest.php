@@ -53,17 +53,17 @@ class AccountPagesTest extends TestCase
     public function test_password_change_needs_the_current_password(): void
     {
         $u = $this->csr();
-        $this->actingAs($u)->put('/admin/my/password', ['current_password' => 'wrong', 'password' => 'newpass123', 'password_confirmation' => 'newpass123'])
+        $this->actingAs($u)->put('/admin/my/password', ['current_password' => 'wrong', 'password' => 'Newpass12345', 'password_confirmation' => 'Newpass12345'])
             ->assertSessionHasErrors('current_password');
-        $this->put('/admin/my/password', ['current_password' => 'password', 'password' => 'newpass123', 'password_confirmation' => 'newpass123'])
+        $this->put('/admin/my/password', ['current_password' => 'password', 'password' => 'Newpass12345', 'password_confirmation' => 'Newpass12345'])
             ->assertSessionHasNoErrors()->assertRedirect('/admin/my/password');
-        $this->assertTrue(Hash::check('newpass123', $u->refresh()->password));
+        $this->assertTrue(Hash::check('Newpass12345', $u->refresh()->password));
     }
 
     public function test_cannot_change_password_while_logged_in_as_someone(): void
     {
         $this->actingAs($this->csr())->withSession(['impersonator_id' => 1])
-            ->put('/admin/my/password', ['current_password' => 'password', 'password' => 'newpass123', 'password_confirmation' => 'newpass123'])->assertForbidden();
+            ->put('/admin/my/password', ['current_password' => 'password', 'password' => 'Newpass12345', 'password_confirmation' => 'Newpass12345'])->assertForbidden();
     }
 
     public function test_sign_out_other_devices_removes_other_sessions(): void

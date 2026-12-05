@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketMessage;
 use App\Models\User;
+use App\Support\PasswordRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +63,7 @@ class TeamController extends Controller
             'user_id' => ['required_if:who,existing', 'nullable', 'exists:users,id', Rule::unique('ranger_agents', 'user_id')],
             'name' => ['required_if:who,new', 'nullable', 'string', 'max:150'],
             'email' => ['required_if:who,new', 'nullable', 'email', 'max:200', 'unique:users,email'],
-            'password' => ['required_if:who,new', 'nullable', Password::min(12)],
+            'password' => ['required_if:who,new', 'nullable', ...PasswordRules::rules()],
             'title' => ['nullable', 'string', 'max:100'],
             'team' => ['required', Rule::in(array_keys(RangerAgent::TEAMS))],
             'company' => [Rule::requiredIf(fn () => $request->input('who') === 'new' && $request->input('team') === 'third_party'), 'nullable', 'string', 'max:120'],
@@ -77,7 +78,7 @@ class TeamController extends Controller
 
         $user = DB::transaction(function () use ($data, $request) {
             if ($data['who'] === 'new') {
-                $user = User::create(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password'], 'active' => true,
+                $user = User::create(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password'], 'password_changed_at' => null, 'active' => true,
                     'role_id' => Role::where('name', 'Customer Service')->value('id'), 'title' => $data['title'] ?? ($data['level'] === 'manager' ? 'Support Manager' : 'Support Agent'),
                     'company' => $data['team'] === 'third_party' ? $data['company'] : null, 'department' => $data['team'] === 'office' ? 'Customer Service' : null,
                     'manager_id' => $request->user()->id, 'hired_on' => today()]);

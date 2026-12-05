@@ -16,6 +16,7 @@ use App\Models\UserBlock;
 use App\Models\UserSignIn;
 use App\Support\AdminApps;
 use App\Support\History;
+use App\Support\PasswordRules;
 use App\Support\TwoStep;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,7 +67,8 @@ class AccountController extends Controller
 
     public function password(Request $request): View
     {
-        return view('backend.account.password', ['loggedInAs' => $request->session()->has('impersonator_id')]);
+        return view('backend.account.password', ['loggedInAs' => $request->session()->has('impersonator_id'), 'rules' => PasswordRules::describe(),
+            'expires' => PasswordRules::expiresOn($request->user()), 'mustChange' => PasswordRules::mustChange($request->user())]);
     }
 
     public function savePassword(Request $request): RedirectResponse
@@ -75,13 +77,13 @@ class AccountController extends Controller
         abort_if($request->session()->has('impersonator_id'), 403);
         $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'confirmed', 'different:current_password', Password::min(8)->letters()->numbers()],
+            'password' => ['required', 'confirmed', ...PasswordRules::rules($request->user())],
         ], ['current_password.current_password' => 'That is not your current password.', 'password.different' => 'Pick a password different from your current one.']);
         $user = $request->user();
-        $user->forceFill(['password' => Hash::make($request->input('password'))])->save();
+        $user->forceFill(['password' => Hash::make($request->input('password')), 'password_changed_at' => now()])->save();
         History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $user->id, 'action' => 'updated', 'summary' => 'Changed their password']);
 
-        return redirect()->route('admin.account.password')->with('status', 'Password changed.');
+        return redirect()->route('admin.account.password')->with('status', 'Password changed. The next change is due '.PasswordRules::expiresOn($user->fresh())?->format('n/j/Y').'.');
     }
 
     /** Browsers you're signed in on (database sessions), this one first. */

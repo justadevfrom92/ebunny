@@ -187,7 +187,7 @@ class RangerTest extends TestCase
         $office = RangerAgent::where('team', 'office')->firstOrFail();
         $this->get(route('ranger.team.show', $office))->assertForbidden();
         $this->patch(route('ranger.team.update', $office), ['active' => 0])->assertForbidden();
-        $this->post(route('ranger.team.store'), ['who' => 'new', 'name' => 'Pat Newhire', 'email' => 'pat.n@brightline.example.net', 'password' => 'a-long-temp-password', 'team' => 'office', 'level' => 'agent'])->assertRedirect();
+        $this->post(route('ranger.team.store'), ['who' => 'new', 'name' => 'Pat Newhire', 'email' => 'pat.n@brightline.example.net', 'password' => 'a-long-temp-password-26', 'team' => 'office', 'level' => 'agent'])->assertRedirect();
         $this->assertSame(['Brightline Contact Solutions', 'third_party'], [User::where('email', 'pat.n@brightline.example.net')->value('company'), RangerAgent::where('user_id', User::where('email', 'pat.n@brightline.example.net')->value('id'))->value('team')]);
         $this->post(route('ranger.team.store'), ['who' => 'existing', 'user_id' => $this->user('finance@example.com')->id, 'team' => 'third_party', 'level' => 'agent'])->assertForbidden();
         $this->get(route('ranger.tickets.show', $mine))->assertSee('Assign To')->assertSee('Alex Overflow')->assertDontSee('Morgan Placeholder');
@@ -201,7 +201,7 @@ class RangerTest extends TestCase
         $this->actingAs($csr);
         $this->get(route('ranger.team.create'))->assertOk()->assertSee('Someone already in the admin');
         // A new 3rd-party person needs their company; agents can't add managers
-        $base = ['who' => 'new', 'name' => 'Pat Helpdesk', 'email' => 'pat.h@brightline.example.net', 'password' => 'a-long-temp-password', 'team' => 'third_party', 'level' => 'agent'];
+        $base = ['who' => 'new', 'name' => 'Pat Helpdesk', 'email' => 'pat.h@brightline.example.net', 'password' => 'a-long-temp-password-26', 'team' => 'third_party', 'level' => 'agent'];
         $this->post(route('ranger.team.store'), $base)->assertSessionHasErrors('company');
         $r = $this->post(route('ranger.team.store'), array_merge($base, ['company' => 'Brightline Contact Solutions', 'level' => 'manager']));
         $r->assertForbidden();
@@ -209,7 +209,10 @@ class RangerTest extends TestCase
         $pat = User::where('email', 'pat.h@brightline.example.net')->firstOrFail();
         $this->assertSame('Brightline Contact Solutions', $pat->company);
         $this->assertTrue($pat->hasPerm('ranger'));
-        $this->actingAs($pat)->get(route('ranger.dashboard'))->assertOk();
+        // A new person's first password was set by someone else, so they pick their own before anything else
+        $this->actingAs($pat)->get(route('ranger.dashboard'))->assertRedirect(route('admin.account.password'));
+        $pat->forceFill(['password_changed_at' => now()])->save();
+        $this->actingAs($pat->fresh())->get(route('ranger.dashboard'))->assertOk();
 
         // Someone already in the admin, without Ranger, gets it
         $finance = $this->user('finance@example.com');

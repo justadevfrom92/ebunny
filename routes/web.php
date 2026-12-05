@@ -10,6 +10,7 @@ use App\Http\Controllers\Frontend\SiteController;
 use App\Http\Controllers\Frontend\SitePageController;
 use App\Http\Controllers\Frontend\SurveyController;
 use App\Http\Middleware\CacheAdminTables;
+use App\Http\Middleware\EnforceAccountSecurity;
 use App\Http\Middleware\EnforceUserBlocks;
 use Illuminate\Support\Facades\Route;
 
@@ -151,7 +152,7 @@ Route::prefix('admin')->group(function () {
     Route::post('login/test/{user}', [Backend\AuthController::class, 'testLogin'])->middleware('throttle:30,1')->name('admin.login.test');
 
     // Every admin page keeps a cached copy of its table (Sheriff → Cached Tables)
-    Route::middleware(['auth:web', EnforceUserBlocks::class, CacheAdminTables::class])->group(function () {
+    Route::middleware(['auth:web', EnforceUserBlocks::class, EnforceAccountSecurity::class, CacheAdminTables::class])->group(function () {
         Route::post('logout', [Backend\AuthController::class, 'logout'])->name('admin.logout');
         Route::post('log-in-as/return', [Backend\AuthController::class, 'returnToSelf'])->name('admin.login-as.return');
 
@@ -704,7 +705,7 @@ Route::prefix('admin')->group(function () {
 });
 
 // Record pages for table rows without a page of their own (config/records.php), inside each app
-Route::prefix('admin')->middleware(['auth:web', EnforceUserBlocks::class, CacheAdminTables::class])->group(function () {
+Route::prefix('admin')->middleware(['auth:web', EnforceUserBlocks::class, EnforceAccountSecurity::class, CacheAdminTables::class])->group(function () {
     foreach (array_keys(config('admin.apps')) as $app) {
         Route::prefix($app)->name($app.'.')->middleware('app:'.$app)->group(function () {
             Route::get('records/{type}/{id}', [Backend\RecordController::class, 'show'])->where(['type' => '[a-z_]+', 'id' => '[0-9]+'])->name('records.show');
