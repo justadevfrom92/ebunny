@@ -251,6 +251,16 @@ class PortalController extends Controller
         return back()->with('status', 'Profile saved.');
     }
 
+    /** Usage alerts: on or off, the monthly kWh limit, and text or email. */
+    public function usageAlerts(Request $request): RedirectResponse
+    {
+        $c = $this->c($request);
+        $data = $request->validate(['usage_alert_kwh' => ['required', 'integer', 'min:100', 'max:20000'], 'usage_alert_channel' => ['required', Rule::in(['sms', 'email'])]]);
+        $c->update($data + ['usage_alert' => $request->boolean('usage_alert')]);
+
+        return redirect()->to(route('myaccount.profile').'#usage-alerts')->with('status', $c->usage_alert ? 'Usage alerts on: we\'ll '.($data['usage_alert_channel'] === 'sms' ? 'text' : 'email').' you if you\'re on pace for more than '.number_format($data['usage_alert_kwh']).' kWh.' : 'Usage alerts off.');
+    }
+
     public function password(Request $request): RedirectResponse
     {
         $c = $this->login($request);

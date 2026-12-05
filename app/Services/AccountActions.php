@@ -108,6 +108,12 @@ class AccountActions
         }
     }
 
+    /** A system message to the customer (usage alerts …): same rules as staff messages (suppression list, text hours). */
+    public function alert(string $channel, string $template, string $body): string
+    {
+        return $this->contact($channel, $template, $body);
+    }
+
     private function contact(string $channel, string $template, ?string $body = null): string
     {
         $integration = $channel === 'SMS' ? 'sms' : 'salesforce';

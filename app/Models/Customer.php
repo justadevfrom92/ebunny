@@ -25,6 +25,7 @@ class Customer extends Authenticatable
             'requested_start' => 'date', 'actual_start' => 'date', 'due_date' => 'date', 'marketing_opt_in' => 'boolean',
             'authorized_users' => 'array', 'linked_accounts' => 'array',
             'password' => 'hashed', 'deposit_due' => 'float',
+            'usage_alert' => 'boolean', 'usage_alerted_on' => 'date',
         ];
     }
 

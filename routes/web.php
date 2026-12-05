@@ -65,6 +65,7 @@ Route::prefix('myaccount')->name('myaccount.')->group(function () {
         Route::post('enroll/{product}', [MyAccount\PortalController::class, 'toggleProduct'])->name('product.toggle');
         Route::get('profile-and-preferences', [MyAccount\PortalController::class, 'profile'])->name('profile');
         Route::put('profile-and-preferences', [MyAccount\PortalController::class, 'updateProfile'])->name('profile.update');
+        Route::put('profile-and-preferences/usage-alerts', [MyAccount\PortalController::class, 'usageAlerts'])->name('usage-alerts');
         Route::put('change-password', [MyAccount\PortalController::class, 'password'])->name('password');
         Route::post('authorized-users', [MyAccount\PortalController::class, 'authorizedUser'])->name('authorized.store');
         Route::delete('authorized-users/{index}', [MyAccount\PortalController::class, 'removeAuthorizedUser'])->whereNumber('index')->name('authorized.remove');

@@ -24,6 +24,23 @@
     <button class="btn" style="margin-top:16px">Save Profile</button>
   </form>
 
+  {{-- Usage alerts: a text or email when this month is on pace to pass the limit they set --}}
+  @php $m = \App\Support\UsageAlerts::month($c); @endphp
+  <form method="post" action="{{ route('myaccount.usage-alerts') }}" class="co-card" style="margin-top:20px" id="usage-alerts">@csrf @method('put')
+    <h3>Usage Alerts</h3>
+    <p class="muted" style="margin:0 0 12px">We'll let you know once a month if you're on pace to use more than your limit.@if ($m['days']) So far this month: <b>{{ number_format($m['used']) }} kWh</b>, on pace for about <b>{{ number_format($m['projected']) }} kWh</b>.@endif</p>
+    <label class="check"><input type="checkbox" name="usage_alert" value="1" @checked(old('usage_alert', $c->usage_alert))> Send me usage alerts</label>
+    <div class="form-3" style="margin-top:12px">
+      <div class="field"><label for="usage_alert_kwh">Alert me over (kWh a month)</label><input id="usage_alert_kwh" name="usage_alert_kwh" type="number" min="100" max="20000" step="50" value="{{ old('usage_alert_kwh', $c->usage_alert_kwh ?? \App\Support\UsageAlerts::suggestedLimit($c)) }}"></div>
+      <div class="field"><label for="usage_alert_channel">By</label><select id="usage_alert_channel" name="usage_alert_channel">
+        <option value="sms" @selected(old('usage_alert_channel', $c->usage_alert_channel) === 'sms')>Text to {{ $c->phone }}</option>
+        <option value="email" @selected(old('usage_alert_channel', $c->usage_alert_channel) === 'email')>Email to {{ $c->email }}</option>
+      </select></div>
+    </div>
+    @error('usage_alert_kwh')<p class="err">{{ $message }}</p>@enderror
+    <button class="btn" style="margin-top:16px">Save Usage Alerts</button>
+  </form>
+
   <form method="post" action="{{ route('myaccount.password') }}" class="co-card" style="margin-top:20px">@csrf @method('put')
     <h3>Change Password</h3>
     <div class="form-3">
