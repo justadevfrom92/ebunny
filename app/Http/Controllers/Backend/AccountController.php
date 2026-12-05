@@ -404,7 +404,7 @@ class AccountController extends Controller
 
     public function twoStepOff(Request $request): RedirectResponse
     {
-        abort_if($request->session()->has('impersonator_id'), 403);
+        abort_if($request->session()->has('impersonator_id') || $request->user()->role?->require_two_step, 403);
         $request->validate(['password' => ['required', 'current_password']], ['password.current_password' => 'That is not your current password.']);
         $request->user()->forceFill(['two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'two_factor_recovery_codes' => null])->save();
         History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $request->user()->id, 'action' => 'updated', 'summary' => 'Turned off two-step sign-in']);

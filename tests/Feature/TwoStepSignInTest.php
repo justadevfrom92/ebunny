@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Role;
 use App\Models\User;
 use App\Support\TwoStep;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -111,5 +112,27 @@ class TwoStepSignInTest extends TestCase
         $this->assertStringNotContainsString($secret, (string) $raw->two_factor_secret);
         $this->assertStringNotContainsString($codes[0], (string) $raw->two_factor_recovery_codes);
         $this->assertStringNotContainsString($codes[0], json_encode(decrypt($raw->two_factor_recovery_codes, false)));   // stored hashed
+    }
+
+    public function test_a_role_can_require_two_step_sign_in(): void
+    {
+        $u = $this->csr();
+        $admin = User::where('email', 'admin@example.com')->first();
+        $this->actingAs($admin)->get(route('sheriff.roles.index'))->assertOk()->assertSee('Two-Step Required');
+        $perms = Role::all()->mapWithKeys(fn ($r) => [$r->id => $r->perms])->all();
+        $this->put(route('sheriff.roles.update'), ['perms' => $perms, 'two_step' => [$u->role_id => 1]])->assertRedirect();
+        $this->assertTrue($u->role->fresh()->require_two_step);
+        $this->assertEqualsCanonicalizing($perms[$u->role_id], $u->role->fresh()->perms);   // apps unchanged
+
+        // Until they set it up, only the two-step page (and password, sign out) opens
+        $this->actingAs($u->fresh())->get('/admin/corral')->assertRedirect(route('admin.account.two-step'));
+        $this->get('/admin/my/two-step')->assertOk()->assertSee('requires two-step sign-in');
+        $this->turnOn($u->fresh());
+        $this->get('/admin/corral')->assertOk();
+        // and it can't be turned off while the role requires it
+        $this->delete('/admin/my/two-step', ['password' => 'password'])->assertForbidden();
+        $this->get('/admin/my/two-step')->assertSee('requires two-step sign-in, so it stays on');
+        // Other roles are unaffected
+        $this->actingAs(User::where('email', 'finance@example.com')->first())->get('/admin/caboose')->assertOk();
     }
 }

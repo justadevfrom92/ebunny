@@ -6,6 +6,9 @@
 @section('content')
     @include('backend.partials.page-head', ['title' => 'Two-Step Sign-in', 'sub' => $u->hasTwoStep() ? 'On since '.$u->two_factor_confirmed_at->format('n/j/Y').' · '.$u->backupCodesLeft().' backup codes left' : 'Off'])
 
+    @if ($u->role?->require_two_step && ! $u->hasTwoStep() && ! $loggedInAs)
+        <div class="alert bad" role="alert">Your role ({{ $u->role->name }}) requires two-step sign-in. Set it up to keep using the admin.</div>
+    @endif
     @if ($loggedInAs)
         <div class="banner-note">You're using Log in as, so you can't change this person's two-step sign-in.</div>
     @elseif ($codes)
@@ -30,6 +33,9 @@
                         <button class="btn">Make New Backup Codes</button>
                     </div>
                 </form>
+                @if ($u->role?->require_two_step)
+                    <div class="panel"><div class="panel-head"><h2>Turn Off</h2></div><div class="panel-body"><p class="help">Your role ({{ $u->role->name }}) requires two-step sign-in, so it stays on. New phone? Make new backup codes, then an administrator can turn it off in Sheriff so you can set it up again.</p></div></div>
+                @else
                 <form method="post" action="{{ route('admin.account.two-step.off') }}" class="panel" data-confirm="Turn off two-step sign-in?|Your password alone will sign you in.|Turn Off">@csrf @method('delete')
                     <div class="panel-head"><h2>Turn Off</h2></div>
                     <div class="panel-body form-stack">
@@ -38,6 +44,7 @@
                         <button class="btn danger">Turn Off Two-Step Sign-in</button>
                     </div>
                 </form>
+                @endif
             </div>
         @elseif ($pending)
             <div class="panel"><div class="panel-head"><h2>Set Up Your App</h2></div>
