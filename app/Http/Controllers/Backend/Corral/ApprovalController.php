@@ -34,7 +34,7 @@ class ApprovalController extends Controller
 
     public function show(Request $request, LeadApproval $approval): View
     {
-        abort_unless($request->user()->isLead() || $approval->requested_by === $request->user()->id, 404);
+        // Anyone in Corral can read it (it's listed on the account); only a Lead gets Approve and Deny
 
         return view('backend.corral.approvals.show', ['a' => $approval->load(['customer', 'requester', 'decider', 'ledgerEntry']), 'isLead' => $request->user()->isLead()]);
     }
