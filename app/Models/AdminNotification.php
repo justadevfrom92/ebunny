@@ -24,7 +24,7 @@ class AdminNotification extends Model
         'file' => ['Files finished', 'Your exports are ready, and new files in Walker folders', '📁'],
         'campaign' => ['Campaigns finished', 'Rodeo campaigns finished sending', '📣'],
         'approval' => ['Lead approvals', 'Leads: someone asked for approval on a Friends & Family account; and you: your request was approved or denied', '✅'],
-        'security' => ['Security reports', 'Sheriff: someone reported a sign-in to their account they don\'t recognize', '🔒'],
+        'security' => ['Security', 'Your account signed in from a new browser or IP address; and Sheriff: someone reported a sign-in they don\'t recognize', '🔒'],
         'health' => ['System health', 'Sheriff: a heartbeat check goes bad, and when it\'s healthy again', '❤'],
     ];
 

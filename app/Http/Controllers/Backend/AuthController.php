@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminNotification;
 use App\Models\User;
 use App\Models\UserBlock;
 use App\Models\UserSignIn;
@@ -82,10 +83,18 @@ class AuthController extends Controller
         Auth::login($user, $remember);
         $request->session()->regenerate();
         $request->session()->forget(['impersonator_id', 'two_step']);
-        UserSignIn::start($request, $user);
+        // Sign-in alert: a browser and IP address this account hasn't signed in from before
+        $known = UserSignIn::where('user_id', $user->id)->exists();
+        $seen = UserSignIn::where('user_id', $user->id)->where('ip', $request->ip())->where('user_agent', (string) $request->userAgent())->exists();
+        $signIn = UserSignIn::start($request, $user);
+        if ($known && ! $seen) {
+            AdminNotification::notify($user, 'security', 'New sign-in to your account: '.$signIn->browser(),
+                $signIn->browser().' at '.$request->ip().' · '.now()->format('n/j/Y g:i A').'. Not you? Open it to sign it out or block it, and change your password.',
+                route('admin.account.device', $signIn));
+        }
         $user->forceFill(['last_login_at' => now()])->save();
         History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $user->id,
-            'action' => 'logged', 'summary' => 'Signed in to the admin'.($how === 'two_step' ? ' (two-step)' : ''), 'data' => ['user_agent' => substr((string) $request->userAgent(), 0, 250)]]);
+            'action' => 'logged', 'summary' => 'Signed in to the admin'.($how === 'two_step' ? ' (two-step)' : '').($known && ! $seen ? ' from a new browser or IP address' : ''), 'data' => ['user_agent' => substr((string) $request->userAgent(), 0, 250)]]);
 
         // Only go back to an admin page (not a My Account page left over in the session)
         $intended = (string) $request->session()->pull('url.intended');
