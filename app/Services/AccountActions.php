@@ -17,6 +17,7 @@ use App\Models\ReferenceRow;
 use App\Models\ServiceAddress;
 use App\Models\StarEntry;
 use App\Models\User;
+use App\Support\TextHours;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -116,8 +117,13 @@ class AccountActions
             return 'Email "'.$template.'" not sent: '.$this->c->email.' is on the suppression list (Rodeo → Emails).';
         }
         $ready = $this->configured($integration);
+        // Texts: only 9 AM to 8 PM the customer's time; otherwise held until their 9 AM
+        $when = $channel === 'SMS' ? TextHours::forNewText($this->c, $ready) : ['status' => $ready ? 'queued' : 'not sent', 'send_after' => null];
         ContactLog::create(['customer_id' => $this->c->id, 'channel' => $channel, 'template' => $template, 'body' => $body,
-            'phone' => $channel === 'SMS' ? $this->c->phone : null, 'status' => $ready ? 'queued' : 'not sent', 'sent_at' => null, 'user_id' => $this->user?->id]);
+            'phone' => $channel === 'SMS' ? $this->c->phone : null, 'sent_at' => null, 'user_id' => $this->user?->id] + $when);
+        if ($when['status'] === 'held') {
+            return 'Text "'.$template.'" held: it\'s '.now()->setTimezone(TextHours::timezone($this->c))->format('g:i A').' for the customer. It goes out at '.TextHours::describe($this->c, $when['send_after']).'.';
+        }
 
         return $ready
             ? $channel.' "'.$template.'" queued for '.$this->integrationName($integration).'.'

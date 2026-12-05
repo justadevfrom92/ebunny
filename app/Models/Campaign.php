@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\RecordsHistory;
+use App\Support\TextHours;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -94,7 +95,9 @@ class Campaign extends Model
                     ContactLog::create(['customer_id' => $c->id, 'campaign_id' => $this->id, 'channel' => $this->channel,
                         'template' => $this->channel === 'Email' ? $this->template?->name : 'Campaign: '.$this->name,
                         'body' => $this->channel === 'Email' ? strip_tags($this->template?->renderBody($c) ?? '') : $this->textFor($c),
-                        'phone' => $this->channel === 'SMS' ? $c->phone : null, 'status' => $ready ? 'queued' : 'not sent']);
+                        'phone' => $this->channel === 'SMS' ? $c->phone : null]
+                        // Texts: only 9 AM to 8 PM the customer's time; otherwise held until their 9 AM
+                        + ($this->channel === 'SMS' ? TextHours::forNewText($c, $ready) : ['status' => $ready ? 'queued' : 'not sent']));
                     $count++;
                 }
             });

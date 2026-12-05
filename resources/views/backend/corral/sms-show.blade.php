@@ -9,7 +9,8 @@
         'actions' => '<a class="btn ghost" href="'.route('corral.sms').'">Back to SMS</a>'.($c ? '<a class="btn ghost" href="'.route('corral.customers.contact-log', $c).'">Contact Log</a><a class="btn ghost" href="'.route('corral.customers.show', $c).'">Back to account</a><a class="btn ghost" href="'.route('corral.contacts.create', ['account' => $c->account, 'channel' => 'sms']).'">New Contact</a><a class="btn cyan" href="'.route('corral.sms.create', ['account' => $c->account]).'">Reply</a>' : '')])
 
     <div class="grid-2" style="align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,2fr)">
-        <div class="panel"><div class="panel-head"><h2>Message</h2>@include('backend.partials.pill', ['text' => $m->status, 'tone' => ['sent' => 'ok', 'queued' => 'info', 'received' => 'ok', 'logged' => 'info'][$m->status] ?? 'bad'])</div><div class="panel-body"><dl class="kv">
+        <div class="panel"><div class="panel-head"><h2>Message</h2>@include('backend.partials.pill', ['text' => $m->status, 'tone' => ['sent' => 'ok', 'queued' => 'info', 'received' => 'ok', 'logged' => 'info', 'held' => 'warn'][$m->status] ?? 'bad'])</div><div class="panel-body"><dl class="kv">
+            @if ($m->status === 'held' && $m->send_after)<dt>Held Until</dt><dd>{{ \App\Support\TextHours::describe($m->customer, $m->send_after) }} <span class="help">texts only go out 9 AM – 8 PM the customer's time</span></dd>@endif
             <dt>Account</dt><dd>@include('backend.partials.account-link', ['c' => $c])<br><span class="help">{{ $c?->name }}</span></dd>
             <dt>Phone</dt><dd class="mono">@include('backend.partials.phone-actions', ['phone' => $m->phone ?? $c?->phone, 'c' => $c])</dd>
             <dt>Direction</dt><dd>{{ $m->direction === 'in' ? 'From the customer' : 'To the customer' }}</dd>

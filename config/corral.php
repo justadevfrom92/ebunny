@@ -26,6 +26,10 @@ return [
         'Fraudulent Order' => ['Fraudulent Order', 'Verify identity before discussing the account.'],
     ],
 
+    // Texts to customers only between these hours, their time (24-hour clock: 9 = 9 AM, 20 = 8 PM); outside them
+    // a text is held and sent at their next 9 AM. El Paso and Hudspeth County ZIPs are Mountain time.
+    'text_hours' => ['start' => 9, 'end' => 20, 'timezone' => 'America/Chicago', 'mountain_zips' => ['798', '799', '885']],
+
     // Roles whose people are Leads: they approve the changes below (Corral → Lead Approvals)
     'lead_roles' => ['Customer Service Lead', 'Administrator'],
 

@@ -15,7 +15,7 @@ class ContactLog extends Model
 
     protected function casts(): array
     {
-        return ['resolved_at' => 'datetime', 'sent_at' => 'datetime', 'dropped_at' => 'datetime', 'opened_at' => 'datetime', 'clicked_at' => 'datetime'];
+        return ['resolved_at' => 'datetime', 'sent_at' => 'datetime', 'dropped_at' => 'datetime', 'opened_at' => 'datetime', 'clicked_at' => 'datetime', 'send_after' => 'datetime'];
     }
 
     public function customer(): BelongsTo
