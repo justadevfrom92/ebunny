@@ -15,7 +15,7 @@ class FrontendBackendFilesTest extends TestCase
     public function test_built_in_pages_keep_their_addresses_and_point_at_the_new_folders(): void
     {
         foreach (['/', '/index.html', '/plans.html', '/build-your-own-plan.html', '/business.html', '/contact-us.html'] as $url) {
-            $html = $this->get($url)->assertOk()->streamedContent() ?: file_get_contents(public_path('frontend/'.(ltrim($url, '/') ?: 'index.html')));
+            $html = (string) $this->get($url)->assertOk()->getContent();
             $this->assertStringContainsString('href="/frontend/css/style.css"', $html, $url);
             $this->assertStringContainsString('data-then="/frontend/js/main.js"', $html, $url);
         }

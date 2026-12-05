@@ -1015,3 +1015,6 @@ div.btn.disabled { display: inline-flex; align-items: center; user-select: none;
 .form-stack > p { margin: 0; }
 .backup-codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
 .backup-codes span { background: var(--row); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; text-align: center; font-size: 1rem; letter-spacing: .05em; }
+/* Lando → Outage Banner: how it looks on the website */
+.site-notice-preview { color: #fff; border-radius: 8px; padding: 12px 14px; }
+.site-notice-preview-outage { background: #b3121b; } .site-notice-preview-info { background: #0b5394; }

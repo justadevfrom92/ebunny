@@ -12,6 +12,7 @@ use App\Models\LeadApproval;
 use App\Models\LedgerEntry;
 use App\Models\Refund;
 use App\Models\ReportRun;
+use App\Models\SiteNotice;
 use App\Models\StarEntry;
 use App\Models\SupportTicket;
 use App\Models\WorkItem;
@@ -148,6 +149,7 @@ class AdminMenu
             $key === 'report_problems' => ReportRun::inState('problem')->count(),
             $key === 'ai_waiting' => AiConversation::where('status', 'waiting')->count(),
             $key === 'my_work' => self::myWork(),
+            $key === 'site_notice_on' => SiteNotice::current() ? 1 : 0,
             $key === 'approvals_pending' => LeadApproval::pending()->count(),
             $key === 'ledger_pending' => LedgerEntry::where('status', 'pending')->count(),
             $key === 'refunds_pending' => Refund::whereIn('status', ['requested', 'approved'])->count(),

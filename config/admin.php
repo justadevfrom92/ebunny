@@ -84,6 +84,7 @@ return [
             'menu' => [
                 'Site' => [
                     ['Dashboard', 'lando.dashboard'],
+                    ['Outage Banner', 'lando.notice', 'site_notice_on'],
                     ['Site Health', 'lando.health'],
                     ['Visitors', 'lando.visitors'],
                     ['Blocked Areas', 'lando.blocked.areas'],

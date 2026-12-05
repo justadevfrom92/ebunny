@@ -21,6 +21,7 @@
 </head>
 <body @yield('body-attrs')>
   <div id="site-header"></div>
+  @include('frontend.partials.site-notice')
   @yield('notice')
 
   <main>

@@ -22,13 +22,24 @@ class SiteController extends Controller
 {
     public function home()
     {
-        return response()->file(public_path('frontend/index.html'));
+        return $this->page('index');
     }
 
     /** /plans.html and the other built-in pages, from public/frontend/. */
     public function file(string $page)
     {
-        return response()->file(public_path('frontend/'.$page.'.html'));
+        return $this->page($page);
+    }
+
+    /** A built-in page as it is, plus the outage banner under the header while one is on (Lando → Outage Banner). */
+    private function page(string $page): Response
+    {
+        $html = (string) file_get_contents(public_path('frontend/'.$page.'.html'));
+        if ($notice = trim(view('frontend.partials.site-notice')->render())) {
+            $html = preg_replace('#(<div id="site-header"></div>)#', '$1'."\n".$notice, $html, 1);
+        }
+
+        return response($html)->header('Content-Type', 'text/html; charset=UTF-8')->header('Cache-Control', 'no-cache');
     }
 
     /** /shared/config/brand.js — from config/brand.php */

@@ -915,3 +915,12 @@ fieldset.field { border: 0; padding: 0; }
 .sp-files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .sp-files a { display: inline-block; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); font-size: .85rem; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .sp-msg { max-width: 100%; } }
+
+/* Outage banner (Lando → Outage Banner): under the header on every page */
+.site-notice { color: #fff; font-size: .95rem; }
+.site-notice-outage { background: #b3121b; }
+.site-notice-info { background: #0b5394; }
+.site-notice .wrap { display: flex; align-items: flex-start; gap: 10px; padding-top: 12px; padding-bottom: 12px; }
+.site-notice p { margin: 0; line-height: 1.45; }
+.site-notice a { color: #fff; text-decoration: underline; font-weight: 700; }
+.site-notice-ico { font-size: 1.1rem; line-height: 1.3; }

@@ -348,6 +348,9 @@ Route::prefix('admin')->group(function () {
             Route::get('/', [Backend\Lando\DashboardController::class, 'dashboard'])->name('dashboard');
             Route::get('health', [Backend\Lando\DashboardController::class, 'health'])->name('health');
             Route::get('visitors', [Backend\Lando\DashboardController::class, 'visitors'])->name('visitors');
+            Route::get('outage-banner', [Backend\Lando\SiteNoticeController::class, 'index'])->name('notice');
+            Route::post('outage-banner', [Backend\Lando\SiteNoticeController::class, 'store'])->name('notice.store');
+            Route::post('outage-banner/{notice}/off', [Backend\Lando\SiteNoticeController::class, 'end'])->name('notice.end');
             Route::get('cookie-consents', [Backend\Lando\ConsentController::class, 'index'])->name('consents');
             Route::get('cookie-consents/{consent}', [Backend\Lando\ConsentController::class, 'show'])->whereNumber('consent')->name('consents.show');
             foreach (['ips', 'areas'] as $kind) {
