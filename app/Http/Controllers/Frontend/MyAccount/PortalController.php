@@ -7,11 +7,13 @@ use App\Models\Bill;
 use App\Models\ContactLog;
 use App\Models\Customer;
 use App\Models\EmailTemplate;
+use App\Models\Market;
 use App\Models\PaymentMethod;
 use App\Models\Plan;
 use App\Models\PlanTerm;
 use App\Models\ScheduledPayment;
 use App\Models\WorkItem;
+use App\Models\ZipRange;
 use App\Services\AccountActions;
 use App\Services\Catalog;
 use App\Services\Products;
@@ -336,20 +338,85 @@ class PortalController extends Controller
         return redirect()->route('myaccount.plan')->with('status', 'You\'re renewed on '.$plan->name.', starting '.$start->format('M j, Y').'.');
     }
 
+    /**
+     * Moving or stopping service: a 4-step wizard (what's changing, stop date, new address and start date, review).
+     * Answers are kept in the session until they confirm.
+     */
     public function transferForm(Request $request): View
     {
-        return view('frontend.myaccount.transfer', ['c' => $this->c($request)]);
+        $c = $this->c($request);
+        $move = (array) $request->session()->get('move', []);
+        $step = max(1, min(4, (int) $request->query('step', 1)));
+        // Can't skip ahead past a step that isn't answered yet
+        $step = match (true) {
+            $step >= 2 && empty($move['kind']) => 1,
+            $step >= 3 && empty($move['stop_date']) => 2,
+            $step === 3 && $move['kind'] === 'stop' => 4,
+            $step === 4 && $move['kind'] === 'move' && empty($move['street']) => 3,
+            default => $step,
+        };
+
+        return view('frontend.myaccount.transfer', ['c' => $c, 'step' => $step, 'move' => $move,
+            'utility' => ! empty($move['zip']) ? $this->utilityFor($move['zip']) : null]);
     }
 
+    /** One step's answers; then the next step (or, on the last, the change itself). */
     public function transfer(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'street' => ['required', 'string', 'max:200'], 'city' => ['required', 'string', 'max:100'], 'zip' => ['required', 'digits:5'],
-            'esiid' => ['nullable', 'regex:/^\d{17,22}$/'], 'date' => ['required', 'date', 'after:today', 'before:+90 days'],
-        ]);
-        [$message] = DB::transaction(fn () => $this->actions($request)->run('transfer-service', $data + ['esiid' => $data['esiid'] ?? null]));
+        $c = $this->c($request);
+        $move = (array) $request->session()->get('move', []);
+        $step = (int) $request->input('step', 1);
 
-        return redirect()->route('myaccount.dashboard')->with('status', $message);
+        if ($step === 1) {
+            $move = ['kind' => $request->validate(['kind' => ['required', Rule::in(['move', 'stop'])]], ['kind.required' => 'Choose one.'])['kind']] + $move;
+            $request->session()->put('move', $move);
+
+            return redirect()->route('myaccount.transfer', ['step' => 2]);
+        }
+        if ($step === 2) {
+            $move['stop_date'] = $request->validate(['stop_date' => ['required', 'date', 'after:today', 'before:+90 days']],
+                ['stop_date.after' => 'Pick a day after today.', 'stop_date.before' => 'Pick a day within the next 90 days.'])['stop_date'];
+            $request->session()->put('move', $move);
+
+            return redirect()->route('myaccount.transfer', ['step' => ($move['kind'] ?? 'move') === 'move' ? 3 : 4]);
+        }
+        if ($step === 3) {
+            $stop = Carbon::parse($move['stop_date'] ?? today()->addDay());
+            $data = $request->validate([
+                'street' => ['required', 'string', 'max:200'], 'unit' => ['nullable', 'string', 'max:20'], 'city' => ['required', 'string', 'max:100'],
+                'zip' => ['required', 'digits:5', fn ($a, $v, $fail) => $this->utilityFor($v) ? null : $fail('We don\'t serve that ZIP yet. Choose "Stop service" in step 1 instead, and we\'ll close this account.')],
+                'start_date' => ['required', 'date', 'after:today', 'after_or_equal:'.$stop->copy()->subDays(30)->toDateString(), 'before_or_equal:'.$stop->copy()->addDays(30)->toDateString()],
+                'esiid' => ['nullable', 'regex:/^\d{17,22}$/'],
+            ], ['start_date.after_or_equal' => 'Start within 30 days of your stop date.', 'start_date.before_or_equal' => 'Start within 30 days of your stop date.',
+                'esiid.regex' => 'An ESIID is 17 to 22 digits (it\'s on a bill for that address). Leave it blank if you don\'t know it.']);
+            $request->session()->put('move', $data + $move);
+
+            return redirect()->route('myaccount.transfer', ['step' => 4]);
+        }
+
+        // Step 4: confirm
+        $request->validate(['agree' => ['accepted']], ['agree.accepted' => 'Check the box to confirm.']);
+        abort_if(empty($move['kind']) || empty($move['stop_date']) || ($move['kind'] === 'move' && empty($move['street'])), 422, 'Start again from step 1.');
+        $actions = $this->actions($request);
+        [$message] = DB::transaction(fn () => $move['kind'] === 'move'
+            ? $actions->run('transfer-service', ['street' => trim($move['street'].(! empty($move['unit']) ? ' #'.$move['unit'] : '')), 'city' => $move['city'], 'zip' => $move['zip'],
+                'esiid' => $move['esiid'] ?? null, 'date' => $move['start_date'], 'stop_date' => $move['stop_date']])
+            : $actions->run('move-out', ['date' => $move['stop_date']]));
+        $summary = $move['kind'] === 'move'
+            ? 'Service at '.$c->address.' stops '.Carbon::parse($move['stop_date'])->format('n/j/Y').' and starts at '.$move['street'].', '.$move['city'].' '.$move['zip'].' on '.Carbon::parse($move['start_date'])->format('n/j/Y').'.'
+            : 'Service at '.$c->address.' stops '.Carbon::parse($move['stop_date'])->format('n/j/Y').'. Your final bill comes after that.';
+        $actions->alert('Email', 'Move confirmation', 'Hi '.($c->first_name ?: 'there').', we got your request. '.$summary.' Questions? Reply to this email or call us.');
+        $request->session()->forget('move');
+
+        return redirect()->route('myaccount.dashboard')->with('status', $summary.' We emailed you a confirmation.');
+    }
+
+    /** The utility (delivery company) for a ZIP we serve, or null. */
+    private function utilityFor(string $zip): ?Market
+    {
+        $z = (int) $zip;
+
+        return ZipRange::with('market')->where('zip_from', '<=', $z)->where('zip_to', '>=', $z)->first()?->market;
     }
 
     // ---------- Rewards, refer a friend, message center ----------

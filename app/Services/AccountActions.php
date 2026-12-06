@@ -378,9 +378,11 @@ class AccountActions
     {
         $old = $this->c->esiid;
         $moveIn = Carbon::parse($in['date']);
-        ServiceAddress::where('customer_id', $this->c->id)->whereNull('service_end')->update(['service_end' => $moveIn->copy()->subDay()]);
+        // Stop at the old home on its own day if given (My Account move wizard), else the day before the move-in
+        $stop = ! empty($in['stop_date']) ? Carbon::parse($in['stop_date']) : $moveIn->copy()->subDay();
+        ServiceAddress::where('customer_id', $this->c->id)->whereNull('service_end')->update(['service_end' => $stop]);
         ServiceAddress::create(['customer_id' => $this->c->id, 'esiid' => $in['esiid'], 'street' => $in['street'], 'city' => $in['city'], 'zip' => $in['zip'], 'ordered_at' => now(), 'service_start' => $moveIn]);
-        $this->ercot('814_24', 'Move Out', $moveIn->copy()->subDay()->toDateString(), 'request', $old);
+        $this->ercot('814_24', 'Move Out', $stop->toDateString(), 'request', $old);
         $this->ercot('814_16', 'MoveIn', $moveIn->toDateString(), 'request', $in['esiid']);
         $this->c->update(['address' => $in['street'], 'city' => $in['city'], 'zip' => $in['zip'], 'esiid' => $in['esiid']]);
         $this->moveToQueue('QueueCartTransition');
