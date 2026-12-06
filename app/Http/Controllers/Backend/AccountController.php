@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminNotification;
 use App\Models\CrmActivity;
 use App\Models\Customer;
+use App\Models\HandoffNote;
 use App\Models\HistoryItem;
 use App\Models\LeadApproval;
 use App\Models\ReportRun;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -428,7 +430,31 @@ class AccountController extends Controller
             'followUps' => $can('corral') ? CrmActivity::with(['lead', 'partner'])->where('user_id', $u->id)->whereNotNull('due_on')->whereNull('done_at')->orderBy('due_on')
                 ->paginate(10, ['*'], 'followups_page')->withQueryString()->fragment('follow-ups') : null,
             'running' => ReportRun::where('user_id', $u->id)->whereIn('status', ['queued', 'running'])->count(),
+            'handoffs' => HandoffNote::with(['author', 'customer'])->for($u)->latest('id')->paginate(10, ['*'], 'handoff_page')->withQueryString()->fragment('handoff'),
+            'myHandoffs' => HandoffNote::withCount('readers')->where('user_id', $u->id)->where('created_at', '>=', now()->subDays(HandoffNote::DAYS))->latest('id')->get(),
+            'apps' => $u->apps(),
         ]);
+    }
+
+    /** Shift handoff: a note for everyone in one of your apps (they see it on My Work for 2 days). */
+    public function handoff(Request $request): RedirectResponse
+    {
+        $u = $request->user();
+        $data = $request->validate(['app' => ['required', Rule::in(array_keys($u->apps()))], 'body' => ['required', 'string', 'max:2000'],
+            'account' => ['nullable', 'string', 'exists:customers,account']], ['account.exists' => 'No account with that number.']);
+        $n = HandoffNote::create(['user_id' => $u->id, 'app' => $data['app'], 'body' => $data['body'],
+            'customer_id' => ($data['account'] ?? null) ? Customer::where('account', $data['account'])->value('id') : null]);
+
+        return redirect()->to(route('admin.account.work').'#handoff')->with('status', 'Handoff note #'.$n->id.' left for '.($u->apps()[$data['app']]['name'] ?? $data['app']).'.');
+    }
+
+    /** Got it: the note leaves your My Work. */
+    public function handoffRead(Request $request, HandoffNote $note): RedirectResponse
+    {
+        abort_unless(array_key_exists($note->app, $request->user()->apps()), 404);
+        $note->readers()->syncWithoutDetaching([$request->user()->id => ['read_at' => now()]]);
+
+        return redirect()->to(route('admin.account.work').'#handoff');
     }
 
     /** The customer accounts you've bookmarked in Corral. */

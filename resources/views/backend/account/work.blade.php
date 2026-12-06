@@ -6,6 +6,29 @@
 @section('content')
     @include('backend.partials.page-head', ['title' => 'My Work', 'sub' => 'What\'s waiting on you across the apps.'])
 
+    {{-- Shift handoff: notes from the last shift for your apps, and leaving one for the next --}}
+    <div class="panel" id="handoff"><div class="panel-head"><h2>Shift Handoff</h2><span class="muted">{{ $handoffs->total() }} for you</span></div><div class="table-wrap"><table>
+        <thead><tr><th>Note #</th><th>Left</th><th>For</th><th>Note</th><th><span class="sr-only">Got it</span></th></tr></thead>
+        <tbody>@forelse ($handoffs as $h)
+            <tr><td class="nowrap"><b>#{{ $h->id }}</b></td><td class="nowrap">{{ $h->created_at->format('n/j g:i A') }}<div class="help">{{ $h->author?->name ?? 'System' }}</div></td>
+                <td class="nowrap">{{ $apps[$h->app]['name'] ?? $h->app }}</td>
+                <td class="wrap">{{ $h->body }}@if ($h->customer)<div class="help">Account <a href="{{ route('corral.customers.show', $h->customer) }}" class="mono">{{ $h->customer->account }}</a> · {{ $h->customer->name }}</div>@endif</td>
+                <td class="actions"><form method="post" action="{{ route('admin.account.handoff.read', $h) }}">@csrf<button class="btn sm ghost">Got It</button></form></td></tr>
+        @empty <tr><td colspan="5" class="empty">No handoff notes for you.</td></tr> @endforelse</tbody>
+    </table></div>
+    @include('backend.partials.pager', ['p' => $handoffs])
+    <form method="post" action="{{ route('admin.account.handoff') }}" class="panel-body form-stack" style="border-top:1px solid var(--line)">@csrf
+        <h3 style="margin:0">Leave a Note for the Next Shift</h3>
+        <div class="field"><label for="ho-app">For Everyone In</label><select id="ho-app" name="app">@foreach ($apps as $k => $a)<option value="{{ $k }}" @selected(old('app') === $k)>{{ $a['name'] }}</option>@endforeach</select></div>
+        <div class="field"><label for="ho-body">Note</label><textarea id="ho-body" name="body" maxlength="2000" required placeholder="e.g. Waiting on CenterPoint for the Elm St. reconnect; call them back after 10 AM.">{{ old('body') }}</textarea>
+            @error('body')<div class="help" style="color:var(--red)">{{ $message }}</div>@enderror</div>
+        <div class="field"><label for="ho-acct">Account # (optional)</label><input id="ho-acct" name="account" maxlength="20" value="{{ old('account') }}">
+            @error('account')<div class="help" style="color:var(--red)">{{ $message }}</div>@enderror</div>
+        <button class="btn cyan">Leave Note</button>
+        @if ($myHandoffs->isNotEmpty())<p class="help">Your notes in the last 2 days: @foreach ($myHandoffs as $m)#{{ $m->id }} ({{ $apps[$m->app]['name'] ?? $m->app }}, read by {{ $m->readers_count }})@if (! $loop->last), @endif @endforeach</p>@endif
+    </form>
+    </div>
+
     @if ($tickets)
         <div class="panel" id="tickets"><div class="panel-head"><h2>My Open Tickets</h2><span class="muted">{{ $tickets->total() }}</span></div><div class="table-wrap"><table>
             <thead><tr><th>Ticket #</th><th>Last Activity</th><th>Subject</th><th>Customer</th><th>Status</th><th>Priority</th></tr></thead>

@@ -6,6 +6,7 @@ use App\Models\AiConversation;
 use App\Models\ContactLog;
 use App\Models\ContactMessage;
 use App\Models\CrmActivity;
+use App\Models\HandoffNote;
 use App\Models\Heartbeat;
 use App\Models\JobRun;
 use App\Models\LeadApproval;
@@ -171,7 +172,8 @@ class AdminMenu
 
         return ($u->hasPerm('ranger') ? SupportTicket::active()->where('assigned_to', $u->id)->count() : 0)
             + ($u->hasPerm('corral') ? CrmActivity::where('user_id', $u->id)->whereNotNull('due_on')->whereNull('done_at')->where('due_on', '<=', today())->count() : 0)
-            + ($u->hasPerm('corral') && $u->isLead() ? LeadApproval::pending()->count() : 0);
+            + ($u->hasPerm('corral') && $u->isLead() ? LeadApproval::pending()->count() : 0)
+            + HandoffNote::for($u)->count();
     }
 
     /** Open work items per queue, counted once per request. */

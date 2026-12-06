@@ -193,6 +193,8 @@ Route::prefix('admin')->group(function () {
             Route::post('two-step/backup-codes', 'twoStepNewCodes')->name('two-step.codes');
             Route::delete('two-step', 'twoStepOff')->name('two-step.off');
             Route::get('work', 'work')->name('work');
+            Route::post('work/handoff', 'handoff')->name('handoff');
+            Route::post('work/handoff/{note}/read', 'handoffRead')->name('handoff.read');
             Route::get('bookmarks', 'bookmarks')->name('bookmarks');
             Route::delete('bookmarks/{customer}', 'removeBookmark')->name('bookmarks.remove');
             Route::get('team', 'team')->name('team');
