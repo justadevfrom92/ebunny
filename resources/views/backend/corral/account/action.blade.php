@@ -27,6 +27,12 @@
                     @case('textarea')
                         <textarea id="f-{{ $name }}" name="{{ $name }}" maxlength="2000" required style="font-family:inherit;min-height:140px">{{ old($name) }}</textarea>
                         @break
+                    @case('urgency')
+                        <select id="f-{{ $name }}" name="{{ $name }}">
+                            <option value="">Routine: 9 AM – 8 PM the customer's time (held until 9 AM otherwise)</option>
+                            @foreach (config('corral.text_hours.urgent') as $k => $l)<option value="{{ $k }}" @selected(old($name) === $k)>Urgent, send now: {{ $l }}</option>@endforeach
+                        </select>
+                        @break
                     @case('method')
                         <select id="f-{{ $name }}" name="{{ $name }}" required><option value="">-- Payment method --</option>
                             @foreach ($methods as $m)<option value="{{ $m->id }}" @selected(old($name, $methods->firstWhere('autopay', true)?->id) == $m->id)>{{ $m->label() }}{{ $m->autopay ? ' (AutoPay)' : '' }}</option>@endforeach

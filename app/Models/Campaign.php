@@ -97,7 +97,7 @@ class Campaign extends Model
                         'body' => $this->channel === 'Email' ? strip_tags($this->template?->renderBody($c) ?? '') : $this->textFor($c),
                         'phone' => $this->channel === 'SMS' ? $c->phone : null]
                         // Texts: only 9 AM to 8 PM the customer's time; otherwise held until their 9 AM
-                        + ($this->channel === 'SMS' ? TextHours::forNewText($c, $ready) : ['status' => $ready ? 'queued' : 'not sent']));
+                        + ($this->channel === 'SMS' ? TextHours::forNewText($c, $ready, $this->urgency) : ['status' => $ready ? 'queued' : 'not sent']));
                     $count++;
                 }
             });

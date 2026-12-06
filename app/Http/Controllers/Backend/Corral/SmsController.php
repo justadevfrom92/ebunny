@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /** Corral → SMS: a table of recent text messages, in and out. Sending goes through the SMS integration in .env. */
@@ -67,11 +68,12 @@ class SmsController extends Controller
         $data = $request->validate([
             'account' => ['required', 'string', 'exists:customers,account'],
             'message' => ['required', 'string', 'max:480'],
+            'urgency' => ['nullable', Rule::in(array_keys(config('corral.text_hours.urgent')))],
         ]);
         $c = Customer::where('account', $data['account'])->firstOrFail();
         abort_if(blank($c->phone), 422, 'This account has no phone number.');
 
-        [$message] = DB::transaction(fn () => (new AccountActions($c, $request->user()))->run('send-text', ['message' => $data['message']]));
+        [$message] = DB::transaction(fn () => (new AccountActions($c, $request->user()))->run('send-text', ['message' => $data['message'], 'urgency' => $data['urgency'] ?? null]));
 
         return redirect()->route('corral.sms')->with('status', $message);
     }

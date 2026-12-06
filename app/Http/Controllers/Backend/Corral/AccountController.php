@@ -82,6 +82,7 @@ class AccountController extends Controller
                 'method' => ['required', Rule::exists('payment_methods', 'id')->where('customer_id', $customer->id)->whereNull('removed_at')],
                 'payment' => ['required', Rule::exists('payments', 'id')->where('customer_id', $customer->id)],
                 'template' => ['required', Rule::exists('email_templates', 'name')],
+                'urgency' => ['nullable', Rule::in(array_keys(config('corral.text_hours.urgent')))],
                 default => ['required', 'string', 'max:200'],
             };
         }

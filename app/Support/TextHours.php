@@ -53,13 +53,24 @@ class TextHours
         return $local->format('g:i A').' their time ('.$local->format('D n/j').')';
     }
 
-    /** The status and send time for a text going out now: queued, or held until their 9 AM. */
-    public static function forNewText(?Customer $c, bool $ready): array
+    /**
+     * The status and send time for a text going out now: queued, or (routine, outside 9 AM - 8 PM) held until their
+     * 9 AM. An urgent text (a key of text_hours.urgent: outage, emergency …) always goes now.
+     */
+    public static function forNewText(?Customer $c, bool $ready, ?string $urgency = null): array
     {
+        $urgency = array_key_exists((string) $urgency, config('corral.text_hours.urgent')) ? $urgency : null;
         if (! $ready) {
-            return ['status' => 'not sent', 'send_after' => null];
+            return ['status' => 'not sent', 'send_after' => null, 'urgency' => $urgency];
         }
 
-        return self::open($c) ? ['status' => 'queued', 'send_after' => null] : ['status' => 'held', 'send_after' => self::nextOpen($c)];
+        return $urgency || self::open($c) ? ['status' => 'queued', 'send_after' => null, 'urgency' => $urgency]
+            : ['status' => 'held', 'send_after' => self::nextOpen($c), 'urgency' => null];
+    }
+
+    /** "Routine (9 AM - 8 PM)" or "Urgent: Outage". */
+    public static function label(?string $urgency): string
+    {
+        return $urgency ? 'Urgent: '.(config('corral.text_hours.urgent')[$urgency] ?? $urgency) : 'Routine';
     }
 }

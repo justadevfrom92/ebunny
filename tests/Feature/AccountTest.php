@@ -37,6 +37,7 @@ class AccountTest extends TestCase
             'method' => $c->paymentMethods()->whereNull('removed_at')->value('id'),
             'payment' => $c->payments()->value('id'),
             'template' => EmailTemplate::value('name'),
+            'urgency' => '',   // routine
             default => $name === 'account' ? $other->account : 'Test '.$name,
         })->all();
     }

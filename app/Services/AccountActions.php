@@ -114,7 +114,7 @@ class AccountActions
         return $this->contact($channel, $template, $body);
     }
 
-    private function contact(string $channel, string $template, ?string $body = null): string
+    private function contact(string $channel, string $template, ?string $body = null, ?string $urgency = null): string
     {
         $integration = $channel === 'SMS' ? 'sms' : 'salesforce';
         if ($channel === 'Email' && EmailSuppression::has($this->c->email)) {
@@ -124,7 +124,7 @@ class AccountActions
         }
         $ready = $this->configured($integration);
         // Texts: only 9 AM to 8 PM the customer's time; otherwise held until their 9 AM
-        $when = $channel === 'SMS' ? TextHours::forNewText($this->c, $ready) : ['status' => $ready ? 'queued' : 'not sent', 'send_after' => null];
+        $when = $channel === 'SMS' ? TextHours::forNewText($this->c, $ready, $urgency) : ['status' => $ready ? 'queued' : 'not sent', 'send_after' => null];
         ContactLog::create(['customer_id' => $this->c->id, 'channel' => $channel, 'template' => $template, 'body' => $body,
             'phone' => $channel === 'SMS' ? $this->c->phone : null, 'sent_at' => null, 'user_id' => $this->user?->id] + $when);
         if ($when['status'] === 'held') {
@@ -421,7 +421,7 @@ class AccountActions
 
     public function sendText(array $in): string
     {
-        return $this->contact('SMS', 'Agent text', $in['message']);
+        return $this->contact('SMS', 'Agent text', $in['message'], $in['urgency'] ?? null);
     }
 
     public function testMeter(array $in): string

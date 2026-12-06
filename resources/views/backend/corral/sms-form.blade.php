@@ -14,6 +14,10 @@
         <div class="panel-body form-grid">
             <label for="account">Account Number</label><input id="account" name="account" required value="{{ old('account', $c?->account) }}" inputmode="numeric" style="max-width:16ch">
             <label for="message">Message</label><textarea id="message" name="message" required maxlength="480" style="min-height:110px;font-family:inherit">{{ old('message') }}</textarea>
+            <label for="urgency">When</label><select id="urgency" name="urgency">
+                <option value="">Routine: 9 AM – 8 PM the customer's time (held until 9 AM otherwise)</option>
+                @foreach (config('corral.text_hours.urgent') as $k => $l)<option value="{{ $k }}" @selected(old('urgency') === $k)>Urgent, send now: {{ $l }}</option>@endforeach
+            </select>
         </div>
         <div class="panel-body actions"><button class="btn cyan">Send Text</button><a class="btn ghost" href="{{ route('corral.sms') }}">Cancel</a></div>
     </form>

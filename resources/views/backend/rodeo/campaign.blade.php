@@ -53,6 +53,10 @@
                     @endforeach</tbody></table></div></div>
                 <div class="ch-sms field"><label for="message">Text message</label><textarea id="message" name="message" maxlength="320" rows="3" placeholder="Hi @{{first_name}}, …">{{ $v('message') }}</textarea>
                     <small class="help"><span id="sms-len">0</span>/320 characters · <span id="sms-seg">1</span> text(s) · use @{{first_name}} and @{{promo_code}} · "Reply STOP to opt out" is added by Twilio</small></div>
+                <div class="ch-sms field"><label for="urgency">When</label><select id="urgency" name="urgency">
+                    <option value="">Routine: 9 AM – 8 PM each customer's time (texts held until 9 AM otherwise)</option>
+                    @foreach (config('corral.text_hours.urgent') as $k => $l)<option value="{{ $k }}" @selected($v('urgency') === $k)>Urgent, send at any hour: {{ $l }}</option>@endforeach
+                </select></div>
             </div></section>
 
             <section class="panel"><div class="panel-head"><h2>4. Tracking</h2><span class="muted">so sign-ups from it are counted</span></div><div class="panel-body grid-2">

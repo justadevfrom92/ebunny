@@ -108,6 +108,7 @@ class MarketingController extends Controller
             'channel' => ['required', Rule::in(['Email', 'SMS'])],
             'email_template_id' => ['nullable', 'required_if:channel,Email', 'exists:email_templates,id'],
             'message' => ['nullable', 'required_if:channel,SMS', 'string', 'max:320'],
+            'urgency' => ['nullable', Rule::in(array_keys(config('corral.text_hours.urgent')))],
             'msid' => ['nullable', 'exists:marketing_channels,msid'],
             'promo_code' => ['nullable', 'exists:promo_codes,code'],
             'cap_days' => ['required', 'integer', 'min:0', 'max:90'],

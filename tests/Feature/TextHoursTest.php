@@ -79,4 +79,31 @@ class TextHoursTest extends TestCase
         $statuses = ContactLog::where('campaign_id', $camp->id)->where('created_at', '>=', now()->subMinute())->pluck('status')->unique()->values()->all();
         $this->assertSame(['held'], $statuses);
     }
+
+    public function test_urgent_texts_go_out_at_any_hour(): void
+    {
+        $c = $this->customer();
+        $this->travelTo(Carbon::parse('2026-12-05 08:00', 'UTC'));   // 2 AM Central
+        $csr = User::where('email', 'csr@example.com')->first();
+        $this->actingAs($csr)->get(route('corral.customers.action', [$c, 'send-text']))->assertSee('Urgent, send now: Outage');
+        $this->post(route('corral.customers.action.run', [$c, 'send-text']), ['message' => 'Power is out in your area; crews are on the way.', 'urgency' => 'outage'])->assertRedirect();
+        $t = ContactLog::where('customer_id', $c->id)->latest('id')->first();
+        $this->assertSame(['queued', 'outage', null], [$t->status, $t->urgency, $t->send_after]);
+        $this->get(route('corral.sms.show', $t))->assertSee('Urgent: Outage');
+
+        // From the SMS page too; a made-up reason isn't accepted
+        $this->post(route('corral.sms.send'), ['account' => $c->account, 'message' => 'Payment failed', 'urgency' => 'payment'])->assertRedirect();
+        $this->assertSame('queued', ContactLog::where('customer_id', $c->id)->latest('id')->value('status'));
+        $this->post(route('corral.sms.send'), ['account' => $c->account, 'message' => 'x', 'urgency' => 'whenever'])->assertSessionHasErrors('urgency');
+
+        // Routine at the same hour is still held
+        $this->post(route('corral.customers.action.run', [$c, 'send-text']), ['message' => 'Your bill is ready', 'urgency' => ''])->assertRedirect();
+        $this->assertSame('held', ContactLog::where('customer_id', $c->id)->latest('id')->value('status'));
+
+        // An urgent text campaign sends to everyone right away
+        $camp = Campaign::where('channel', 'SMS')->first() ?? Campaign::first();
+        $camp->update(['channel' => 'SMS', 'message' => 'Storm outage update', 'cap_days' => 0, 'urgency' => 'outage']);
+        $camp->send(true);
+        $this->assertSame(['queued'], ContactLog::where('campaign_id', $camp->id)->where('created_at', '>=', now()->subMinute())->pluck('status')->unique()->values()->all());
+    }
 }

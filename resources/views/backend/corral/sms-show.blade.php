@@ -10,6 +10,7 @@
 
     <div class="grid-2" style="align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,2fr)">
         <div class="panel"><div class="panel-head"><h2>Message</h2>@include('backend.partials.pill', ['text' => $m->status, 'tone' => ['sent' => 'ok', 'queued' => 'info', 'received' => 'ok', 'logged' => 'info', 'held' => 'warn'][$m->status] ?? 'bad'])</div><div class="panel-body"><dl class="kv">
+            @if ($m->direction !== 'in')<dt>When</dt><dd>{{ \App\Support\TextHours::label($m->urgency) }}</dd>@endif
             @if ($m->status === 'held' && $m->send_after)<dt>Held Until</dt><dd>{{ \App\Support\TextHours::describe($m->customer, $m->send_after) }} <span class="help">texts only go out 9 AM – 8 PM the customer's time</span></dd>@endif
             <dt>Account</dt><dd>@include('backend.partials.account-link', ['c' => $c])<br><span class="help">{{ $c?->name }}</span></dd>
             <dt>Phone</dt><dd class="mono">@include('backend.partials.phone-actions', ['phone' => $m->phone ?? $c?->phone, 'c' => $c])</dd>
