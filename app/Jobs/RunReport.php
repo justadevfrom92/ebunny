@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\AdminNotification;
 use App\Models\ReportRun;
+use App\Models\SavedReport;
 use App\Reports\Report;
 use App\Support\Export;
 use App\Support\HeartbeatControl;
@@ -54,6 +55,24 @@ class RunReport implements ShouldQueue
         // Walker reports are "reports done"; Corral exports are "files finished"
         AdminNotification::notify($run->user, $run->app === 'walker' ? 'report' : 'file', ($run->app === 'walker' ? 'Report ready: ' : 'Export ready: ').$run->label(),
             number_format($run->rows).' rows · '.$run->formatLabel(), route('admin.files.show', $run));
+        $this->copyToSubscribers($run->fresh());
+    }
+
+    /** A saved report someone subscribed to (Walker → Saved Reports): their own copy in My Files, and a notification. */
+    private function copyToSubscribers(ReportRun $run): void
+    {
+        $saved = $run->saved_report_id ? SavedReport::with('subscribers')->find($run->saved_report_id) : null;
+        foreach ($saved?->subscribers ?? [] as $u) {
+            if ($u->id === $run->user_id || ! $u->active || ! $u->hasPerm('walker')) {
+                continue;
+            }
+            $copy = $run->replicate(['saved_report_id']);
+            $copy->forceFill(['user_id' => $u->id, 'copied_from_id' => $run->id, 'file' => $run->file ? preg_replace('#(\.[a-z]+)$#', '-u'.$u->id.'$1', $run->file) : null])->save();
+            if ($run->file) {
+                Storage::disk('local')->copy($run->file, $copy->file);
+            }
+            AdminNotification::notify($u, 'report', 'Subscribed report ready: '.$saved->name, number_format($run->rows).' rows · '.$run->formatLabel().' · run by '.($run->user?->name ?? 'System'), route('admin.files.show', $copy));
+        }
     }
 
     public function failed(Throwable $e): void

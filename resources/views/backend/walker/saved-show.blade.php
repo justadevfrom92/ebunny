@@ -8,7 +8,9 @@
     @include('backend.partials.page-head', ['title' => $s->name, 'sub' => e($def['title'] ?? $s->report).' · saved by '.e($s->user_id === auth()->id() ? 'you' : ($s->user?->name ?? '—')).' '.$s->created_at->format('n/j/Y').($s->shared ? ' · shared with everyone' : ''),
         'actions' => '<a class="btn ghost btn-back" href="'.route('walker.saved').'">Back to Saved Reports</a>'
             .($def ? '<a class="btn ghost" href="'.route('walker.reports.show', [$s->report, 'saved' => $s->id]).'">Change Settings</a>'
+                .($s->shared && $s->user_id !== auth()->id() ? '<form method="post" action="'.route('walker.saved.subscribe', $s).'" class="inline">'.csrf_field().'<button class="btn ghost">'.($subscribed ? 'Unsubscribe' : 'Subscribe').'</button></form>' : '')
                 .'<form method="post" action="'.route('walker.saved.run', $s).'" class="inline">'.csrf_field().'<button class="btn cyan">Run Now</button></form>' : '')])
+    @if ($s->shared)<p class="help" style="margin:0">{{ $s->subscribers_count }} {{ Str::plural('person', $s->subscribers_count) }} subscribed{{ $subscribed ? ', including you: each time it runs you get a copy in My Files' : '' }}.@if (! $subscribed && $s->user_id !== auth()->id()) Subscribe to get a copy in My Files each time anyone runs it.@endif</p>@endif
 
     @unless ($def)<div class="alert bad"><b>Report removed</b> This report is no longer in the library, so it can't run.</div>@endunless
 

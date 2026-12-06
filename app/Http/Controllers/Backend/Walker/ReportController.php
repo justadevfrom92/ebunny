@@ -133,15 +133,17 @@ class ReportController extends Controller
     /** Saved Reports: yours and the shared ones, to open or rerun in one click. */
     public function saved(Request $request): View
     {
-        return view('backend.walker.saved', ['saved' => SavedReport::visibleTo($request->user())->with('user')->withCount('runs')
-            ->orderByRaw('user_id = ? desc', [$request->user()->id])->orderBy('name')->get()]);
+        return view('backend.walker.saved', ['mySubs' => $request->user()->belongsToMany(SavedReport::class, 'saved_report_subscriptions')->pluck('saved_reports.id')->flip(),
+            'saved' => SavedReport::visibleTo($request->user())->with('user')->withCount(['runs', 'subscribers'])
+                ->orderByRaw('user_id = ? desc', [$request->user()->id])->orderBy('name')->get()]);
     }
 
     public function savedShow(Request $request, SavedReport $saved): View
     {
         abort_unless($saved->shared || $saved->user_id === $request->user()->id, 404);
 
-        return view('backend.walker.saved-show', ['s' => $saved->load('user'), 'def' => $saved->definition(),
+        return view('backend.walker.saved-show', ['s' => $saved->load('user')->loadCount('subscribers'), 'def' => $saved->definition(),
+            'subscribed' => $saved->subscribers()->whereKey($request->user()->id)->exists(),
             'runs' => $saved->runs()->with('user')->latest('id')->paginate(10)]);
     }
 
@@ -168,11 +170,24 @@ class ReportController extends Controller
     {
         abort_unless($saved->shared || $saved->user_id === $request->user()->id, 404);
         abort_unless($saved->definition(), 404, 'This report no longer exists.');
-        $run = $this->queue($request, $saved->report, array_merge(Report::make($saved->report)->defaults(), $saved->params ?? []), null, $saved->format, $saved->summary);
-        $run->forceFill(['saved_report_id' => $saved->id])->save();
+        $run = $this->queue($request, $saved->report, array_merge(Report::make($saved->report)->defaults(), $saved->params ?? []), null, $saved->format, $saved->summary, $saved->id);
         $saved->forceFill(['last_run_at' => now()])->save();
 
         return redirect()->route('walker.runs.show', $run)->with('status', '"'.$saved->name.'" is running in the background as #'.$run->id.'.');
+    }
+
+    /** Subscribe: a copy in My Files each time this shared saved report runs (whoever runs it). */
+    public function subscribe(Request $request, SavedReport $saved): RedirectResponse
+    {
+        abort_unless($saved->shared && $saved->user_id !== $request->user()->id, 404);
+        if ($saved->subscribers()->whereKey($request->user()->id)->exists()) {
+            $saved->subscribers()->detach($request->user()->id);
+
+            return back()->with('status', 'Unsubscribed from "'.$saved->name.'".');
+        }
+        $saved->subscribers()->attach($request->user()->id, ['created_at' => now()]);
+
+        return back()->with('status', 'Subscribed: each time "'.$saved->name.'" runs, you get a copy in My Files.');
     }
 
     public function deleteSaved(Request $request, SavedReport $saved): RedirectResponse
@@ -183,12 +198,15 @@ class ReportController extends Controller
         return redirect()->route('walker.saved')->with('status', '"'.$saved->name.'" removed from Saved Reports. Its past runs are kept.');
     }
 
-    private function queue(Request $request, string $key, array $params, ?int $rerunOf = null, string $format = 'xlsx', bool $summary = false): ReportRun
+    private function queue(Request $request, string $key, array $params, ?int $rerunOf = null, string $format = 'xlsx', bool $summary = false, ?int $savedId = null): ReportRun
     {
         $def = Report::definition($key);
         $run = ReportRun::create(['user_id' => $request->user()->id, 'app' => 'walker', 'report' => $key, 'title' => $def['title'], 'model' => $def['model'],
             'params' => collect($params)->except(['output', 'format', 'summary'])->all(), 'format' => $format, 'summary' => $summary,
             'rows' => 0, 'status' => 'queued', 'created_at' => now(), 'rerun_of' => $rerunOf]);
+        if ($savedId) {
+            $run->forceFill(['saved_report_id' => $savedId])->save();   // before it runs, so subscribers get their copy
+        }
         RunReport::dispatch($run->id);
 
         return $run->fresh();

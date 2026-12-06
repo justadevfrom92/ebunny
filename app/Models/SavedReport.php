@@ -6,6 +6,7 @@ use App\Reports\Report;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** A Walker report with its settings, bookmarked to open or rerun in one click (yours, or shared with everyone). */
@@ -21,6 +22,12 @@ class SavedReport extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** People who get a copy in My Files each time it runs. */
+    public function subscribers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'saved_report_subscriptions')->withPivot('created_at');
     }
 
     public function runs(): HasMany

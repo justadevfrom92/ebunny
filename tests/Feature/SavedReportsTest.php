@@ -49,4 +49,33 @@ class SavedReportsTest extends TestCase
         $this->assertModelMissing($s);
         $this->assertNull($run->fresh()->saved_report_id);   // the run is kept
     }
+
+    public function test_subscribers_get_a_copy_in_my_files_each_time_it_runs(): void
+    {
+        Storage::fake('local');
+        $admin = User::where('email', 'admin@example.com')->firstOrFail();
+        $finance = User::where('email', 'finance@example.com')->firstOrFail();
+        $this->actingAs($admin)->post(route('walker.saved.store'), ['name' => 'Team payments', 'report' => 'payments', 'start' => '2026-01-01', 'end' => '2026-12-31', 'format' => 'csv', 'shared' => 1]);
+        $s = SavedReport::where('name', 'Team payments')->firstOrFail();
+        $this->get(route('walker.saved.show', $s))->assertDontSee('>Subscribe<', false);   // your own: no button
+
+        $this->actingAs($finance)->get(route('walker.saved.show', $s))->assertSee('Subscribe');
+        $this->post(route('walker.saved.subscribe', $s))->assertRedirect();
+        $this->get(route('walker.saved'))->assertSee('Subscribed');
+
+        $this->actingAs($admin)->post(route('walker.saved.run', $s))->assertRedirect();
+        $run = ReportRun::where('saved_report_id', $s->id)->latest('id')->firstOrFail();
+        $this->assertSame('done', $run->status);
+        $copy = ReportRun::where('copied_from_id', $run->id)->where('user_id', $finance->id)->firstOrFail();
+        $this->assertSame(['done', $run->rows], [$copy->status, $copy->rows]);
+        Storage::disk('local')->assertExists($copy->file);
+        $this->assertNotSame($run->file, $copy->file);
+        $this->assertTrue($finance->adminNotifications()->where('title', 'Subscribed report ready: Team payments')->exists());
+        $this->actingAs($finance)->get(route('admin.files'))->assertSee('#'.$copy->id);
+
+        // Unsubscribe: no copy next time
+        $this->post(route('walker.saved.subscribe', $s));
+        $this->actingAs($admin)->post(route('walker.saved.run', $s));
+        $this->assertSame(1, ReportRun::where('user_id', $finance->id)->whereNotNull('copied_from_id')->count());
+    }
 }

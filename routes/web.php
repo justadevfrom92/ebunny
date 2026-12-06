@@ -459,6 +459,7 @@ Route::prefix('admin')->group(function () {
             Route::get('saved-reports/{saved}', [Backend\Walker\ReportController::class, 'savedShow'])->whereNumber('saved')->name('saved.show');
             Route::post('saved-reports/{saved}/run', [Backend\Walker\ReportController::class, 'runSaved'])->whereNumber('saved')->name('saved.run');
             Route::delete('saved-reports/{saved}', [Backend\Walker\ReportController::class, 'deleteSaved'])->whereNumber('saved')->name('saved.destroy');
+            Route::post('saved-reports/{saved}/subscribe', [Backend\Walker\ReportController::class, 'subscribe'])->whereNumber('saved')->name('saved.subscribe');
             Route::get('reports/{key}', [Backend\Walker\ReportController::class, 'report'])->name('reports.show');
             Route::post('reports/{key}', [Backend\Walker\ReportController::class, 'run'])->name('reports.run');
             Route::get('uploads', [Backend\Walker\UploadController::class, 'index'])->name('uploads.index');
