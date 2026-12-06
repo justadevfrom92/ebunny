@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminNotification;
+use App\Models\AllowedIp;
 use App\Models\User;
 use App\Models\UserBlock;
 use App\Models\UserSignIn;
@@ -31,6 +32,9 @@ class AuthController extends Controller
     public function testLogin(Request $request, User $user): RedirectResponse
     {
         abort_unless(config('admin.test_logins') && $user->active && str_ends_with($user->email, '@example.com'), 404);
+        if (! AllowedIp::allows($user, $request->ip())) {
+            return redirect()->route('admin.login')->withErrors(['email' => 'You can\'t sign in to the admin from this network ('.$request->ip().').']);
+        }
         if (Auth::check()) {
             History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => Auth::id(), 'action' => 'logged', 'summary' => 'Switched to test user '.$user->name]);
         }
@@ -65,6 +69,12 @@ class AuthController extends Controller
         if (UserBlock::blocks($user, $request)) {
             History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $user->id, 'action' => 'logged', 'summary' => 'Sign-in refused: blocked device '.$request->ip()]);
             throw ValidationException::withMessages(['email' => 'This device was blocked from signing in to that account. Ask an administrator if you think this is wrong.'])->redirectTo(route('admin.login'));
+        }
+
+        // Sheriff → Allowed IPs: only from the office / VPN addresses, unless they may sign in from anywhere
+        if (! AllowedIp::allows($user, $request->ip())) {
+            History::record(['model' => 'AdminLogin_model', 'group' => 'Logins', 'record_id' => $user->id, 'action' => 'logged', 'summary' => 'Sign-in refused: IP address '.$request->ip().' is not allowed']);
+            throw ValidationException::withMessages(['email' => 'You can\'t sign in to the admin from this network ('.$request->ip().'). Use the office network or VPN, or ask an administrator.'])->redirectTo(route('admin.login'));
         }
 
         // Two-step sign-in: the password was right; now the code from their app (Account → Two-Step Sign-in)

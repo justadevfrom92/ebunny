@@ -673,6 +673,10 @@ Route::prefix('admin')->group(function () {
             Route::get('users/{user}', [Backend\Sheriff\UserController::class, 'show'])->name('users.show');
             Route::post('users/{user}/log-in-as', [Backend\Sheriff\UserController::class, 'logInAs'])->name('users.login-as');
             Route::delete('users/{user}/two-step', [Backend\Sheriff\UserController::class, 'twoStepOff'])->name('users.two-step-off');
+            Route::put('users/{user}/ip-anywhere', [Backend\Sheriff\AllowedIpController::class, 'anywhere'])->name('users.ip-anywhere');
+            Route::get('allowed-ips', [Backend\Sheriff\AllowedIpController::class, 'index'])->name('allowed-ips');
+            Route::post('allowed-ips', [Backend\Sheriff\AllowedIpController::class, 'store'])->name('allowed-ips.store');
+            Route::delete('allowed-ips/{allowedIp}', [Backend\Sheriff\AllowedIpController::class, 'destroy'])->name('allowed-ips.destroy');
             Route::get('users/{user}/edit', [Backend\Sheriff\UserController::class, 'edit'])->name('users.edit');
             Route::patch('users/{user}', [Backend\Sheriff\UserController::class, 'update'])->name('users.update');
             Route::get('users/{user}/history', [Backend\HistoryController::class, 'user'])->name('users.history');

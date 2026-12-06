@@ -33,6 +33,11 @@
             <dt>Email</dt><dd><a href="mailto:{{ $u->email }}">{{ $u->email }}</a></dd>
             <dt>Phone Ext.</dt><dd>{{ $u->phone_ext ?? '—' }}</dd>
             <dt>Status</dt><dd>@include('backend.partials.pill', $u->active ? ['text' => 'Can sign in', 'tone' => 'ok'] : ['text' => 'Disabled', 'tone' => 'bad'])</dd>
+            <dt>Sign In From</dt><dd>@if ($u->ip_anywhere)Any IP address <span class="muted">· {{ $u->ip_anywhere_reason }}</span>@else{{ \App\Models\AllowedIp::active() ? 'Allowed IPs only' : 'Anywhere (no Allowed IPs set)' }}@endif
+                <form method="post" action="{{ route('sheriff.users.ip-anywhere', $u) }}" class="inline">@csrf @method('put')
+                    @if ($u->ip_anywhere)<input type="hidden" name="ip_anywhere" value="0"><button class="btn sm ghost">Allowed IPs Only</button>
+                    @else<input type="hidden" name="ip_anywhere" value="1"><input name="ip_anywhere_reason" maxlength="200" required placeholder="Why, e.g. works from home" style="max-width:200px" aria-label="Why they may sign in from anywhere"> <button class="btn sm ghost">Allow Anywhere</button>@endif
+                </form></dd>
             <dt>Two-Step Sign-in</dt><dd>@if ($u->hasTwoStep())@include('backend.partials.pill', ['text' => 'On', 'tone' => 'ok']) <span class="muted">{{ $u->backupCodesLeft() }} backup codes left</span>
                 <form method="post" action="{{ route('sheriff.users.two-step-off', $u) }}" class="inline" data-confirm="Turn off {{ $u->name }}'s two-step sign-in?|For a lost phone: their password alone will sign them in until they turn it on again.|Turn Off">@csrf @method('delete')<button class="btn sm ghost">Turn Off</button></form>
                 @else @include('backend.partials.pill', ['text' => 'Off', 'tone' => '']) @endif</dd>

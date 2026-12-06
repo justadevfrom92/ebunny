@@ -271,6 +271,7 @@ return [
                 'Access' => [
                     ['Staff Directory', 'sheriff.users.index'],
                     ['Roles', 'sheriff.roles.index'],
+                    ['Allowed IPs', 'sheriff.allowed-ips'],
                 ],
                 'Config' => [
                     ['Timeline', 'sheriff.timeline'],

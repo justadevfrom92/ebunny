@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AllowedIp;
+use App\Models\UserSignIn;
 use App\Support\PasswordRules;
 use Closure;
 use Illuminate\Http\Request;
@@ -21,6 +23,15 @@ class EnforceAccountSecurity
     public function handle(Request $request, Closure $next): Response
     {
         $u = Auth::guard('web')->user();
+        // Sheriff → Allowed IPs: a signed-in session on an address that isn't allowed (any more) is signed out
+        if ($u && ! AllowedIp::allows($u, $request->ip())) {
+            UserSignIn::end($request, 'IP address not allowed');
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('admin.login')->withErrors(['email' => 'You can\'t use the admin from this network ('.$request->ip().'). Use the office network or VPN.']);
+        }
         if (! $u || $request->session()->has('impersonator_id') || Str::is(self::OPEN, (string) $request->route()?->getName())) {
             return $next($request);
         }
