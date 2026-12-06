@@ -215,9 +215,79 @@
       '<a class="btn btn-block" href="' + ET.root + 'checkout?plan=' + encodeURIComponent(p.internal) + (zip ? '&zip=' + encodeURIComponent(zip) : '') + '">Sign Up</a>' +
       '<a class="btn btn-outline btn-block plan-details" href="' + page + '">Plan Details</a>' +
       '<div class="plan-links"><a href="#">Electricity Facts Label</a><a href="#">Terms of Service</a><a href="#">YRAC</a></div>' +
+      '<label class="plan-compare"><input type="checkbox" data-compare="' + esc(p.internal) + '"' + (compare.picked.indexOf(p.internal) > -1 ? ' checked' : '') + '> Compare</label>' +
       '</div></article>'
     );
   }
+
+  /* ---------- Compare plans: pick 2 or 3, see them side by side ---------- */
+  var compare = { picked: [], market: null, max: 3 };
+  function compareBar() {
+    var bar = document.getElementById('compare-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'compare-bar'; bar.className = 'compare-bar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Compare plans');
+      document.body.appendChild(bar);
+    }
+    var n = compare.picked.length;
+    bar.hidden = n === 0;
+    bar.innerHTML = '<div class="wrap"><span><b>' + n + ' of ' + compare.max + '</b> plans picked: ' +
+      compare.picked.map(function (c) { var p = ET.plan(c); return esc(p ? p.name : c); }).join(', ') + '</span>' +
+      '<span class="compare-actions"><button type="button" class="btn btn-outline" data-compare-clear>Clear</button>' +
+      '<button type="button" class="btn" data-compare-open' + (n < 2 ? ' disabled' : '') + '>' + (n < 2 ? 'Pick one more' : 'Compare ' + n + ' Plans') + '</button></span></div>';
+  }
+  function compareOpen() {
+    var zip = ET.query().get('zip'), market = compare.market || DEFAULT_MARKET;
+    var plans = compare.picked.map(function (c) { return ET.plan(c); }).filter(Boolean);
+    var row = function (label, fn) { return '<tr><th scope="row">' + label + '</th>' + plans.map(function (p) { return '<td>' + fn(p) + '</td>'; }).join('') + '</tr>'; };
+    var price = function (kwh) { return function (p) { var v = ET.price(p.internal, market, kwh); return v == null ? '—' : '<b>' + v.toFixed(1) + '¢</b>'; }; };
+    var best = function (kwh) { // the cheapest at this usage gets a mark
+      var prices = plans.map(function (p) { return ET.price(p.internal, market, kwh); });
+      var min = Math.min.apply(null, prices.filter(function (x) { return x != null; }));
+      return function (p) { var v = ET.price(p.internal, market, kwh); return v == null ? '—' : '<b>' + v.toFixed(1) + '¢</b>' + (v === min ? ' <span class="compare-best">Lowest</span>' : ''); };
+    };
+    var dlg = document.getElementById('compare-panel');
+    if (!dlg) { dlg = document.createElement('div'); dlg.id = 'compare-panel'; dlg.className = 'compare-panel'; document.body.appendChild(dlg); }
+    dlg.innerHTML = '<div class="compare-box" role="dialog" aria-modal="true" aria-labelledby="compare-title">' +
+      '<div class="compare-head"><h2 id="compare-title">Compare Plans</h2><button type="button" class="compare-close" data-compare-close aria-label="Close">×</button></div>' +
+      '<p class="compare-note">Average price per kWh including delivery charges' + (zip ? ' for ' + esc(zip) : '') + ', the way the Electricity Facts Label shows it.</p>' +
+      '<p class="compare-swipe">Swipe sideways to see each plan.</p>' +
+      '<div class="compare-scroll"><table class="compare-table"><thead><tr><th scope="col"><span class="sr-only">Plan</span></th>' +
+      plans.map(function (p) { return '<th scope="col">' + esc(p.name) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      row('Contract', function (p) { return p.term === 1 ? 'Month-to-month' : p.term + ' months, fixed'; }) +
+      row('At 500 kWh', best(500)) + row('At 1,000 kWh', best(1000)) + row('At 2,000 kWh', best(2000)) +
+      row('Monthly charge', function (p) { return '$' + Number(p.mrc || 0).toFixed(2); }) +
+      row('Early cancellation fee', function (p) { return /\d/.test(p.etf) ? esc(p.etf.split('/')[0]) : 'None'; }) +
+      row('Renewable energy', function (p) { return (p.green || 0) + '%'; }) +
+      row('Perks', function (p) { return p.perks.length ? '<ul class="checks">' + p.perks.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '—'; }) +
+      row('', function (p) { return '<a class="btn btn-block" href="' + ET.root + 'checkout?plan=' + encodeURIComponent(p.internal) + (zip ? '&zip=' + encodeURIComponent(zip) : '') + '">Sign Up</a>'; }) +
+      '</tbody></table></div></div>';
+    dlg.hidden = false;
+    document.body.classList.add('compare-open');
+    dlg.querySelector('[data-compare-close]').focus();
+  }
+  function compareClose() { var d = document.getElementById('compare-panel'); if (d) d.hidden = true; document.body.classList.remove('compare-open'); }
+  document.addEventListener('change', function (e) {
+    var cb = e.target.closest && e.target.closest('[data-compare]');
+    if (!cb) return;
+    var code = cb.getAttribute('data-compare'), i = compare.picked.indexOf(code);
+    if (cb.checked && i < 0) {
+      if (compare.picked.length >= compare.max) { cb.checked = false; alertCompare(); return; }
+      compare.picked.push(code);
+    } else if (!cb.checked && i > -1) compare.picked.splice(i, 1);
+    compareBar();
+  });
+  function alertCompare() {
+    var bar = document.getElementById('compare-bar'); if (!bar) return;
+    bar.classList.remove('shake'); void bar.offsetWidth; bar.classList.add('shake');
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target : null; if (!t) return;
+    if (t.closest('[data-compare-open]')) { if (compare.picked.length >= 2) compareOpen(); }
+    else if (t.closest('[data-compare-clear]')) { compare.picked = []; document.querySelectorAll('[data-compare]').forEach(function (x) { x.checked = false; }); compareBar(); }
+    else if (t.closest('[data-compare-close]') || t.id === 'compare-panel') compareClose();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') compareClose(); });
 
   function renderPlans(el, list, market) {
     var featured = ET.group('featured').map(function (p) { return p.internal; });
@@ -291,6 +361,7 @@
     grid.dataset.bound = '1';
     var q = marketFromQuery();
     var market = q.market ? q.market.name : DEFAULT_MARKET;
+    compare.market = market;
     var group = grid.getAttribute('data-group') || 'resi';
     var plans = ET.group(group);
     var limit = +grid.getAttribute('data-limit');
