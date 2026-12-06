@@ -407,6 +407,7 @@ return [
         'et:campaigns' => ['Send scheduled marketing campaigns', '*/5 * * * *'],
         'et:release-texts' => ['Send texts held for quiet hours', '*/5 * * * *'],
         'et:usage-alerts' => ['Send customer usage alerts', '0 15 * * *'],
+        'et:renewal-reminders' => ['Send contract renewal reminders', '30 15 * * *'],
         'et:survey-emails' => ['Send 90-day and farewell survey emails', '0 10 * * *'],
         'et:sync-payments' => ['Sync payments to Utilibill', '*/30 * * * *'],
         'et:welcome-packets' => ['Generate welcome packets', '0 * * * *'],

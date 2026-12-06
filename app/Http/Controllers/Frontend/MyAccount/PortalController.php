@@ -9,7 +9,6 @@ use App\Models\Customer;
 use App\Models\EmailTemplate;
 use App\Models\PaymentMethod;
 use App\Models\Plan;
-use App\Models\PlanGroup;
 use App\Models\PlanTerm;
 use App\Models\ScheduledPayment;
 use App\Models\WorkItem;
@@ -18,6 +17,7 @@ use App\Services\Catalog;
 use App\Services\Products;
 use App\Services\Rewards;
 use App\Support\BillPdf;
+use App\Support\Renewals;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -311,13 +311,7 @@ class PortalController extends Controller
     public function plan(Request $request, Catalog $catalog): View
     {
         $c = $this->c($request)->load('plan');
-        $rates = $catalog->currentRates();
-        $fee = $catalog->currentFees()[$c->market_id] ?? null;
-        // Renewal offers: Lando → Plan Groups "renew" (business accounts: "business")
-        $group = PlanGroup::where('slug', $c->type === 'Residential' ? 'renew' : 'business')->first();
-        $offers = ($group ? $group->plans()->where('active', true)->where('term', '>', 1)->get() : collect())
-            ->filter(fn ($p) => isset($rates[$p->id.'-'.$c->market_id]) && $fee)
-            ->map(fn ($p) => ['plan' => $p, 'price' => Catalog::averagePrice($rates[$p->id.'-'.$c->market_id]->energy, $fee->per_kwh, $fee->per_bill, $p->mrc, 1000)])->values();
+        $offers = Renewals::offers($c, $catalog);   // Lando → Plan Groups "renew" (business: "business")
 
         return view('frontend.myaccount.plan', ['c' => $c, 'term' => $c->planTerms()->where('status', 'current')->first(),
             'pending' => $c->planTerms()->where('status', 'pending')->with('plan')->first(), 'offers' => $offers]);

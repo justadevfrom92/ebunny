@@ -39,6 +39,9 @@ return [
         ],
     ],
 
+    // Contract renewal reminders (et:renewal-reminders): days before the contract ends
+    'renewal_reminders' => [60, 30, 14],
+
     // Roles whose people are Leads: they approve the changes below (Corral → Lead Approvals)
     'lead_roles' => ['Customer Service Lead', 'Administrator'],
 
