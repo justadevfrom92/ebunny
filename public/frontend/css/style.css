@@ -962,7 +962,8 @@ body.compare-open { overflow: hidden; }
 }
 
 /* My Account → Transfer Service: the moving / stopping wizard */
-.move-steps { margin-bottom: 28px; }
+.move-steps { margin-bottom: 28px; list-style: none; padding: 0; }
+.move-steps li::before { content: none; }   /* the circle already shows the number */
 .move-choice { display: flex; gap: 12px; align-items: flex-start; border: 2px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 12px; cursor: pointer; }
 .move-choice:has(input:checked) { border-color: var(--red); }
 .move-choice input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--red); }
