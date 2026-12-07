@@ -155,8 +155,25 @@ class SignupController extends Controller
             return redirect()->route('checkout.frozen');
         }
         $this->put($request, $data);
+        $this->keep($request, 'review', $data['email']);
 
         return redirect()->route('checkout.review');
+    }
+
+    /** Keep the sign-up so far (no password or SSN), so someone who doesn't finish can get a link to pick up where they left off */
+    private function keep(Request $request, string $step, string $email): void
+    {
+        $values = collect($this->data($request))->except(['password', 'password_confirmation', 'ssn_last4'])->all();
+        $token = $request->session()->get('signup_token');
+        $row = $token ? Signup::where('token', $token)->whereNull('customer_id')->first() : null;
+        if ($row) {
+            $row->update(['step' => $step, 'email' => $email, 'data' => $values]);
+
+            return;
+        }
+        $token = Str::random(48);
+        Signup::create(['token' => $token, 'step' => $step, 'email' => $email, 'data' => $values]);
+        $request->session()->put('signup_token', $token);
     }
 
     // ---------- Step 4: review and submit ----------

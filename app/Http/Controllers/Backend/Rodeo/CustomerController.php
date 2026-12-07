@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Backend\Rodeo;
 use App\Http\Controllers\Controller;
 use App\Models\LeaveReason;
 use App\Models\PromoCode;
+use App\Models\Signup;
 use App\Models\WinBackOffer;
 use App\Models\WinBackSend;
 use App\Support\History;
@@ -44,5 +45,18 @@ class CustomerController extends Controller
             'summary' => 'Win-back email ('.$offer->days.' days) '.($offer->active ? 'on' : 'off').': '.$offer->offer]);
 
         return back()->with('status', 'Win-back email ('.$offer->days.' days after leaving) saved'.($offer->active ? ' and on.' : '. It\'s off.'));
+    }
+
+    /** Unfinished Sign-Ups: people who started on the website and stopped, and whether the follow-up email brought them back */
+    public function signups(Request $request): View
+    {
+        $since = now()->subDays(30);
+        $base = Signup::where('created_at', '>=', $since);
+
+        return view('backend.rodeo.customers.signups', [
+            'stats' => ['started' => (clone $base)->count(), 'followed' => (clone $base)->whereNotNull('followed_up_at')->count(),
+                'back' => (clone $base)->whereNotNull('followed_up_at')->whereNotNull('customer_id')->count()],
+            'items' => Signup::with('customer')->latest('id')->paginate(10),
+        ]);
     }
 }

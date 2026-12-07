@@ -218,6 +218,7 @@ return [
                 'Customers' => [
                     ['Leaving Reasons', 'rodeo.leave-reasons'],
                     ['Win-Back Emails', 'rodeo.win-back'],
+                    ['Unfinished Sign-Ups', 'rodeo.signups'],
                 ],
                 'Emails' => [
                     ['Overview', 'rodeo.emails'],
@@ -419,6 +420,7 @@ return [
         'et:release-texts' => ['Send texts held for quiet hours', '*/5 * * * *'],
         'et:usage-alerts' => ['Send customer usage alerts', '0 15 * * *'],
         'et:renewal-reminders' => ['Send contract renewal reminders', '30 15 * * *'],
+        'et:signup-follow-ups' => ['Email people who didn\'t finish signing up', '20 * * * *'],
         'et:win-back' => ['Send win-back offers to former customers', '15 16 * * *'],
         'et:survey-emails' => ['Send 90-day and farewell survey emails', '0 10 * * *'],
         'et:sync-payments' => ['Sync payments to Utilibill', '*/30 * * * *'],

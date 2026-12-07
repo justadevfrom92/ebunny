@@ -46,6 +46,9 @@ return [
         'reasons' => ['Billing question', 'Payment help', 'Plan or renewal', 'Moving', 'Service problem', 'Something else'],
     ],
 
+    // Unfinished website sign-ups: one email with a link to finish, this many hours after they stopped (up to 7 days)
+    'signup_follow_up_hours' => 24,
+
     // AutoPay failing: tell the customer after this many failed drafts in a row (et:autopay-failures)
     'autopay_failures' => 3,
 
