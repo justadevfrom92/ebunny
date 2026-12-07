@@ -1021,3 +1021,4 @@ div.btn.disabled { display: inline-flex; align-items: center; user-select: none;
 /* Rodeo → Unsubscribe Reasons: share of each reason */
 .opt-bar { height: 8px; border-radius: 999px; background: var(--row); overflow: hidden; margin-bottom: 2px; }
 .opt-bar span { display: block; height: 100%; background: var(--cyan); }
+.site-notice-preview-maintenance { background: #7a5000; }

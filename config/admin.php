@@ -85,6 +85,7 @@ return [
                 'Site' => [
                     ['Dashboard', 'lando.dashboard'],
                     ['Outage Banner', 'lando.notice', 'site_notice_on'],
+                    ['Maintenance Mode', 'lando.maintenance', 'maintenance_on'],
                     ['Site Health', 'lando.health'],
                     ['Visitors', 'lando.visitors'],
                     ['Blocked Areas', 'lando.blocked.areas'],

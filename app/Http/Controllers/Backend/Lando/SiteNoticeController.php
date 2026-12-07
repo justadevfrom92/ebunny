@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend\Lando;
 
 use App\Http\Controllers\Controller;
+use App\Models\MaintenanceWindow;
 use App\Models\SiteNotice;
 use App\Support\History;
 use Illuminate\Http\RedirectResponse;
@@ -35,6 +36,35 @@ class SiteNoticeController extends Controller
         History::record(['model' => 'SiteNotice_model', 'group' => 'Admin Changes', 'record_id' => $n->id, 'action' => 'created', 'summary' => 'Website banner on: '.$n->title]);
 
         return redirect()->route('lando.notice')->with('status', 'The banner is on across the website and My Account.');
+    }
+
+    // ---------- Maintenance Mode ----------
+
+    public function maintenance(): View
+    {
+        return view('backend.lando.maintenance', ['current' => MaintenanceWindow::current(),
+            'past' => MaintenanceWindow::with(['creator', 'ender'])->latest('id')->paginate(10)->withQueryString()]);
+    }
+
+    /** On: My Account and sign-up show the maintenance page; the website shows a banner. */
+    public function maintenanceOn(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['message' => ['required', 'string', 'max:500'], 'ends_at' => ['nullable', 'date', 'after:now']]);
+        MaintenanceWindow::whereNull('ended_at')->update(['ended_at' => now(), 'ended_by' => $request->user()->id]);
+        $m = MaintenanceWindow::create($data + ['created_by' => $request->user()->id]);
+        History::record(['model' => 'MaintenanceWindow_model', 'group' => 'Admin Changes', 'record_id' => $m->id, 'action' => 'created', 'summary' => 'Maintenance mode on: '.$m->message]);
+
+        return redirect()->route('lando.maintenance')->with('status', 'Maintenance mode is on: My Account and sign-up are paused.');
+    }
+
+    public function maintenanceOff(Request $request, MaintenanceWindow $window): RedirectResponse
+    {
+        if (! $window->ended_at) {
+            $window->update(['ended_at' => now(), 'ended_by' => $request->user()->id]);
+            History::record(['model' => 'MaintenanceWindow_model', 'group' => 'Admin Changes', 'record_id' => $window->id, 'action' => 'updated', 'summary' => 'Maintenance mode off']);
+        }
+
+        return redirect()->route('lando.maintenance')->with('status', 'Maintenance mode is off: My Account and sign-up are back.');
     }
 
     public function end(Request $request, SiteNotice $notice): RedirectResponse

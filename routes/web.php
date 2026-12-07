@@ -13,6 +13,7 @@ use App\Http\Middleware\CacheAdminTables;
 use App\Http\Middleware\EnforceAccountSecurity;
 use App\Http\Middleware\EnforceUserBlocks;
 use App\Http\Middleware\LogExports;
+use App\Http\Middleware\PauseForMaintenance;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -34,7 +35,7 @@ Route::post('/contact', [SiteController::class, 'contact'])->middleware('throttl
 Route::get('/site/components', [SitePageController::class, 'components']);
 
 // My Account: the customer portal (guard "customer", separate from admin sign-in)
-Route::prefix('myaccount')->name('myaccount.')->group(function () {
+Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::class)->group(function () {
     Route::get('quickpay', [MyAccount\PortalController::class, 'quickpay'])->middleware('throttle:30,1')->name('quickpay');
     // Testing: sign in as a sample customer in one click (404 unless admin.test_logins is on)
     Route::post('login/test/{customer}', [MyAccount\AuthController::class, 'testLogin'])->middleware('throttle:30,1')->name('login.test');
@@ -116,7 +117,7 @@ Route::get('shop/{slug}', [ShopController::class, 'show'])->where('slug', '[a-z0
 Route::get('survey/{survey:slug}', [SurveyController::class, 'show'])->name('survey.show');
 Route::post('survey/{survey:slug}', [SurveyController::class, 'store'])->middleware('throttle:10,1')->name('survey.store');
 
-Route::prefix('checkout')->name('checkout')->group(function () {
+Route::prefix('checkout')->name('checkout')->middleware(PauseForMaintenance::class)->group(function () {
     Route::get('/', [SignupController::class, 'start']);
     Route::post('address', [SignupController::class, 'address'])->name('.address');
     Route::get('plan', [SignupController::class, 'plans'])->name('.plan');
@@ -353,6 +354,9 @@ Route::prefix('admin')->group(function () {
             Route::get('/', [Backend\Lando\DashboardController::class, 'dashboard'])->name('dashboard');
             Route::get('health', [Backend\Lando\DashboardController::class, 'health'])->name('health');
             Route::get('visitors', [Backend\Lando\DashboardController::class, 'visitors'])->name('visitors');
+            Route::get('maintenance', [Backend\Lando\SiteNoticeController::class, 'maintenance'])->name('maintenance');
+            Route::post('maintenance', [Backend\Lando\SiteNoticeController::class, 'maintenanceOn'])->name('maintenance.on');
+            Route::post('maintenance/{window}/off', [Backend\Lando\SiteNoticeController::class, 'maintenanceOff'])->name('maintenance.off');
             Route::get('outage-banner', [Backend\Lando\SiteNoticeController::class, 'index'])->name('notice');
             Route::post('outage-banner', [Backend\Lando\SiteNoticeController::class, 'store'])->name('notice.store');
             Route::post('outage-banner/{notice}/off', [Backend\Lando\SiteNoticeController::class, 'end'])->name('notice.end');

@@ -11,6 +11,7 @@ use App\Models\Heartbeat;
 use App\Models\JobRun;
 use App\Models\LeadApproval;
 use App\Models\LedgerEntry;
+use App\Models\MaintenanceWindow;
 use App\Models\Refund;
 use App\Models\ReportRun;
 use App\Models\SiteNotice;
@@ -150,6 +151,7 @@ class AdminMenu
             $key === 'report_problems' => ReportRun::inState('problem')->count(),
             $key === 'ai_waiting' => AiConversation::where('status', 'waiting')->count(),
             $key === 'my_work' => self::myWork(),
+            $key === 'maintenance_on' => MaintenanceWindow::current() ? 1 : 0,
             $key === 'site_notice_on' => SiteNotice::current() ? 1 : 0,
             $key === 'approvals_pending' => LeadApproval::pending()->count(),
             $key === 'ledger_pending' => LedgerEntry::where('status', 'pending')->count(),

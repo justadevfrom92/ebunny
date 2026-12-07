@@ -920,6 +920,9 @@ fieldset.field { border: 0; padding: 0; }
 .site-notice { color: #fff; font-size: .95rem; }
 .site-notice-outage { background: #b3121b; }
 .site-notice-info { background: #0b5394; }
+.site-notice-maintenance { background: #7a5000; }
+.maintenance-card { max-width: 640px; margin: 0 auto; text-align: center; }
+.maintenance-card h2 { margin-top: 0; }
 .site-notice .wrap { display: flex; align-items: flex-start; gap: 10px; padding-top: 12px; padding-bottom: 12px; }
 .site-notice p { margin: 0; line-height: 1.45; }
 .site-notice a { color: #fff; text-decoration: underline; font-weight: 700; }
