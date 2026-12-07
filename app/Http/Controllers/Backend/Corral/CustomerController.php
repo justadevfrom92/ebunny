@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend\Corral;
 
 use App\Http\Controllers\Backend\HistoryController;
 use App\Http\Controllers\Controller;
+use App\Models\AccountView;
 use App\Models\Customer;
 use App\Models\LedgerEntry;
 use App\Models\Payment;
@@ -82,6 +83,7 @@ class CustomerController extends Controller
     /** The account page: every section of the original Corral account, top to bottom. */
     public function show(Request $request, Customer $customer): View
     {
+        AccountView::record($request, $customer);
         $customer->load(['plan', 'market', 'payments.paymentMethod', 'bills', 'notes', 'flags', 'products', 'planTerms.plan', 'addresses',
             'ercotTransactions', 'queueLogs', 'files', 'starEntries', 'paymentMethods']);
         $showAllPayments = $request->boolean('all_payments');

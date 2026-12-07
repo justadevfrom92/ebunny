@@ -39,6 +39,7 @@ class AccountTest extends TestCase
             'template' => EmailTemplate::value('name'),
             'urgency' => '',   // routine
             'hour' => $name === 'start' ? 10 : 18,
+            'day' => 15,
             default => $name === 'account' ? $other->account : 'Test '.$name,
         })->all();
     }

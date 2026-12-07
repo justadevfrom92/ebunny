@@ -55,6 +55,7 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::post('logout', [MyAccount\AuthController::class, 'logout'])->name('logout');
         Route::get('dashboard', [MyAccount\PortalController::class, 'dashboard'])->name('dashboard');
         Route::get('bill-and-payments/view-bills', [MyAccount\PortalController::class, 'bills'])->name('bills');
+        Route::put('bill-and-payments/due-date', [MyAccount\PortalController::class, 'dueDay'])->name('due-day');
         Route::get('bill-and-payments/pay-bill', [MyAccount\PortalController::class, 'payForm'])->name('pay');
         Route::post('bill-and-payments/pay-bill', [MyAccount\PortalController::class, 'pay'])->middleware('throttle:10,1')->name('pay.store');
         Route::delete('bill-and-payments/scheduled/{scheduled}', [MyAccount\PortalController::class, 'cancelScheduled'])->name('scheduled.cancel');
@@ -277,6 +278,7 @@ Route::prefix('admin')->group(function () {
             Route::post('ercot/{tx}', [Backend\Corral\AccountController::class, 'ercotAction'])->name('ercot.action');
             Route::get('customers/{customer}/contact-log', [Backend\Corral\AccountController::class, 'contactLog'])->name('customers.contact-log');
             Route::post('customers/{customer}/contact-log/marketing', [Backend\Corral\AccountController::class, 'toggleMarketing'])->name('customers.marketing-toggle');
+            Route::get('customers/{customer}/view-log', [Backend\Corral\AccountController::class, 'viewLog'])->name('customers.view-log');
             Route::get('customers/{customer}/api-log', [Backend\Corral\AccountController::class, 'apiLog'])->name('customers.api-log');
             // Products: the website Shop's products, its orders, and ordering for a customer by phone
             Route::controller(Backend\Corral\ShopController::class)->group(function () {
@@ -684,6 +686,10 @@ Route::prefix('admin')->group(function () {
             Route::put('users/{user}/ip-anywhere', [Backend\Sheriff\AllowedIpController::class, 'anywhere'])->name('users.ip-anywhere');
             Route::get('allowed-ips', [Backend\Sheriff\AllowedIpController::class, 'index'])->name('allowed-ips');
             Route::get('export-log', [Backend\Sheriff\AllowedIpController::class, 'exports'])->name('export-log');
+            Route::get('holidays', [Backend\Sheriff\HolidayController::class, 'index'])->name('holidays');
+            Route::post('holidays', [Backend\Sheriff\HolidayController::class, 'store'])->name('holidays.store');
+            Route::put('holidays/{holiday}', [Backend\Sheriff\HolidayController::class, 'update'])->name('holidays.update');
+            Route::delete('holidays/{holiday}', [Backend\Sheriff\HolidayController::class, 'destroy'])->name('holidays.destroy');
             Route::post('allowed-ips', [Backend\Sheriff\AllowedIpController::class, 'store'])->name('allowed-ips.store');
             Route::delete('allowed-ips/{allowedIp}', [Backend\Sheriff\AllowedIpController::class, 'destroy'])->name('allowed-ips.destroy');
             Route::get('users/{user}/edit', [Backend\Sheriff\UserController::class, 'edit'])->name('users.edit');

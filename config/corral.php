@@ -102,6 +102,7 @@ return [
             'transfer-payments' => ['Billing - Transfer Payments', ['payment' => ['Payment', 'payment'], 'account' => ['To account #', 'text']]],
             'transfer-stars' => ['Billing - Transfer Stars', ['stars' => ['Stars', 'number'], 'account' => ['To account #', 'text']]],
             'balanced-billing' => ['Billing - Balanced Billing', []],
+            'due-day' => ['Billing - Due Date', ['day' => ['Due on day', 'day']]],
             'transfer-service' => ['Plan - Transfer Service', ['street' => ['New street', 'text'], 'city' => ['City', 'text'], 'zip' => ['Zip', 'text'], 'esiid' => ['New ESIID', 'text'], 'date' => ['Move-in date', 'date']]],
             'change-plan' => ['Plan - Change Plan', []],
             'spend-stars' => ['MyAccount - Spend Stars', []],

@@ -45,7 +45,10 @@
         </div></div>
 
         <div class="panel" id="balances"><div class="panel-head"><h2>Balances</h2><a class="btn sm ghost" href="{{ route('corral.customers.panel-log', [$c, 'balances']) }}">Log</a></div><div class="panel-body">
-            <dl class="kv"><dt>Current Balance</dt><dd><b>{{ $money($c->balance) }}</b></dd><dt>Due Date</dt><dd>{{ $c->due_date?->format('n/j/Y') ?? '—' }}</dd></dl>
+            @php $dueOn = $c->due_date ? \App\Models\Holiday::nextBusinessDay($c->due_date) : null; @endphp
+            <dl class="kv"><dt>Current Balance</dt><dd><b>{{ $money($c->balance) }}</b></dd><dt>Due Date</dt><dd>{{ $dueOn?->format('n/j/Y') ?? '—' }}@if ($dueOn && ! $dueOn->isSameDay($c->due_date))<div class="help">Moved from {{ $c->due_date->format('D n/j') }} ({{ \App\Models\Holiday::whereDate('date', $c->due_date->toDateString())->value('name') ?? 'weekend' }})</div>@endif</dd>
+                <dt>Due Day</dt><dd>{{ $c->bill_due_day ? \App\Support\BillingChoices::dayLabel($c->bill_due_day).' of each month' : 'Usual date' }} <a class="link-btn" href="{{ route('corral.customers.action', [$c, 'due-day']) }}">[ change ]</a></dd>
+                @if ($c->balanced_amount)<dt>Balanced Billing</dt><dd>{{ $money($c->balanced_amount) }} a month<div class="help">since {{ $c->balanced_since?->format('n/j/Y') }}</div></dd>@endif</dl>
             <div class="actions" style="margin:12px 0">
                 <a class="btn sm" href="{{ route('corral.customers.action', [$c, 'make-payment']) }}">Make Payment</a>
                 <a class="btn sm ghost" href="{{ route('corral.customers.action', [$c, 'add-bill-credit']) }}">Add Credit</a>
@@ -417,6 +420,7 @@
     {{-- Logs --}}
     <div class="panel" id="logs"><div class="panel-head"><h2>Logs</h2></div><div class="panel-body actions">
         <a class="btn ghost" href="{{ route('corral.customers.api-log', $c) }}">API Log</a>
+        <a class="btn ghost" href="{{ route('corral.customers.view-log', $c) }}">View Log</a>
         <a class="btn ghost" href="{{ route('corral.customers.contact-log', $c) }}">Contact Log</a>
         <a class="btn ghost" href="{{ route('corral.customers.log', [$c, 'attributes']) }}">Attribute Log</a>
         <a class="btn ghost" href="{{ route('corral.customers.ticket', $c) }}">Child Items</a>

@@ -56,6 +56,11 @@
                             @foreach (range(config('corral.text_hours.earliest'), config('corral.text_hours.latest')) as $h)<option value="{{ $h }}" @selected((int) old($name, $cur) === $h)>{{ \App\Support\TextHours::hourLabel($h) }}</option>@endforeach
                         </select>
                         @break
+                    @case('day')
+                        <select id="f-{{ $name }}" name="{{ $name }}" required>
+                            @foreach (range(1, 28) as $d)<option value="{{ $d }}" @selected((int) old($name, $c->bill_due_day ?? $c->due_date?->day) === $d)>{{ \App\Support\BillingChoices::dayLabel($d) }} of each month</option>@endforeach
+                        </select>
+                        @break
                     @case('urgency')
                         <select id="f-{{ $name }}" name="{{ $name }}">
                             <option value="">Routine: 9 AM – 8 PM the customer's time (held until 9 AM otherwise)</option>

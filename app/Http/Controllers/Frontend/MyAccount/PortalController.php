@@ -19,6 +19,7 @@ use App\Services\AccountActions;
 use App\Services\Catalog;
 use App\Services\Products;
 use App\Services\Rewards;
+use App\Support\BillingChoices;
 use App\Support\BillPdf;
 use App\Support\Renewals;
 use App\Support\TextHours;
@@ -94,6 +95,16 @@ class PortalController extends Controller
         $c = $this->c($request);
 
         return view('frontend.myaccount.bills', ['c' => $c, 'bills' => $c->bills()->orderByDesc('billed_on')->get(), 'payments' => $c->payments()->orderByDesc('paid_on')->limit(24)->get()]);
+    }
+
+    /** Pick the day of the month bills are due */
+    public function dueDay(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['day' => ['required', 'integer', 'between:1,28']]);
+        DB::transaction(fn () => $this->actions($request)->run('due-day', $data));
+        $c = $this->c($request)->fresh();
+
+        return redirect()->to(route('myaccount.bills').'#due-date')->with('status', 'Saved: your bills will be due on '.BillingChoices::dayLabel($c->bill_due_day).' of each month.');
     }
 
     public function insights(Request $request): View
@@ -223,6 +234,9 @@ class PortalController extends Controller
         $on = $request->validate(['enroll' => ['required', 'boolean']])['enroll'];
         if ($on && $name === 'AutoPay' && $this->methodsFor($request, $c)->isEmpty()) {
             return back()->withErrors(['enroll' => 'Add a payment method before turning on AutoPay.']);
+        }
+        if ($on && $name === 'Balanced Billing' && BillingChoices::balanced($c)[0] === null) {
+            return back()->withErrors(['enroll' => 'Balanced Billing needs at least '.BillingChoices::MIN_BILLS.' bills to work out your monthly amount.']);
         }
         $on ? Products::add($c, $name) : Products::remove($c, $name);
         $c->notes()->create(['author' => 'Customer (MyAccount)', 'category' => 'Products', 'action' => ($on ? 'Add ' : 'Remove ').$name, 'priority' => 'Low',

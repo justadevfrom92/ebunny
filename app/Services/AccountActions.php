@@ -17,10 +17,12 @@ use App\Models\ReferenceRow;
 use App\Models\ServiceAddress;
 use App\Models\StarEntry;
 use App\Models\User;
+use App\Support\BillingChoices;
 use App\Support\TextHours;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The account actions from the Corral "-- Status --" and "-- Customer Service --"
@@ -368,10 +370,25 @@ class AccountActions
 
     public function balancedBilling(array $in): string
     {
+        [$amount, $bills] = BillingChoices::balanced($this->c);
+        if ($amount === null) {
+            throw ValidationException::withMessages(['action' => 'Balanced Billing needs at least '.BillingChoices::MIN_BILLS.' bills to work out the monthly amount; this account has '.$bills.'.']);
+        }
         $this->addProduct('Balanced Billing');
+        BillingChoices::startBalanced($this->c);
         $this->enterQueue('QueueCartBalancedBilling');
 
-        return 'Balanced billing set up.';
+        return 'Balanced billing set up: $'.number_format($amount, 2).' a month (the average of the last '.$bills.' bills).';
+    }
+
+    /** Pick the day of the month the bill is due */
+    public function dueDay(array $in): string
+    {
+        $old = $this->c->bill_due_day;
+        $this->c->update(['bill_due_day' => (int) $in['day']]);
+        $next = BillingChoices::nextDue($this->c);
+
+        return 'Bills due on '.BillingChoices::dayLabel((int) $in['day']).' of each month'.($old ? ' (was '.BillingChoices::dayLabel($old).')' : '').'. Next due date: '.$next?->format('n/j/Y').'.';
     }
 
     public function transferService(array $in): string

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend\Corral;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccountView;
 use App\Models\ContactLog;
 use App\Models\Customer;
 use App\Models\CustomerFile;
@@ -86,6 +87,7 @@ class AccountController extends Controller
                 'template' => ['required', Rule::exists('email_templates', 'name')],
                 'urgency' => ['nullable', Rule::in(array_keys(config('corral.text_hours.urgent')))],
                 'hour' => TextHours::rules()[$name],
+                'day' => ['required', 'integer', 'between:1,28'],
                 default => ['required', 'string', 'max:200'],
             };
         }
@@ -300,6 +302,13 @@ class AccountController extends Controller
         }
 
         return redirect()->route('corral.customers.contact-log', $customer)->with('status', 'Marketing emails: opted '.($customer->marketing_opt_in ? 'IN' : 'OUT'));
+    }
+
+    /** Who opened this account in Corral */
+    public function viewLog(Customer $customer): View
+    {
+        return view('backend.corral.account.view-log', ['c' => $customer,
+            'views' => AccountView::with(['user.role', 'impersonator'])->where('customer_id', $customer->id)->latest('id')->paginate(10)]);
     }
 
     public function apiLog(Customer $customer): View

@@ -12,6 +12,12 @@
         <p>{{ $desc }}</p>
         <p class="price">{{ $price }}</p>
         @if ($how === 'self')
+          @if ($slug === 'balanced-billing')
+            @php [$bAmount, $bBills] = \App\Support\BillingChoices::balanced($c); @endphp
+            @if ($enrolled && $c->balanced_amount)<p><b>You pay ${{ number_format($c->balanced_amount, 2) }} a month</b> (since {{ $c->balanced_since?->format('n/j/Y') }}).</p>
+            @elseif (! $enrolled && $bAmount)<p>Your monthly amount would be <b>${{ number_format($bAmount, 2) }}</b>, the average of your last {{ $bBills }} bills.</p>
+            @elseif (! $enrolled)<p class="site-alert" style="margin:0">We need at least {{ \App\Support\BillingChoices::MIN_BILLS }} bills to work out your amount.</p>@endif
+          @endif
           @if ($slug === 'autopay' && ! $hasMethod && ! $enrolled)<p class="site-alert" style="margin:0">Add a payment method first (<a href="{{ route('myaccount.methods') }}">Payment Methods</a>).</p>@endif
           <form method="post" action="{{ route('myaccount.product.toggle', $slug) }}">@csrf
             <input type="hidden" name="enroll" value="{{ $enrolled ? 0 : 1 }}">

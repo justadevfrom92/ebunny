@@ -3,6 +3,20 @@
 @section('heading', 'My Account')
 @section('main')
 <x-frontend.myaccount :c="$c" title="View Bills">
+  {{-- Pick your due date: the day of the month bills are due --}}
+  @php $next = \App\Support\BillingChoices::nextDue($c); $moved = \App\Support\BillingChoices::movedNote($c); @endphp
+  <form method="post" action="{{ route('myaccount.due-day') }}" class="co-card" style="margin-bottom:20px" id="due-date">@csrf @method('put')
+    <h3>Bill Due Date</h3>
+    <p class="muted" style="margin:0 0 12px">@if ($next)Your next bill is due <b>{{ $next->format('l, F j') }}</b>.@if ($moved) {{ $moved }}.@endif @endif Pick the day of the month that works best for you.</p>
+    <div class="form-3">
+      <div class="field"><label for="bill_due_day">Due on</label><select id="bill_due_day" name="day">
+        @foreach (range(1, 28) as $d)<option value="{{ $d }}" @selected((int) old('day', $c->bill_due_day ?? $c->due_date?->day) === $d)>{{ \App\Support\BillingChoices::dayLabel($d) }} of each month</option>@endforeach
+      </select></div>
+    </div>
+    @error('day')<p class="err">{{ $message }}</p>@enderror
+    <button class="btn" style="margin-top:16px">Save Due Date</button>
+    <p class="muted" style="margin:12px 0 0">A due date on a weekend or holiday moves to the next business day.</p>
+  </form>
   <div class="co-card"><h3>Bills</h3><div class="ma-table"><table class="price-table">
     <thead><tr><th>Bill Date</th><th>Period</th><th>Usage</th><th>Amount</th><th>Due</th><th>Status</th><th class="num">Bill</th></tr></thead>
     <tbody>@forelse ($bills as $b)

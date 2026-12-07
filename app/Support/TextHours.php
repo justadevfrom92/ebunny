@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Customer;
+use App\Models\Holiday;
 use Illuminate\Support\Carbon;
 
 /**
@@ -82,7 +83,7 @@ class TextHours
         $local = ($at ?? now())->copy()->setTimezone(self::timezone($c));
         [$start, $end] = self::window($c);
 
-        return $local->hour >= $start && $local->hour < $end;
+        return $local->hour >= $start && $local->hour < $end && ! Holiday::holdsTexts($local);
     }
 
     /** Their next 9 AM (in UTC, for storing), or now if texts can go now. */
@@ -95,6 +96,9 @@ class TextHours
         $local = $at->copy()->setTimezone(self::timezone($c));
         $start = $local->copy()->setTime(self::window($c)[0], 0);
         if ($local->gte($start)) {
+            $start->addDay();
+        }
+        for ($i = 0; $i < 14 && Holiday::holdsTexts($start); $i++) {   // routine texts wait out holidays (Sheriff → Holidays)
             $start->addDay();
         }
 

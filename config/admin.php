@@ -278,6 +278,7 @@ return [
                 'Config' => [
                     ['Timeline', 'sheriff.timeline'],
                     ['Export Log', 'sheriff.export-log'],
+                    ['Holidays', 'sheriff.holidays'],
                     ['Crons', 'sheriff.jobs.index', 'failed_jobs'],
                     ['Cron Automations', 'sheriff.automations'],
                     ['Update Sitemap', 'sheriff.sitemap'],
