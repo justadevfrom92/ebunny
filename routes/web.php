@@ -12,6 +12,7 @@ use App\Http\Controllers\Frontend\SurveyController;
 use App\Http\Middleware\CacheAdminTables;
 use App\Http\Middleware\EnforceAccountSecurity;
 use App\Http\Middleware\EnforceUserBlocks;
+use App\Http\Middleware\LogExports;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -154,7 +155,7 @@ Route::prefix('admin')->group(function () {
     Route::post('login/test/{user}', [Backend\AuthController::class, 'testLogin'])->middleware('throttle:30,1')->name('admin.login.test');
 
     // Every admin page keeps a cached copy of its table (Sheriff → Cached Tables)
-    Route::middleware(['auth:web', EnforceUserBlocks::class, EnforceAccountSecurity::class, CacheAdminTables::class])->group(function () {
+    Route::middleware(['auth:web', EnforceUserBlocks::class, EnforceAccountSecurity::class, LogExports::class, CacheAdminTables::class])->group(function () {
         Route::post('logout', [Backend\AuthController::class, 'logout'])->name('admin.logout');
         Route::post('log-in-as/return', [Backend\AuthController::class, 'returnToSelf'])->name('admin.login-as.return');
 
@@ -677,6 +678,7 @@ Route::prefix('admin')->group(function () {
             Route::delete('users/{user}/two-step', [Backend\Sheriff\UserController::class, 'twoStepOff'])->name('users.two-step-off');
             Route::put('users/{user}/ip-anywhere', [Backend\Sheriff\AllowedIpController::class, 'anywhere'])->name('users.ip-anywhere');
             Route::get('allowed-ips', [Backend\Sheriff\AllowedIpController::class, 'index'])->name('allowed-ips');
+            Route::get('export-log', [Backend\Sheriff\AllowedIpController::class, 'exports'])->name('export-log');
             Route::post('allowed-ips', [Backend\Sheriff\AllowedIpController::class, 'store'])->name('allowed-ips.store');
             Route::delete('allowed-ips/{allowedIp}', [Backend\Sheriff\AllowedIpController::class, 'destroy'])->name('allowed-ips.destroy');
             Route::get('users/{user}/edit', [Backend\Sheriff\UserController::class, 'edit'])->name('users.edit');
@@ -718,7 +720,7 @@ Route::prefix('admin')->group(function () {
 });
 
 // Record pages for table rows without a page of their own (config/records.php), inside each app
-Route::prefix('admin')->middleware(['auth:web', EnforceUserBlocks::class, EnforceAccountSecurity::class, CacheAdminTables::class])->group(function () {
+Route::prefix('admin')->middleware(['auth:web', EnforceUserBlocks::class, EnforceAccountSecurity::class, LogExports::class, CacheAdminTables::class])->group(function () {
     foreach (array_keys(config('admin.apps')) as $app) {
         Route::prefix($app)->name($app.'.')->middleware('app:'.$app)->group(function () {
             Route::get('records/{type}/{id}', [Backend\RecordController::class, 'show'])->where(['type' => '[a-z_]+', 'id' => '[0-9]+'])->name('records.show');

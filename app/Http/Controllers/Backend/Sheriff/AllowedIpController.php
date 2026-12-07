@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend\Sheriff;
 
 use App\Http\Controllers\Controller;
 use App\Models\AllowedIp;
+use App\Models\ExportLog;
 use App\Models\User;
 use App\Support\History;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,19 @@ class AllowedIpController extends Controller
         History::record(['model' => 'AllowedIp_model', 'group' => 'Admin Changes', 'record_id' => $allowedIp->id, 'action' => 'deleted', 'summary' => 'Allowed IP removed: '.$allowedIp->range]);
 
         return redirect()->route('sheriff.allowed-ips')->with('status', $rest ? $allowedIp->range.' removed.' : 'List empty: staff can sign in from anywhere again.');
+    }
+
+    /** Export Log: every file downloaded or exported from the admin; filter by person or file type. */
+    public function exports(Request $request): View
+    {
+        $who = $request->integer('user') ?: null;
+        $type = $request->query('type') ? (string) $request->query('type') : null;
+
+        return view('backend.sheriff.export-log', ['who' => $who, 'type' => $type,
+            'people' => User::whereIn('id', ExportLog::select('user_id'))->orderBy('name')->get(['id', 'name']),
+            'types' => ExportLog::whereNotNull('type')->distinct()->orderBy('type')->pluck('type'),
+            'items' => ExportLog::with(['user', 'impersonator'])->when($who, fn ($q) => $q->where('user_id', $who))->when($type, fn ($q) => $q->where('type', $type))
+                ->latest('id')->paginate(10)->withQueryString()]);
     }
 
     /** Sheriff user page: may this person sign in from any IP address (travel, working from home)? */
