@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminNotification;
 use App\Models\ContactMessage;
 use App\Models\CookieConsent;
+use App\Models\SiteNotice;
 use App\Models\SiteVisit;
+use App\Models\ZipRange;
 use App\Services\Cart;
 use App\Services\Catalog;
 use App\Support\HeartbeatControl;
@@ -16,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 /** The few things the static website needs from Laravel. */
 class SiteController extends Controller
@@ -29,6 +32,18 @@ class SiteController extends Controller
     public function file(string $page)
     {
         return $this->page($page);
+    }
+
+    /** /outages: is there a known outage in my ZIP? Otherwise who to call (the utility handles power outages). */
+    public function outages(Request $request): View
+    {
+        $zip = preg_replace('/\D/', '', (string) $request->query('zip'));
+        $zip = strlen($zip) === 5 ? $zip : null;
+        $notice = SiteNotice::current();
+        $market = $zip ? ZipRange::with('market')->where('zip_from', '<=', (int) $zip)->where('zip_to', '>=', (int) $zip)->first()?->market : null;
+
+        return view('frontend.outages', ['zip' => $zip, 'asked' => $request->has('zip'), 'market' => $market,
+            'outage' => $zip && $notice && $notice->tone === 'outage' && $notice->covers($zip) ? $notice : null]);
     }
 
     /** A built-in page as it is, plus the outage banner under the header while one is on (Lando → Outage Banner). */

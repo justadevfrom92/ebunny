@@ -33,6 +33,20 @@ class SiteNotice extends Model
         return ! $this->ended_at && (! $this->ends_at || $this->ends_at->isFuture());
     }
 
+    /** The ZIP codes (or starts of them, like 770) it's about; none = everywhere. */
+    public function zipList(): array
+    {
+        return array_values(array_filter(preg_split('/[\s,]+/', (string) $this->zips)));
+    }
+
+    /** Is this ZIP in the outage area? */
+    public function covers(string $zip): bool
+    {
+        $list = $this->zipList();
+
+        return ! $list || collect($list)->contains(fn ($z) => str_starts_with($zip, $z));
+    }
+
     /** The banner showing on the website now, if any. */
     public static function current(): ?self
     {

@@ -30,7 +30,8 @@ class SiteNoticeController extends Controller
             'link_label' => ['nullable', 'string', 'max:60'],
             'link_url' => ['nullable', 'string', 'max:300', 'regex:#^(https?://|/)#'],
             'ends_at' => ['nullable', 'date', 'after:now'],
-        ], ['link_url.regex' => 'Use a full address (https://…) or a page on this site (/contact-us.html).']);
+            'zips' => ['nullable', 'string', 'max:1000', 'regex:/^[\d\s,]*$/'],
+        ], ['zips.regex' => 'ZIP codes only (5 digits, or the start of one like 770), separated by commas.', 'link_url.regex' => 'Use a full address (https://…) or a page on this site (/contact-us.html).']);
         SiteNotice::whereNull('ended_at')->update(['ended_at' => now(), 'ended_by' => $request->user()->id]);
         $n = SiteNotice::create($data + ['created_by' => $request->user()->id]);
         History::record(['model' => 'SiteNotice_model', 'group' => 'Admin Changes', 'record_id' => $n->id, 'action' => 'created', 'summary' => 'Website banner on: '.$n->title]);

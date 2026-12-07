@@ -10,6 +10,7 @@
         <div class="panel secure-panel"><div class="secure-head"><h2>On Now: {{ $current->title }}</h2></div>
             <div class="panel-body form-stack">
                 <div class="site-notice-preview site-notice-preview-{{ $current->tone }}"><b>{{ $current->title }}</b> {{ $current->message }}@if ($current->link_url) <u>{{ $current->link_label ?: 'Learn more' }}</u>@endif</div>
+                <p class="help">{{ $current->zipList() ? 'Affected ZIPs: '.implode(', ', $current->zipList()) : 'All areas' }} · customers can check theirs at <a href="/outages" target="_blank">/outages</a></p>
                 <p class="help">Turned on {{ $current->created_at->format('n/j/Y g:i A') }} by {{ $current->creator?->name ?? 'System' }}{{ $current->ends_at ? ' · turns itself off '.$current->ends_at->format('n/j/Y g:i A') : ' · stays on until turned off' }}</p>
                 <form method="post" action="{{ route('lando.notice.end', $current) }}" data-confirm="Turn off the banner?|It disappears from the website and My Account right away.|Turn Off">@csrf<button class="btn danger">Turn Off</button></form>
             </div>
@@ -29,6 +30,9 @@
             <div class="field"><label for="n-ll">Link Text (optional)</label><input id="n-ll" name="link_label" maxlength="60" value="{{ old('link_label') }}" placeholder="e.g. See the outage map"></div>
             <div class="field"><label for="n-lu">Link Address (optional)</label><input id="n-lu" name="link_url" maxlength="300" value="{{ old('link_url') }}" placeholder="https://… or /contact-us.html">
                 @error('link_url')<div class="help" style="color:var(--red)">{{ $message }}</div>@enderror</div>
+            <div class="field"><label for="n-zips">Affected ZIP Codes (optional)</label><input id="n-zips" name="zips" maxlength="1000" value="{{ old('zips') }}" placeholder="e.g. 77002, 77003, 770 (blank = everywhere)">
+                <div class="help">Used by the website's outage lookup (/outages): customers in these ZIPs see this outage. A short start like 770 covers every ZIP starting with it.</div>
+                @error('zips')<div class="help" style="color:var(--red)">{{ $message }}</div>@enderror</div>
             <div class="field"><label for="n-end">Turn Off Automatically (optional)</label><input id="n-end" name="ends_at" type="datetime-local" value="{{ old('ends_at') }}">
                 @error('ends_at')<div class="help" style="color:var(--red)">{{ $message }}</div>@enderror</div>
             <button class="btn cyan">{{ $current ? 'Replace the Banner' : 'Turn On the Banner' }}</button>

@@ -978,3 +978,14 @@ body.compare-open { overflow: hidden; }
 .move-buttons { display: flex; gap: 12px; justify-content: space-between; margin-top: 24px; flex-wrap: wrap; }
 .move-buttons .btn:only-child { margin-left: auto; }
 @media (max-width: 600px) { .move-review { grid-template-columns: 1fr; gap: 4px; } .move-review dd { margin-bottom: 12px; } }
+
+/* /outages: ZIP outage lookup */
+.outage-card { max-width: 640px; margin: 0 auto; }
+.outage-card h2 { margin-top: 0; }
+.outage-form { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.outage-form .field { flex: 1; min-width: 180px; }
+.outage-result { margin-top: 20px; border-radius: 10px; padding: 16px 18px; }
+.outage-result h3 { margin: 0 0 6px; }
+.outage-result p { margin: 6px 0 0; }
+.outage-yes { background: #fde7e8; border: 2px solid #b3121b; }
+.outage-no { background: #e6f6ec; border: 2px solid #15703a; }

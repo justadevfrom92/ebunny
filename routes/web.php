@@ -33,6 +33,7 @@ Route::post('/site/ping', [SiteController::class, 'ping'])->middleware('throttle
 Route::post('/site/consent', [SiteController::class, 'consent'])->middleware('throttle:20,1');
 Route::post('/contact', [SiteController::class, 'contact'])->middleware('throttle:10,1');
 Route::get('/site/components', [SitePageController::class, 'components']);
+Route::get('/outages', [SiteController::class, 'outages'])->middleware('throttle:60,1')->name('outages');
 
 // My Account: the customer portal (guard "customer", separate from admin sign-in)
 Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::class)->group(function () {

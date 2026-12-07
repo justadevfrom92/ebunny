@@ -11,7 +11,8 @@
   <div class="site-notice site-notice-{{ $notice->tone }}" role="{{ $notice->tone === 'outage' ? 'alert' : 'status' }}">
     <div class="wrap">
       <span class="site-notice-ico" aria-hidden="true">{{ $notice->tone === 'outage' ? '⚡' : 'ℹ' }}</span>
-      <p><b>{{ $notice->title }}</b> {{ $notice->message }}@if ($notice->link_url) <a href="{{ $notice->link_url }}">{{ $notice->link_label ?: 'Learn more' }}</a>@endif</p>
+      <p><b>{{ $notice->title }}</b> {{ $notice->message }}@if ($notice->link_url) <a href="{{ $notice->link_url }}">{{ $notice->link_label ?: 'Learn more' }}</a>@endif
+        @if ($notice->tone === 'outage') <a href="/outages">Check your ZIP</a>@endif</p>
     </div>
   </div>
 @endif
