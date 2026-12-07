@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /** Win-back emails: an offer to former customers a set number of days after they leave (Rodeo → Win-Back Emails). */
@@ -28,6 +29,10 @@ return new class extends Migration
             $table->timestamp('created_at')->nullable()->index();
             $table->unique(['customer_id', 'days']);
         });
+        // The two emails, off until someone writes the offer and turns them on in Rodeo
+        foreach ([60, 90] as $days) {
+            DB::table('win_back_offers')->insert(['days' => $days, 'active' => false, 'offer' => 'Your offer goes here.', 'created_at' => now(), 'updated_at' => now()]);
+        }
     }
 
     public function down(): void

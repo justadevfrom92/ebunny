@@ -92,6 +92,7 @@ class AccountController extends Controller
                 'cbday' => ['required', Rule::in(array_keys(Callback::days()))],
                 'slot' => ['required', 'date_format:H:i'],
                 'cbreason' => ['required', Rule::in(config('corral.callbacks.reasons'))],
+                'leave' => ['required', Rule::in(array_keys(config('corral.leave_reasons')))],
                 default => ['required', 'string', 'max:200'],
             };
         }

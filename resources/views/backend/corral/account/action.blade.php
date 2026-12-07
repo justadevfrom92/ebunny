@@ -61,6 +61,9 @@
                             @foreach (range(1, 28) as $d)<option value="{{ $d }}" @selected((int) old($name, $c->bill_due_day ?? $c->due_date?->day) === $d)>{{ \App\Support\BillingChoices::dayLabel($d) }} of each month</option>@endforeach
                         </select>
                         @break
+                    @case('leave')
+                        <select id="f-{{ $name }}" name="{{ $name }}" required><option value="">-- Ask the customer --</option>@foreach (config('corral.leave_reasons') as $k => $l)<option value="{{ $k }}" @selected(old($name) === $k)>{{ $l }}</option>@endforeach</select>
+                        @break
                     @case('cbday')
                         <select id="f-{{ $name }}" name="{{ $name }}" required>@foreach (\App\Models\Callback::days() as $d => $l)<option value="{{ $d }}" @selected(old($name) === $d)>{{ $l }}</option>@endforeach</select>
                         @break

@@ -215,6 +215,10 @@ return [
                     ['Dashboard', 'rodeo.dashboard'],
                     ['Campaigns', 'rodeo.campaigns'],
                 ],
+                'Customers' => [
+                    ['Leaving Reasons', 'rodeo.leave-reasons'],
+                    ['Win-Back Emails', 'rodeo.win-back'],
+                ],
                 'Emails' => [
                     ['Overview', 'rodeo.emails'],
                     ['Sent Emails', 'rodeo.emails.sent'],
@@ -415,6 +419,7 @@ return [
         'et:release-texts' => ['Send texts held for quiet hours', '*/5 * * * *'],
         'et:usage-alerts' => ['Send customer usage alerts', '0 15 * * *'],
         'et:renewal-reminders' => ['Send contract renewal reminders', '30 15 * * *'],
+        'et:win-back' => ['Send win-back offers to former customers', '15 16 * * *'],
         'et:survey-emails' => ['Send 90-day and farewell survey emails', '0 10 * * *'],
         'et:sync-payments' => ['Sync payments to Utilibill', '*/30 * * * *'],
         'et:welcome-packets' => ['Generate welcome packets', '0 * * * *'],

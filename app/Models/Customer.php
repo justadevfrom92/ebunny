@@ -208,4 +208,9 @@ class Customer extends Authenticatable
     {
         return config('admin.customer_statuses.'.$this->status, '');
     }
+
+    public function winBackSends(): HasMany
+    {
+        return $this->hasMany(WinBackSend::class);
+    }
 }

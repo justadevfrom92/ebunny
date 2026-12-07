@@ -404,8 +404,12 @@ class PortalController extends Controller
             return redirect()->route('myaccount.transfer', ['step' => 2]);
         }
         if ($step === 2) {
-            $move['stop_date'] = $request->validate(['stop_date' => ['required', 'date', 'after:today', 'before:+90 days']],
-                ['stop_date.after' => 'Pick a day after today.', 'stop_date.before' => 'Pick a day within the next 90 days.'])['stop_date'];
+            $in = $request->validate(['stop_date' => ['required', 'date', 'after:today', 'before:+90 days'],
+                'leave_reason' => ['nullable', Rule::in(array_keys(config('corral.leave_reasons')))], 'leave_comment' => ['nullable', 'string', 'max:500']],
+                ['stop_date.after' => 'Pick a day after today.', 'stop_date.before' => 'Pick a day within the next 90 days.']);
+            $move['stop_date'] = $in['stop_date'];
+            $move['leave_reason'] = $in['leave_reason'] ?? null;
+            $move['leave_comment'] = $in['leave_comment'] ?? null;
             $request->session()->put('move', $move);
 
             return redirect()->route('myaccount.transfer', ['step' => ($move['kind'] ?? 'move') === 'move' ? 3 : 4]);
@@ -431,7 +435,7 @@ class PortalController extends Controller
         [$message] = DB::transaction(fn () => $move['kind'] === 'move'
             ? $actions->run('transfer-service', ['street' => trim($move['street'].(! empty($move['unit']) ? ' #'.$move['unit'] : '')), 'city' => $move['city'], 'zip' => $move['zip'],
                 'esiid' => $move['esiid'] ?? null, 'date' => $move['start_date'], 'stop_date' => $move['stop_date']])
-            : $actions->run('move-out', ['date' => $move['stop_date']]));
+            : $actions->run('move-out', ['date' => $move['stop_date'], 'reason' => $move['leave_reason'] ?? null, 'comment' => $move['leave_comment'] ?? null]));
         $summary = $move['kind'] === 'move'
             ? 'Service at '.$c->address.' stops '.Carbon::parse($move['stop_date'])->format('n/j/Y').' and starts at '.$move['street'].', '.$move['city'].' '.$move['zip'].' on '.Carbon::parse($move['start_date'])->format('n/j/Y').'.'
             : 'Service at '.$c->address.' stops '.Carbon::parse($move['stop_date'])->format('n/j/Y').'. Your final bill comes after that.';

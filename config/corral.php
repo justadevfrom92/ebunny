@@ -52,6 +52,19 @@ return [
     // Contract renewal reminders (et:renewal-reminders): days before the contract ends
     'renewal_reminders' => [60, 30, 14],
 
+    // Why customers leave (Corral → Move Out, My Account → stop service; Rodeo → Leaving Reasons)
+    'leave_reasons' => [
+        'moving' => 'Moving out of the area',
+        'price' => 'Found a lower price',
+        'service' => 'Unhappy with our service',
+        'billing' => 'Billing problems',
+        'landlord' => 'Landlord or new owner takes over',
+        'closing' => 'Closing the business',
+        'solar' => 'Going solar',
+        'other' => 'Something else',
+        'none' => 'Didn\'t say',
+    ],
+
     // Why customers turn off marketing (asked in My Account and by staff in Corral; Rodeo → Unsubscribe Reasons)
     'opt_out_reasons' => [
         'too_many' => 'Too many emails or texts',
@@ -93,7 +106,7 @@ return [
             'temp-disconnect' => ['Status - Temp Disconnect', ['date' => ['Disconnect date', 'date']]],
             'disconnect' => ['Status - Disconnect', ['date' => ['Disconnect date', 'date']]],
             'reconnect' => ['Status - Reconnect', []],
-            'move-out' => ['Status - Move Out', ['date' => ['Move-out date', 'date']]],
+            'move-out' => ['Status - Move Out', ['date' => ['Move-out date', 'date'], 'reason' => ['Why they\'re leaving', 'leave']]],
             'cancel-order' => ['Status - Cancel Order', ['reason' => ['Reason', 'text']]],
             'delete-order' => ['Status - Delete Order', [], 'delete'],
             'winback' => ['Status - Winback', []],

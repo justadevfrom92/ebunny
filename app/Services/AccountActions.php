@@ -10,6 +10,7 @@ use App\Models\CustomerFlag;
 use App\Models\CustomerProduct;
 use App\Models\EmailSuppression;
 use App\Models\ErcotTransaction;
+use App\Models\LeaveReason;
 use App\Models\LedgerEntry;
 use App\Models\Payment;
 use App\Models\PlanTerm;
@@ -221,8 +222,9 @@ class AccountActions
         PlanTerm::where('customer_id', $this->c->id)->where('status', 'current')->update(['contract_end' => $in['date']]);
         $this->c->update(['status' => 'Moved Out']);
         $this->moveToQueue('QueueCartMvo');
+        LeaveReason::record($this->c, $in['reason'] ?? null, $in['comment'] ?? null, $this->user ? 'corral' : 'myaccount', $this->user);
 
-        return 'Move out scheduled for '.$in['date'].'.';
+        return 'Move out scheduled for '.$in['date'].'.'.(! empty($in['reason']) ? ' Reason: '.(config('corral.leave_reasons')[$in['reason']] ?? $in['reason']).'.' : '');
     }
 
     public function cancelOrder(array $in): string

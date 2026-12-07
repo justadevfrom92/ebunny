@@ -31,6 +31,12 @@
       <p class="muted">Usually the day you hand over the keys. We read the meter that day; you're billed through it.</p>
       <div class="field"><label for="stop_date">Stop Date</label><input id="stop_date" name="stop_date" type="date" required min="{{ today()->addDay()->toDateString() }}" max="{{ today()->addDays(89)->toDateString() }}" value="{{ old('stop_date', $move['stop_date'] ?? '') }}"></div>
       @error('stop_date')<p class="err">{{ $message }}</p>@enderror
+      @if (($move['kind'] ?? null) === 'stop')
+        <div class="field" style="margin-top:16px"><label for="leave_reason">Why are you leaving? (optional)</label><select id="leave_reason" name="leave_reason">
+          <option value="">Choose one</option>@foreach (config('corral.leave_reasons') as $k => $l)@continue($k === 'none')<option value="{{ $k }}" @selected(old('leave_reason', $move['leave_reason'] ?? '') === $k)>{{ $l }}</option>@endforeach
+        </select></div>
+        <div class="field" style="margin-top:12px"><label for="leave_comment">Anything else you'd like to tell us? (optional)</label><textarea id="leave_comment" name="leave_comment" maxlength="500" rows="3">{{ old('leave_comment', $move['leave_comment'] ?? '') }}</textarea></div>
+      @endif
 
     @elseif ($step === 3)
       <h3>Your new home</h3>
