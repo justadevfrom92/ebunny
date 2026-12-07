@@ -123,7 +123,7 @@ class TextHoursTest extends TestCase
 
         // Staff change it from Corral
         $this->actingAs(User::where('email', 'csr@example.com')->first(), 'web')->get(route('corral.customers.show', $c))->assertSee('12 PM – 5 PM their time');
-        $this->get(route('corral.customers.action', [$c, 'text-hours']))->assertOk()->assertSee('Texts from');
+        $this->get(route('corral.customers.action', [$c, 'text-hours']))->assertOk()->assertSee('Text Messages')->assertSee('Save Text Times');
         $this->post(route('corral.customers.action.run', [$c, 'text-hours']), ['start' => 10, 'end' => 19])->assertRedirect();
         $this->assertSame([10, 19], TextHours::window($c->fresh()));
     }
