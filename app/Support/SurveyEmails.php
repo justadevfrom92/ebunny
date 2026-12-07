@@ -20,6 +20,8 @@ class SurveyEmails
     public const RULES = [
         '90_day' => ['90-Day Check-In', 'Survey - 90 Day Check-In', '90-day-check-in', 'Customers whose service started 90 days ago (up to two weeks late, so nobody is missed)'],
         'farewell' => ['Farewell Survey', 'Survey - Farewell', 'farewell', 'Customers whose service ended (dropped, moved out, cancelled or disconnected) in the last 30 days'],
+        // No survey: it asks for a public review (the link in the email), so it's counted by clicks
+        'review' => ['Review Request', 'Review Request', null, 'Customers whose service ended 30 days ago (up to two weeks late, so nobody is missed)'],
     ];
 
     public const LEAVING = ['Dropped - Churned', 'Moved Out', 'Cancelled', 'Disconnected'];
@@ -31,9 +33,11 @@ class SurveyEmails
         $q = Customer::whereNotNull('email')->where('email', '!=', '')
             ->whereDoesntHave('contactLogs', fn ($l) => $l->where('template', $template));
 
-        return $rule === '90_day'
-            ? $q->whereBetween('actual_start', [today()->subDays(104)->toDateString(), today()->subDays(90)->toDateString()])->whereNotIn('status', self::LEAVING)
-            : $q->whereIn('status', self::LEAVING)->where('updated_at', '>=', now()->subDays(30));
+        return match ($rule) {
+            '90_day' => $q->whereBetween('actual_start', [today()->subDays(104)->toDateString(), today()->subDays(90)->toDateString()])->whereNotIn('status', self::LEAVING),
+            'review' => $q->whereIn('status', self::LEAVING)->whereBetween('updated_at', [now()->subDays(44), now()->subDays(30)]),
+            default => $q->whereIn('status', self::LEAVING)->where('updated_at', '>=', now()->subDays(30)),
+        };
     }
 
     /** Send one rule's emails; returns [sent, skipped]. */
@@ -67,9 +71,11 @@ class SurveyEmails
     {
         [, $name, $slug] = self::RULES[$rule];
         $sent = ContactLog::where('template', $name);
-        $survey = Survey::where('slug', $slug)->first();
+        $survey = $slug ? Survey::where('slug', $slug)->first() : null;
         $total = (clone $sent)->count();
-        $answered = $survey ? $survey->responses()->whereIn('customer_id', (clone $sent)->select('customer_id'))->distinct()->count('customer_id') : 0;
+        // A survey email counts answers; the review request counts people who clicked through to leave a review
+        $answered = $slug ? ($survey ? $survey->responses()->whereIn('customer_id', (clone $sent)->select('customer_id'))->distinct()->count('customer_id') : 0)
+            : (clone $sent)->whereNotNull('clicked_at')->count();
 
         return ['sent30' => (clone $sent)->where('created_at', '>=', now()->subDays(30))->count(), 'total' => $total, 'due' => self::due($rule)->count(),
             'answered' => $answered, 'rate' => $total ? round(100 * $answered / $total) : null, 'survey' => $survey, 'template' => EmailTemplate::where('name', $name)->first()];

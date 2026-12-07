@@ -26,4 +26,6 @@ return [
         ['shop', 'Shop'],
         ['contact-us.html', 'Contact Us'],
     ],
+    // Where the Review Request email (30 days after a customer leaves) sends them to leave a review
+    'review_url' => env('BRAND_REVIEW_URL'),
 ];

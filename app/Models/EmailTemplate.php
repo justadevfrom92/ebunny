@@ -71,11 +71,13 @@ class EmailTemplate extends Model
 
     private function fillIns(string $text, Customer $c): string
     {
-        return preg_replace_callback('/\{\{\s*(first_name|account|balance|plan|survey:([a-z0-9-]+))\s*\}\}/', fn ($m) => match (true) {
+        return preg_replace_callback('/\{\{\s*(first_name|account|balance|plan|review_link|survey:([a-z0-9-]+))\s*\}\}/', fn ($m) => match (true) {
             $m[1] === 'first_name' => e($c->first_name),
             $m[1] === 'account' => e($c->account),
             $m[1] === 'balance' => '$'.number_format($c->balance, 2),
             $m[1] === 'plan' => e($c->plan?->name ?? ''),
+            // Where customers leave a review (BRAND_REVIEW_URL in .env, e.g. the Google Business page); the website if unset
+            $m[1] === 'review_link' => e(config('brand.review_url') ?: url('/')),
             // Signed, so a response is only tied to the account the email was sent to
             default => URL::signedRoute('survey.show', ['survey' => $m[2], 'c' => $c->account]),
         }, $text);
