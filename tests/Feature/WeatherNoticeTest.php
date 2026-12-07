@@ -26,7 +26,7 @@ class WeatherNoticeTest extends TestCase
         $this->post(route('rodeo.weather.send'), ['kind' => 'freeze', 'zips' => 'abc', 'channel' => 'Both', 'subject' => 'x', 'message' => 'y'])->assertSessionHasErrors('zips');
         $this->post(route('rodeo.weather.send'), ['kind' => 'freeze', 'zips' => $zip, 'channel' => 'SMS', 'message' => 'Freeze tonight. Keep the thermostat steady.'])->assertRedirect();
 
-        $w = WeatherNotice::firstOrFail();
+        $w = WeatherNotice::latest('id')->firstOrFail();
         $this->assertSame([$expected, 0], [$w->customers, $w->emails]);
         $this->assertTrue(ContactLog::where('customer_id', $c->id)->where('template', 'Weather notice')->where('channel', 'SMS')->exists());
         $this->get(route('rodeo.weather'))->assertSee('#'.$w->id)->assertSee($zip);

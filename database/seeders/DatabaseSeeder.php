@@ -47,7 +47,8 @@ class DatabaseSeeder extends Seeder
             MeterReadSeeder::class,     // sample daily smart-meter readings and usage alert settings
             UserSignInSeeder::class,
             LeadApprovalSeeder::class,
-            OptOutSeeder::class,        // sample unsubscribe reasons  // sample Lead Approvals on Friends & Family accounts    // sample sign-in history (My Profile → Signed In On)
+            OptOutSeeder::class,
+            CustomerCareSeeder::class,  // holidays, call backs, leaving reasons, sign-ups, referrals …        // sample unsubscribe reasons  // sample Lead Approvals on Friends & Family accounts    // sample sign-in history (My Profile → Signed In On)
             AdminNotificationSeeder::class,   // last: points at tickets, reports, files, emails and campaigns
         ]);
     }

@@ -73,7 +73,7 @@ class AccountTest extends TestCase
 
         foreach ($actions as $key => $def) {
             // A fresh account for each so one action (cancel, delete…) can't affect the next
-            $c = Customer::has('paymentMethods')->has('payments')->whereNotIn('status', ['Cancelled'])->inRandomOrder()->firstOrFail();
+            $c = Customer::has('paymentMethods')->has('payments')->has('bills', '>=', 3)->whereNotIn('status', ['Cancelled'])->inRandomOrder()->firstOrFail();
             $this->get(route('corral.customers.action', [$c, $key]))->assertOk()->assertSee($def[0]);
             $res = $this->post(route('corral.customers.action.run', [$c, $key]), $this->input($c, $def[1]));
             $this->assertTrue($res->isRedirect(), $key.': '.$res->exception?->getMessage());

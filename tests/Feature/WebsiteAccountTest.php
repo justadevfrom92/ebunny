@@ -52,7 +52,7 @@ class WebsiteAccountTest extends TestCase
         Mail::fake();
         $this->post('/checkout/address', ['zip' => '75201', 'address' => '9 Elm', 'city' => 'Dallas', 'enrollment_type' => 'Switch']);
         $this->post('/checkout/save', ['email' => 'later@example.com', 'step' => 'plan'])->assertRedirect('/checkout/saved');
-        $token = Signup::firstOrFail()->token;
+        $token = Signup::where('email', 'later@example.com')->firstOrFail()->token;
         $this->flushSession();
         $this->get('/checkout/resume/'.$token)->assertRedirect('/checkout/plan');
         $this->get('/checkout/plan')->assertOk()->assertSee('9 Elm');
