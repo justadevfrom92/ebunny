@@ -10,6 +10,28 @@
         'actions' => '<a class="btn ghost" href="'.route('corral.customers.show', $c).'#actions">Back to account</a>',
     ])
 
+    @if ($action === 'text-hours' && ! $needsApproval)
+    {{-- Laid out like the Text Messages card the customer sees in My Account --}}
+    @php [$tS, $tE] = \App\Support\TextHours::window($c); @endphp
+    <form method="post" action="{{ route('corral.customers.action.run', [$c, $action]) }}" class="panel">@csrf
+        <div class="panel-head"><h2>Text Messages</h2></div>
+        <div class="panel-body">
+            <p class="muted" style="margin:0 0 14px">When we can text {{ $c->name }} about their account. Urgent texts, like outages or a payment problem, can still go any time.</p>
+            <div class="text-hours-pick">
+                <div class="field"><label for="f-start">From</label><select id="f-start" name="start" required>
+                    @foreach (range(config('corral.text_hours.earliest'), config('corral.text_hours.latest') - 1) as $h)<option value="{{ $h }}" @selected((int) old('start', $tS) === $h)>{{ \App\Support\TextHours::hourLabel($h) }}</option>@endforeach
+                </select></div>
+                <div class="field"><label for="f-end">Until</label><select id="f-end" name="end" required>
+                    @foreach (range(config('corral.text_hours.earliest') + 1, config('corral.text_hours.latest')) as $h)<option value="{{ $h }}" @selected((int) old('end', $tE) === $h)>{{ \App\Support\TextHours::hourLabel($h) }}</option>@endforeach
+                </select></div>
+            </div>
+            <div class="actions" style="margin-top:16px">
+                <button class="btn">Save Text Times</button>
+                <a class="btn ghost" href="{{ route('corral.customers.show', $c) }}#actions">Cancel</a>
+            </div>
+        </div>
+    </form>
+    @else
     <div class="panel"><div class="panel-body">
         <form method="post" action="{{ route($needsApproval ? 'corral.customers.action.request' : 'corral.customers.action.run', [$c, $action]) }}" class="form-grid">@csrf
             @forelse ($fields as $name => [$fLabel, $type])
@@ -76,4 +98,5 @@
             </div>
         </form>
     </div></div>
+    @endif
 @endsection
