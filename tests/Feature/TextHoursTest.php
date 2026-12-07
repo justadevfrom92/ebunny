@@ -106,4 +106,25 @@ class TextHoursTest extends TestCase
         $camp->send(true);
         $this->assertSame(['queued'], ContactLog::where('campaign_id', $camp->id)->where('created_at', '>=', now()->subMinute())->pluck('status')->unique()->values()->all());
     }
+
+    public function test_customer_and_staff_can_set_the_customers_own_text_window(): void
+    {
+        $c = $this->customer();
+        $this->post(route('myaccount.login.test', $c));
+        $this->get(route('myaccount.profile'))->assertSee('Text Messages');
+        $this->put(route('myaccount.text-hours'), ['start' => 12, 'end' => 10])->assertSessionHasErrors('end');
+        $this->put(route('myaccount.text-hours'), ['start' => 6, 'end' => 10])->assertSessionHasErrors('start');   // earlier than 8 AM
+        $this->put(route('myaccount.text-hours'), ['start' => 12, 'end' => 17])->assertRedirect();
+        $c->refresh();
+        $this->assertSame([12, 17], TextHours::window($c));
+        $this->assertFalse(TextHours::open($c, Carbon::parse('2026-12-05 16:00', 'UTC')));   // 10 AM Central: before their noon
+        $this->assertTrue(TextHours::open($c, Carbon::parse('2026-12-05 19:00', 'UTC')));    // 1 PM Central
+        $this->assertSame('2026-12-05 18:00', TextHours::nextOpen($c, Carbon::parse('2026-12-05 16:00', 'UTC'))->format('Y-m-d H:i'));
+
+        // Staff change it from Corral
+        $this->actingAs(User::where('email', 'csr@example.com')->first(), 'web')->get(route('corral.customers.show', $c))->assertSee('12 PM – 5 PM their time');
+        $this->get(route('corral.customers.action', [$c, 'text-hours']))->assertOk()->assertSee('Texts from');
+        $this->post(route('corral.customers.action.run', [$c, 'text-hours']), ['start' => 10, 'end' => 19])->assertRedirect();
+        $this->assertSame([10, 19], TextHours::window($c->fresh()));
+    }
 }

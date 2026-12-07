@@ -20,13 +20,37 @@ class TextHours
         return in_array($zip, $cfg['mountain_zips'], true) ? 'America/Denver' : $cfg['timezone'];
     }
 
+    /** [start hour, end hour] for routine texts to this customer: their own window if they set one, else 9 AM - 8 PM. */
+    public static function window(?Customer $c): array
+    {
+        $cfg = config('corral.text_hours');
+        if ($c && $c->text_start_hour !== null && $c->text_end_hour !== null && $c->text_start_hour < $c->text_end_hour) {
+            return [max($cfg['earliest'], $c->text_start_hour), min($cfg['latest'], $c->text_end_hour)];
+        }
+
+        return [$cfg['start'], $cfg['end']];
+    }
+
+    /** "9 AM – 8 PM" */
+    public static function windowLabel(?Customer $c): string
+    {
+        [$s, $e] = self::window($c);
+
+        return self::hourLabel($s).' – '.self::hourLabel($e);
+    }
+
+    public static function hourLabel(int $h): string
+    {
+        return ($h % 12 ?: 12).' '.($h < 12 ? 'AM' : 'PM');
+    }
+
     /** Can a text go to this customer right now? */
     public static function open(?Customer $c, ?Carbon $at = null): bool
     {
         $local = ($at ?? now())->copy()->setTimezone(self::timezone($c));
-        $cfg = config('corral.text_hours');
+        [$start, $end] = self::window($c);
 
-        return $local->hour >= $cfg['start'] && $local->hour < $cfg['end'];
+        return $local->hour >= $start && $local->hour < $end;
     }
 
     /** Their next 9 AM (in UTC, for storing), or now if texts can go now. */
@@ -37,7 +61,7 @@ class TextHours
             return $at->copy();
         }
         $local = $at->copy()->setTimezone(self::timezone($c));
-        $start = $local->copy()->setTime(config('corral.text_hours.start'), 0);
+        $start = $local->copy()->setTime(self::window($c)[0], 0);
         if ($local->gte($start)) {
             $start->addDay();
         }
@@ -45,7 +69,7 @@ class TextHours
         return $start->setTimezone('UTC');
     }
 
-    /** "9:00 AM their time (Sat 12/6)" */
+    /** "9:00 AM their time (Sat 12/6)": when a held text goes */
     public static function describe(?Customer $c, Carbon $when): string
     {
         $local = $when->copy()->setTimezone(self::timezone($c));

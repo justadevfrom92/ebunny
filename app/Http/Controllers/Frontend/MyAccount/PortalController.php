@@ -20,6 +20,7 @@ use App\Services\Products;
 use App\Services\Rewards;
 use App\Support\BillPdf;
 use App\Support\Renewals;
+use App\Support\TextHours;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -251,6 +252,17 @@ class PortalController extends Controller
         ]) + ['marketing_opt_in' => $request->boolean('marketing_opt_in')]);
 
         return back()->with('status', 'Profile saved.');
+    }
+
+    /** Text Messages: the hours routine texts may come in (their time). */
+    public function textHours(Request $request): RedirectResponse
+    {
+        $cfg = config('corral.text_hours');
+        $data = $request->validate(['start' => ['required', 'integer', 'between:'.$cfg['earliest'].','.$cfg['latest']], 'end' => ['required', 'integer', 'between:'.$cfg['earliest'].','.$cfg['latest'], 'gt:start']],
+            ['end.gt' => 'Pick an end time after the start time.']);
+        [$message] = DB::transaction(fn () => $this->actions($request)->run('text-hours', $data));
+
+        return redirect()->to(route('myaccount.profile').'#text-hours')->with('status', 'Saved: we\'ll only send routine texts '.TextHours::windowLabel($this->c($request)->fresh()).'.');
     }
 
     /** Usage alerts: on or off, the monthly kWh limit, and text or email. */

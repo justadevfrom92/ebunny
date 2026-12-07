@@ -83,6 +83,7 @@ class AccountController extends Controller
                 'payment' => ['required', Rule::exists('payments', 'id')->where('customer_id', $customer->id)],
                 'template' => ['required', Rule::exists('email_templates', 'name')],
                 'urgency' => ['nullable', Rule::in(array_keys(config('corral.text_hours.urgent')))],
+                'hour' => ['required', 'integer', 'between:'.config('corral.text_hours.earliest').','.config('corral.text_hours.latest'), ...($name === 'end' ? ['gt:start'] : [])],
                 default => ['required', 'string', 'max:200'],
             };
         }

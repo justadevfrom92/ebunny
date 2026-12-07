@@ -27,6 +27,12 @@
                     @case('textarea')
                         <textarea id="f-{{ $name }}" name="{{ $name }}" maxlength="2000" required style="font-family:inherit;min-height:140px">{{ old($name) }}</textarea>
                         @break
+                    @case('hour')
+                        @php $cur = \App\Support\TextHours::window($c)[$name === 'start' ? 0 : 1]; @endphp
+                        <select id="f-{{ $name }}" name="{{ $name }}" required>
+                            @foreach (range(config('corral.text_hours.earliest'), config('corral.text_hours.latest')) as $h)<option value="{{ $h }}" @selected((int) old($name, $cur) === $h)>{{ \App\Support\TextHours::hourLabel($h) }}</option>@endforeach
+                        </select>
+                        @break
                     @case('urgency')
                         <select id="f-{{ $name }}" name="{{ $name }}">
                             <option value="">Routine: 9 AM – 8 PM the customer's time (held until 9 AM otherwise)</option>

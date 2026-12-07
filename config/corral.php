@@ -29,6 +29,8 @@ return [
     // Texts to customers only between these hours, their time (24-hour clock: 9 = 9 AM, 20 = 8 PM); outside them
     // a text is held and sent at their next 9 AM. El Paso and Hudspeth County ZIPs are Mountain time.
     'text_hours' => ['start' => 9, 'end' => 20, 'timezone' => 'America/Chicago', 'mountain_zips' => ['798', '799', '885'],
+        // A customer can pick their own window (My Account, or staff in Corral) within these hours
+        'earliest' => 8, 'latest' => 21,
         // Urgent texts go out at any hour; staff pick one of these reasons (anything else is routine and waits)
         'urgent' => [
             'outage' => 'Outage',
@@ -94,6 +96,7 @@ return [
             'change-plan' => ['Plan - Change Plan', []],
             'spend-stars' => ['MyAccount - Spend Stars', []],
             'reset-login' => ['MyAccount - Reset Login', []],
+            'text-hours' => ['MyAccount - Text Hours', ['start' => ['Texts from', 'hour'], 'end' => ['Texts until', 'hour']]],
             'add-authorized-user' => ['MyAccount - Add Authorized User', ['name' => ['Name', 'text'], 'phone' => ['Phone', 'text']]],
             'send-email' => ['Contact - Send Email', ['template' => ['Template', 'template'], 'message' => ['Message', 'textarea']]],
             'send-text' => ['Contact - Send Text', ['message' => ['Message', 'textarea'], 'urgency' => ['When', 'urgency']]],

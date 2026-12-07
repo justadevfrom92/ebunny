@@ -110,6 +110,7 @@
                 <dt>Email</dt><dd>{{ $c->email }}</dd>
                 <dt>Phone</dt><dd>@include('backend.partials.phone-actions', ['phone' => $c->phone, 'c' => $c])</dd>
                 <dt>Phone type</dt><dd>{{ $c->phone_type ?? '—' }}</dd>
+                <dt>Texts</dt><dd>{{ \App\Support\TextHours::windowLabel($c) }} their time{{ $c->text_start_hour === null ? ' (usual)' : '' }} <a href="{{ route('corral.customers.action', [$c, 'text-hours']) }}">[ change ]</a></dd>
                 <dt>SSN</dt><dd class="mono">{{ $c->ssn_last4 ? '***-**-'.$c->ssn_last4 : '—' }}</dd>
                 <dt>TEC Score</dt><dd>{{ $c->tec_score ?? '—' }}</dd>
                 <dt>Status Info</dt><dd>{{ $c->status_info ?? '—' }}</dd>

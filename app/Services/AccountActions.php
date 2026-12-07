@@ -426,6 +426,14 @@ class AccountActions
         return $this->contact('SMS', 'Agent text', $in['message'], $in['urgency'] ?? null);
     }
 
+    /** The customer's own window for routine texts (urgent ones still go any time). */
+    public function textHours(array $in): string
+    {
+        $this->c->update(['text_start_hour' => (int) $in['start'], 'text_end_hour' => (int) $in['end']]);
+
+        return 'Routine texts now only '.TextHours::windowLabel($this->c->fresh()).' the customer\'s time.';
+    }
+
     public function testMeter(array $in): string
     {
         $this->ercot('650_01', 'Meter Test Request');
