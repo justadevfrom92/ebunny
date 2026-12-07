@@ -613,6 +613,8 @@ Route::prefix('admin')->group(function () {
             });
             Route::get('survey-emails', [Backend\Rodeo\SurveyEmailController::class, 'index'])->name('survey-emails');
             Route::get('leaving-reasons', [Backend\Rodeo\CustomerController::class, 'leaveReasons'])->name('leave-reasons');
+            Route::get('weather-notices', [Backend\Rodeo\CustomerController::class, 'weather'])->name('weather');
+            Route::post('weather-notices', [Backend\Rodeo\CustomerController::class, 'sendWeather'])->middleware('throttle:5,1')->name('weather.send');
             Route::get('referrals', [Backend\Rodeo\CustomerController::class, 'referrals'])->name('referrals');
             Route::get('unfinished-sign-ups', [Backend\Rodeo\CustomerController::class, 'signups'])->name('signups');
             Route::get('win-back-emails', [Backend\Rodeo\CustomerController::class, 'winBack'])->name('win-back');

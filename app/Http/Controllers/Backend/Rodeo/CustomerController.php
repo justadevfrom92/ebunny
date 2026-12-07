@@ -9,8 +9,10 @@ use App\Models\PromoCode;
 use App\Models\RewardRule;
 use App\Models\Signup;
 use App\Models\StarEntry;
+use App\Models\WeatherNotice;
 use App\Models\WinBackOffer;
 use App\Models\WinBackSend;
+use App\Services\AccountActions;
 use App\Support\History;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -79,5 +81,52 @@ class CustomerController extends Controller
             'items' => (clone $friends)->with('referrer')->latest('created_at')->latest('id')->paginate(10),
             'rule' => RewardRule::stars('referral'),
         ]);
+    }
+
+    /** Weather Notices: write one, see how many customers it reaches, send it */
+    public function weather(Request $request): View
+    {
+        $kind = array_key_exists((string) $request->query('kind'), config('corral.weather_notices')) ? $request->query('kind') : 'heat';
+        $zips = WeatherNotice::parseZips((string) $request->query('zips', ''));
+
+        return view('backend.rodeo.customers.weather', ['kind' => $kind, 'zips' => implode(', ', $zips),
+            'reach' => $zips ? WeatherNotice::recipients($zips)->count() : null,
+            'items' => WeatherNotice::with('user')->latest('id')->paginate(10)]);
+    }
+
+    public function sendWeather(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(array_keys(config('corral.weather_notices')))],
+            'zips' => ['required', 'string', 'max:2000'],
+            'channel' => ['required', Rule::in(['SMS', 'Email', 'Both'])],
+            'subject' => ['nullable', 'required_unless:channel,SMS', 'string', 'max:150'],
+            'message' => ['required', 'string', 'max:640'],
+        ]);
+        $zips = WeatherNotice::parseZips($data['zips']);
+        if (! $zips) {
+            return back()->withInput()->withErrors(['zips' => 'Enter ZIP codes (5 digits) or the first 3 digits for a whole area.']);
+        }
+        $n = ['customers' => 0, 'texts' => 0, 'emails' => 0];
+        WeatherNotice::recipients($zips)->chunkById(200, function ($customers) use ($data, &$n) {
+            foreach ($customers as $c) {
+                $a = new AccountActions($c, null, 'System');
+                $n['customers']++;
+                if ($data['channel'] !== 'Email' && $c->phone) {
+                    $a->alert('SMS', 'Weather notice', $data['message']);   // routine: inside their text window
+                    $n['texts']++;
+                }
+                if ($data['channel'] !== 'SMS' && $c->email) {
+                    $a->alert('Email', 'Weather notice: '.$data['subject'], $data['message']);
+                    $n['emails']++;
+                }
+            }
+        });
+        $notice = WeatherNotice::create(['kind' => $data['kind'], 'zips' => implode(', ', $zips), 'channel' => $data['channel'], 'subject' => $data['subject'] ?? null,
+            'message' => $data['message'], 'user_id' => $request->user()->id] + $n);
+        History::record(['model' => 'WeatherNotice_model', 'group' => 'Admin Changes', 'record_id' => $notice->id, 'action' => 'created',
+            'summary' => 'Weather notice ('.$notice->kindLabel().') sent to '.$n['customers'].' customers in '.$notice->zips]);
+
+        return redirect()->route('rodeo.weather')->with('status', 'Weather notice sent to '.number_format($n['customers']).' customers: '.number_format($n['texts']).' texts, '.number_format($n['emails']).' emails.');
     }
 }

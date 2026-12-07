@@ -52,6 +52,15 @@ return [
     // Referrals count as active (and earn the referrer stars, et:rewards-stars) once the friend is in this status
     'referral_active_status' => 'Good - On Flow',
 
+    // Rodeo → Weather Notices: the starting message for each kind (staff edit it before sending). Goes to customers
+    // whose service is on, in the ZIP codes picked; texts follow each customer's text window.
+    'weather_notices' => [
+        'heat' => ['Extreme heat', 'Extreme heat is on the way', 'Extreme heat is expected in your area. Setting your thermostat a few degrees higher and running big appliances early in the morning or late at night helps keep your bill down.'],
+        'freeze' => ['Freeze', 'A hard freeze is on the way', 'Freezing temperatures are expected in your area. Space heaters use a lot of power: keep the thermostat steady, close curtains at night and let faucets drip to protect pipes.'],
+        'storm' => ['Storm', 'Severe weather is on the way', 'Severe storms are expected in your area. If your power goes out, report it to your utility; check our outage page for updates.'],
+    ],
+    'weather_statuses' => ['Good - On Flow'],
+
     // AutoPay failing: tell the customer after this many failed drafts in a row (et:autopay-failures)
     'autopay_failures' => 3,
 

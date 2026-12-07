@@ -220,6 +220,7 @@ return [
                     ['Win-Back Emails', 'rodeo.win-back'],
                     ['Unfinished Sign-Ups', 'rodeo.signups'],
                     ['Referrals', 'rodeo.referrals'],
+                    ['Weather Notices', 'rodeo.weather'],
                 ],
                 'Emails' => [
                     ['Overview', 'rodeo.emails'],
