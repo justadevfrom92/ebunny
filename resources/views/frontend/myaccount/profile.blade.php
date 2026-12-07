@@ -37,17 +37,18 @@
   @php [$tS, $tE] = \App\Support\TextHours::window($c); @endphp
   <form method="post" action="{{ route('myaccount.text-hours') }}" class="co-card" style="margin-top:20px" id="text-hours">@csrf @method('put')
     <h3>Text Messages</h3>
-    <p class="muted" style="margin:0 0 12px">When we can text you about your account. Urgent texts, like outages or a payment problem, can still come any time.</p>
+    <p class="muted" style="margin:0 0 12px">When we can text you about your account. Pick a window of at least {{ config('corral.text_hours.min_hours') }} hours.</p>
     <div class="form-3">
       <div class="field"><label for="text_start_hour">From</label><select id="text_start_hour" name="start">
-        @foreach (range(config('corral.text_hours.earliest'), config('corral.text_hours.latest') - 1) as $h)<option value="{{ $h }}" @selected((int) old('start', $tS) === $h)>{{ \App\Support\TextHours::hourLabel($h) }}</option>@endforeach
+        @foreach (\App\Support\TextHours::startHours() as $h)<option value="{{ $h }}" @selected((int) old('start', $tS) === $h)>{{ \App\Support\TextHours::hourLabel($h) }}</option>@endforeach
       </select></div>
       <div class="field"><label for="text_end_hour">Until</label><select id="text_end_hour" name="end">
-        @foreach (range(config('corral.text_hours.earliest') + 1, config('corral.text_hours.latest')) as $h)<option value="{{ $h }}" @selected((int) old('end', $tE) === $h)>{{ \App\Support\TextHours::hourLabel($h) }}</option>@endforeach
+        @foreach (\App\Support\TextHours::endHours() as $h)<option value="{{ $h }}" @selected((int) old('end', $tE) === $h)>{{ \App\Support\TextHours::hourLabel($h) }}</option>@endforeach
       </select></div>
     </div>
     @error('end')<p class="err">{{ $message }}</p>@enderror
     <button class="btn" style="margin-top:16px">Save Text Times</button>
+    <p class="muted" style="margin:12px 0 0">Urgent texts, like outages, service emergencies, disconnect or reconnect notices and account security alerts, can still come any time.</p>
   </form>
 
   {{-- Usage alerts: a text or email when this month is on pace to pass the limit they set --}}

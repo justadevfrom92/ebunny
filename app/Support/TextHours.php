@@ -31,6 +31,38 @@ class TextHours
         return [$cfg['start'], $cfg['end']];
     }
 
+    /**
+     * Validation for a customer's own window (My Account and Corral): both hours within earliest–latest, and at
+     * least min_hours apart (a one-hour window would hold almost every routine text).
+     */
+    public static function rules(): array
+    {
+        $cfg = config('corral.text_hours');
+        $hour = ['required', 'integer', 'between:'.$cfg['earliest'].','.$cfg['latest']];
+
+        return ['start' => $hour, 'end' => [...$hour, function (string $attr, $value, \Closure $fail) use ($cfg) {
+            if ((int) $value - (int) request('start') < $cfg['min_hours']) {
+                $fail('Pick a window of at least '.$cfg['min_hours'].' hours.');
+            }
+        }]];
+    }
+
+    /** Hours the From box offers (leaves room for the shortest window) */
+    public static function startHours(): array
+    {
+        $cfg = config('corral.text_hours');
+
+        return range($cfg['earliest'], $cfg['latest'] - $cfg['min_hours']);
+    }
+
+    /** Hours the Until box offers */
+    public static function endHours(): array
+    {
+        $cfg = config('corral.text_hours');
+
+        return range($cfg['earliest'] + $cfg['min_hours'], $cfg['latest']);
+    }
+
     /** "9 AM – 8 PM" */
     public static function windowLabel(?Customer $c): string
     {

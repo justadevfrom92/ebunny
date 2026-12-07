@@ -92,7 +92,7 @@ class TextHoursTest extends TestCase
         $this->get(route('corral.sms.show', $t))->assertSee('Urgent: Outage');
 
         // From the SMS page too; a made-up reason isn't accepted
-        $this->post(route('corral.sms.send'), ['account' => $c->account, 'message' => 'Payment failed', 'urgency' => 'payment'])->assertRedirect();
+        $this->post(route('corral.sms.send'), ['account' => $c->account, 'message' => 'New sign-in to your account', 'urgency' => 'security'])->assertRedirect();
         $this->assertSame('queued', ContactLog::where('customer_id', $c->id)->latest('id')->value('status'));
         $this->post(route('corral.sms.send'), ['account' => $c->account, 'message' => 'x', 'urgency' => 'whenever'])->assertSessionHasErrors('urgency');
 
@@ -126,5 +126,20 @@ class TextHoursTest extends TestCase
         $this->get(route('corral.customers.action', [$c, 'text-hours']))->assertOk()->assertSee('Text Messages')->assertSee('Save Text Times');
         $this->post(route('corral.customers.action.run', [$c, 'text-hours']), ['start' => 10, 'end' => 19])->assertRedirect();
         $this->assertSame([10, 19], TextHours::window($c->fresh()));
+
+        // At least 5 hours, from staff and from My Account
+        $this->post(route('corral.customers.action.run', [$c, 'text-hours']), ['start' => 10, 'end' => 11])->assertSessionHasErrors('end');
+        $this->post(route('corral.customers.action.run', [$c, 'text-hours']), ['start' => 10, 'end' => 14])->assertSessionHasErrors('end');
+        $this->assertSame([10, 19], TextHours::window($c->fresh()));
+        $this->assertNotContains('payment', array_keys(config('corral.text_hours.urgent')));
+    }
+
+    public function test_customer_window_must_be_five_hours(): void
+    {
+        $c = Customer::where('account', '1219000000')->firstOrFail();
+        $this->actingAs($c, 'customer')->put(route('myaccount.text-hours'), ['start' => 9, 'end' => 10])->assertSessionHasErrors('end');
+        $this->put(route('myaccount.text-hours'), ['start' => 9, 'end' => 14])->assertSessionHasNoErrors();
+        $this->assertSame([9, 14], TextHours::window($c->fresh()));
+        $this->get(route('myaccount.profile'))->assertSeeInOrder(['Save Text Times', 'Urgent texts'])->assertDontSee('payment problem');
     }
 }

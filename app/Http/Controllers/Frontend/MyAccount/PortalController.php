@@ -263,9 +263,7 @@ class PortalController extends Controller
     /** Text Messages: the hours routine texts may come in (their time). */
     public function textHours(Request $request): RedirectResponse
     {
-        $cfg = config('corral.text_hours');
-        $data = $request->validate(['start' => ['required', 'integer', 'between:'.$cfg['earliest'].','.$cfg['latest']], 'end' => ['required', 'integer', 'between:'.$cfg['earliest'].','.$cfg['latest'], 'gt:start']],
-            ['end.gt' => 'Pick an end time after the start time.']);
+        $data = $request->validate(TextHours::rules());
         [$message] = DB::transaction(fn () => $this->actions($request)->run('text-hours', $data));
 
         return redirect()->to(route('myaccount.profile').'#text-hours')->with('status', 'Saved: we\'ll only send routine texts '.TextHours::windowLabel($this->c($request)->fresh()).'.');

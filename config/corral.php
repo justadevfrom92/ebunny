@@ -30,13 +30,12 @@ return [
     // a text is held and sent at their next 9 AM. El Paso and Hudspeth County ZIPs are Mountain time.
     'text_hours' => ['start' => 9, 'end' => 20, 'timezone' => 'America/Chicago', 'mountain_zips' => ['798', '799', '885'],
         // A customer can pick their own window (My Account, or staff in Corral) within these hours
-        'earliest' => 8, 'latest' => 21,
+        'earliest' => 8, 'latest' => 21, 'min_hours' => 5,
         // Urgent texts go out at any hour; staff pick one of these reasons (anything else is routine and waits)
         'urgent' => [
             'outage' => 'Outage',
             'emergency' => 'Service emergency',
             'disconnect' => 'Disconnect or reconnect',
-            'payment' => 'Payment problem',
             'security' => 'Account security',
         ],
     ],

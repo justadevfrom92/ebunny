@@ -16,19 +16,20 @@
     <form method="post" action="{{ route('corral.customers.action.run', [$c, $action]) }}" class="panel">@csrf
         <div class="panel-head"><h2>Text Messages</h2></div>
         <div class="panel-body">
-            <p class="muted" style="margin:0 0 14px">When we can text {{ $c->name }} about their account. Urgent texts, like outages or a payment problem, can still go any time.</p>
+            <p class="muted" style="margin:0 0 14px">When we can text {{ $c->name }} about their account. Pick a window of at least {{ config('corral.text_hours.min_hours') }} hours.</p>
             <div class="text-hours-pick">
                 <div class="field"><label for="f-start">From</label><select id="f-start" name="start" required>
-                    @foreach (range(config('corral.text_hours.earliest'), config('corral.text_hours.latest') - 1) as $h)<option value="{{ $h }}" @selected((int) old('start', $tS) === $h)>{{ \App\Support\TextHours::hourLabel($h) }}</option>@endforeach
+                    @foreach (\App\Support\TextHours::startHours() as $h)<option value="{{ $h }}" @selected((int) old('start', $tS) === $h)>{{ \App\Support\TextHours::hourLabel($h) }}</option>@endforeach
                 </select></div>
                 <div class="field"><label for="f-end">Until</label><select id="f-end" name="end" required>
-                    @foreach (range(config('corral.text_hours.earliest') + 1, config('corral.text_hours.latest')) as $h)<option value="{{ $h }}" @selected((int) old('end', $tE) === $h)>{{ \App\Support\TextHours::hourLabel($h) }}</option>@endforeach
+                    @foreach (\App\Support\TextHours::endHours() as $h)<option value="{{ $h }}" @selected((int) old('end', $tE) === $h)>{{ \App\Support\TextHours::hourLabel($h) }}</option>@endforeach
                 </select></div>
             </div>
             <div class="actions" style="margin-top:16px">
                 <button class="btn">Save Text Times</button>
                 <a class="btn ghost" href="{{ route('corral.customers.show', $c) }}#actions">Cancel</a>
             </div>
+            <p class="muted" style="margin:12px 0 0">Urgent texts, like outages, service emergencies, disconnect or reconnect notices and account security alerts, can still go any time.</p>
         </div>
     </form>
     @else
