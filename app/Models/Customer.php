@@ -213,4 +213,16 @@ class Customer extends Authenticatable
     {
         return $this->hasMany(WinBackSend::class);
     }
+
+    /** Friends who signed up with this customer's referral code */
+    public function referredFriends(): HasMany
+    {
+        return $this->hasMany(Customer::class, 'referred_by', 'referral_code');
+    }
+
+    /** Who referred them */
+    public function referrer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'referred_by', 'referral_code');
+    }
 }

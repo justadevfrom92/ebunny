@@ -219,6 +219,7 @@ return [
                     ['Leaving Reasons', 'rodeo.leave-reasons'],
                     ['Win-Back Emails', 'rodeo.win-back'],
                     ['Unfinished Sign-Ups', 'rodeo.signups'],
+                    ['Referrals', 'rodeo.referrals'],
                 ],
                 'Emails' => [
                     ['Overview', 'rodeo.emails'],

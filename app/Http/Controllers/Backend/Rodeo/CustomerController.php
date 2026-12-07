@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Backend\Rodeo;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\LeaveReason;
 use App\Models\PromoCode;
+use App\Models\RewardRule;
 use App\Models\Signup;
+use App\Models\StarEntry;
 use App\Models\WinBackOffer;
 use App\Models\WinBackSend;
 use App\Support\History;
@@ -57,6 +60,24 @@ class CustomerController extends Controller
             'stats' => ['started' => (clone $base)->count(), 'followed' => (clone $base)->whereNotNull('followed_up_at')->count(),
                 'back' => (clone $base)->whereNotNull('followed_up_at')->whereNotNull('customer_id')->count()],
             'items' => Signup::with('customer')->latest('id')->paginate(10),
+        ]);
+    }
+
+    /** Referrals: who referred whom, the stars it earned, and the top referrers */
+    public function referrals(): View
+    {
+        $friends = Customer::whereNotNull('referred_by')->where('referred_by', '!=', '');
+        $active = config('corral.referral_active_status');
+        $top = Customer::whereNotNull('referral_code')->whereIn('referral_code', (clone $friends)->select('referred_by'))
+            ->withCount(['referredFriends as friends', 'referredFriends as active_friends' => fn ($q) => $q->where('status', $active)])
+            ->orderByDesc('friends')->orderByDesc('active_friends')->limit(10)->get();
+
+        return view('backend.rodeo.customers.referrals', [
+            'stats' => ['friends' => (clone $friends)->count(), 'active' => (clone $friends)->where('status', $active)->count(),
+                'stars' => (int) StarEntry::where('reason', 'like', (RewardRule::stars('referral')?->label ?? 'Referral').' %')->sum('stars')],
+            'top' => $top,
+            'items' => (clone $friends)->with('referrer')->latest('created_at')->latest('id')->paginate(10),
+            'rule' => RewardRule::stars('referral'),
         ]);
     }
 }

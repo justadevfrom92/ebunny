@@ -49,6 +49,9 @@ return [
     // Unfinished website sign-ups: one email with a link to finish, this many hours after they stopped (up to 7 days)
     'signup_follow_up_hours' => 24,
 
+    // Referrals count as active (and earn the referrer stars, et:rewards-stars) once the friend is in this status
+    'referral_active_status' => 'Good - On Flow',
+
     // AutoPay failing: tell the customer after this many failed drafts in a row (et:autopay-failures)
     'autopay_failures' => 3,
 

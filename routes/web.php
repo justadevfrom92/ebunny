@@ -613,6 +613,7 @@ Route::prefix('admin')->group(function () {
             });
             Route::get('survey-emails', [Backend\Rodeo\SurveyEmailController::class, 'index'])->name('survey-emails');
             Route::get('leaving-reasons', [Backend\Rodeo\CustomerController::class, 'leaveReasons'])->name('leave-reasons');
+            Route::get('referrals', [Backend\Rodeo\CustomerController::class, 'referrals'])->name('referrals');
             Route::get('unfinished-sign-ups', [Backend\Rodeo\CustomerController::class, 'signups'])->name('signups');
             Route::get('win-back-emails', [Backend\Rodeo\CustomerController::class, 'winBack'])->name('win-back');
             Route::put('win-back-emails/{offer}', [Backend\Rodeo\CustomerController::class, 'saveWinBack'])->name('win-back.save');

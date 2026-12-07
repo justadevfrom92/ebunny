@@ -178,6 +178,10 @@
                 <form method="post" action="{{ route('corral.customers.stars.recalculate', $c) }}" class="inline">@csrf<button class="btn sm ghost">Recalculate</button></form>
                 <a class="btn sm" href="{{ route('corral.customers.stars', $c) }}">Spend Stars</a>
             </div>
+            @php $referrer = $c->referred_by ? \App\Models\Customer::where('referral_code', $c->referred_by)->first() : null; $friends = $c->referral_code ? \App\Models\Customer::where('referred_by', $c->referral_code)->count() : 0; @endphp
+            <dl class="kv" style="margin-bottom:12px"><dt>Referral Code</dt><dd class="mono">{{ $c->referral_code ?? '—' }}</dd>
+                <dt>Referred By</dt><dd>@if ($referrer)@include('backend.partials.account-link', ['c' => $referrer]) {{ $referrer->name }}@elseif ($c->referred_by)<span class="mono">{{ $c->referred_by }}</span>@else — @endif</dd>
+                <dt>Friends Referred</dt><dd>{{ $friends }}</dd></dl>
             <h3>Rewards History</h3>
             <div class="table-wrap"><table><thead><tr><th>ID</th><th>Date</th><th>Reward</th><th class="num">Stars</th><th class="num">Net</th></tr></thead><tbody>
                 @forelse ($rewards->take(12) as $r)
