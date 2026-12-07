@@ -10,6 +10,7 @@ use App\Models\CustomerFlag;
 use App\Models\CustomerProduct;
 use App\Models\ErcotTransaction;
 use App\Models\LedgerEntry;
+use App\Models\OptOut;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\PlanTerm;
@@ -287,9 +288,15 @@ class AccountController extends Controller
         return view('backend.corral.account.contact-log', ['c' => $customer, 'logs' => $customer->contactLogs()->get(), 'calls' => $customer->phonecalls()->with('user')->get()]);
     }
 
-    public function toggleMarketing(Customer $customer): RedirectResponse
+    public function toggleMarketing(Request $request, Customer $customer): RedirectResponse
     {
+        // Opting out: the customer's reason (Rodeo → Unsubscribe Reasons)
+        $why = $customer->marketing_opt_in ? $request->validate(['reason' => ['required', Rule::in(array_keys(config('corral.opt_out_reasons')))], 'comment' => ['nullable', 'string', 'max:500']],
+            ['reason.required' => 'Pick the reason the customer gave (or "Didn\'t say").']) : null;
         $customer->update(['marketing_opt_in' => ! $customer->marketing_opt_in]);
+        if ($why) {
+            OptOut::record($customer, $why['reason'], $why['comment'] ?? null, 'corral', $request->user());
+        }
 
         return redirect()->route('corral.customers.contact-log', $customer)->with('status', 'Marketing emails: opted '.($customer->marketing_opt_in ? 'IN' : 'OUT'));
     }

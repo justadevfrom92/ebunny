@@ -1018,3 +1018,6 @@ div.btn.disabled { display: inline-flex; align-items: center; user-select: none;
 /* Lando → Outage Banner: how it looks on the website */
 .site-notice-preview { color: #fff; border-radius: 8px; padding: 12px 14px; }
 .site-notice-preview-outage { background: #b3121b; } .site-notice-preview-info { background: #0b5394; }
+/* Rodeo → Unsubscribe Reasons: share of each reason */
+.opt-bar { height: 8px; border-radius: 999px; background: var(--row); overflow: hidden; margin-bottom: 2px; }
+.opt-bar span { display: block; height: 100%; background: var(--cyan); }

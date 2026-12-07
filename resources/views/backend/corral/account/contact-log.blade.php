@@ -10,9 +10,20 @@
     ])
 
     <div class="panel"><div class="panel-head"><h2>Marketing Emails</h2>
-        <form method="post" action="{{ route('corral.customers.marketing-toggle', $c) }}" class="inline">@csrf
-            <button class="btn sm {{ $c->marketing_opt_in ? 'ghost' : '' }}">{{ $c->marketing_opt_in ? 'Opt Out' : 'Opt In' }}</button></form></div>
-        <div class="panel-body">Customer is opted <b>{{ $c->marketing_opt_in ? 'IN' : 'OUT' }}</b> of marketing emails. Billing and service messages are always sent.</div>
+        @unless ($c->marketing_opt_in)<form method="post" action="{{ route('corral.customers.marketing-toggle', $c) }}" class="inline">@csrf<button class="btn sm">Opt In</button></form>@endunless</div>
+        <div class="panel-body form-stack">
+            <p style="margin:0">Customer is opted <b>{{ $c->marketing_opt_in ? 'IN' : 'OUT' }}</b> of marketing emails. Billing and service messages are always sent.
+                @if (! $c->marketing_opt_in && ($last = \App\Models\OptOut::where('customer_id', $c->id)->latest('id')->first())) Opted out {{ $last->created_at->format('n/j/Y') }}: <b>{{ $last->label() }}</b>{{ $last->comment ? ' · “'.$last->comment.'”' : '' }}.@endif</p>
+            @if ($c->marketing_opt_in)
+                <form method="post" action="{{ route('corral.customers.marketing-toggle', $c) }}" class="form-stack">@csrf
+                    <div class="field"><label for="oo-reason">Why is the customer opting out?</label><select id="oo-reason" name="reason" required><option value="">Choose…</option>
+                        @foreach (config('corral.opt_out_reasons') as $k => $l)<option value="{{ $k }}" @selected(old('reason') === $k)>{{ $l }}</option>@endforeach</select>
+                        @error('reason')<div class="help" style="color:var(--red)">{{ $message }}</div>@enderror</div>
+                    <div class="field"><label for="oo-comment">Their words (optional)</label><input id="oo-comment" name="comment" maxlength="500" value="{{ old('comment') }}"></div>
+                    <button class="btn sm ghost">Opt Out</button>
+                </form>
+            @endif
+        </div>
     </div>
 
     <div class="panel"><div class="panel-head"><h2>Emails &amp; Texts ({{ $logs->count() }})</h2>

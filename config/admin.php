@@ -221,6 +221,7 @@ return [
                     ['Headers & Footers', 'rodeo.parts'],
                     ['Categories', 'rodeo.emails.categories'],
                     ['Suppression List', 'rodeo.emails.suppressions'],
+                    ['Unsubscribe Reasons', 'rodeo.emails.opt-outs'],
                 ],
                 'PDFs' => [
                     ['PDF Templates', 'rodeo.pdfs'],

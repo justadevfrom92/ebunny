@@ -44,6 +44,17 @@ return [
     // Contract renewal reminders (et:renewal-reminders): days before the contract ends
     'renewal_reminders' => [60, 30, 14],
 
+    // Why customers turn off marketing (asked in My Account and by staff in Corral; Rodeo → Unsubscribe Reasons)
+    'opt_out_reasons' => [
+        'too_many' => 'Too many emails or texts',
+        'not_relevant' => 'Not relevant to me',
+        'never_signed_up' => 'I didn\'t sign up for these',
+        'leaving' => 'I\'m moving or leaving',
+        'other_way' => 'I\'d rather hear from you another way',
+        'other' => 'Something else',
+        'none' => 'Didn\'t say',
+    ],
+
     // Roles whose people are Leads: they approve the changes below (Corral → Lead Approvals)
     'lead_roles' => ['Customer Service Lead', 'Administrator'],
 

@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\EmailCategory;
 use App\Models\EmailSuppression;
 use App\Models\EmailTemplate;
+use App\Models\OptOut;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -180,6 +181,16 @@ class EmailController extends Controller
     }
 
     // ---------- Suppression list ----------
+
+    /** Unsubscribe Reasons: why customers turned off marketing, by reason (last 30 / 90 days, all), and each one. */
+    public function optOuts(Request $request): View
+    {
+        $count = fn ($since) => OptOut::when($since, fn ($q) => $q->where('created_at', '>=', $since))->selectRaw('reason, count(*) as n')->groupBy('reason')->pluck('n', 'reason');
+        $reason = array_key_exists((string) $request->query('reason'), config('corral.opt_out_reasons')) ? $request->query('reason') : null;
+
+        return view('backend.rodeo.emails.opt-outs', ['d30' => $count(now()->subDays(30)), 'd90' => $count(now()->subDays(90)), 'all' => $count(null), 'reason' => $reason,
+            'items' => OptOut::with(['customer', 'user'])->when($reason, fn ($q) => $q->where('reason', $reason))->latest('id')->paginate(10)->withQueryString()]);
+    }
 
     public function suppressions(Request $request): View
     {

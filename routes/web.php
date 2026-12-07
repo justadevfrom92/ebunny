@@ -594,6 +594,7 @@ Route::prefix('admin')->group(function () {
                 Route::put('categories/{category}', 'saveCategory')->name('.categories.update');
                 Route::delete('categories/{category}', 'deleteCategory')->name('.categories.destroy');
                 Route::get('suppressions', 'suppressions')->name('.suppressions');
+                Route::get('unsubscribe-reasons', 'optOuts')->name('.opt-outs');
                 Route::get('suppressions/new', 'suppressionForm')->name('.suppressions.create');
                 Route::post('suppressions', 'saveSuppression')->name('.suppressions.store');
                 Route::delete('suppressions/{suppression}', 'deleteSuppression')->name('.suppressions.destroy');

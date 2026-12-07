@@ -8,6 +8,7 @@ use App\Models\ContactLog;
 use App\Models\Customer;
 use App\Models\EmailTemplate;
 use App\Models\Market;
+use App\Models\OptOut;
 use App\Models\PaymentMethod;
 use App\Models\Plan;
 use App\Models\PlanTerm;
@@ -240,6 +241,8 @@ class PortalController extends Controller
     public function updateProfile(Request $request): RedirectResponse
     {
         $c = $this->c($request);
+        $wasIn = $c->marketing_opt_in;
+        $why = $request->validate(['opt_out_reason' => ['nullable', Rule::in(array_keys(config('corral.opt_out_reasons')))], 'opt_out_comment' => ['nullable', 'string', 'max:500']]);
         $c->update($request->validate([
             'email' => ['required', 'email', 'max:200'],
             'phone' => ['required', 'regex:/^\D*(\d\D*){10}$/'],
@@ -250,6 +253,9 @@ class PortalController extends Controller
             'billing_state' => ['required', 'string', 'size:2'],
             'billing_zip' => ['required', 'digits:5'],
         ]) + ['marketing_opt_in' => $request->boolean('marketing_opt_in')]);
+        if ($wasIn && ! $c->marketing_opt_in) {   // turned off: why
+            OptOut::record($c, $why['opt_out_reason'] ?? null, $why['opt_out_comment'] ?? null, 'myaccount');
+        }
 
         return back()->with('status', 'Profile saved.');
     }

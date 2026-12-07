@@ -20,7 +20,16 @@
       <div class="field"><label for="billing_state">State</label><input id="billing_state" name="billing_state" required maxlength="2" value="{{ old('billing_state', $c->billing_state ?? 'TX') }}"></div>
       <div class="field"><label for="billing_zip">Zip</label><input id="billing_zip" name="billing_zip" required maxlength="5" value="{{ old('billing_zip', $c->billing_zip ?? $c->zip) }}"></div>
     </div>
-    <label class="check" style="margin-top:16px"><input type="checkbox" name="marketing_opt_in" value="1" @checked($c->marketing_opt_in)> Email me offers and energy-saving tips</label>
+    <label class="check" style="margin-top:16px"><input type="checkbox" name="marketing_opt_in" value="1" @checked($c->marketing_opt_in) data-optin> Email me offers and energy-saving tips</label>
+    @if ($c->marketing_opt_in)
+      {{-- Shown when they uncheck it: why (optional) --}}
+      <div class="opt-out-why" data-optout hidden>
+        <div class="field" style="margin-top:12px"><label for="opt_out_reason">Mind telling us why? (optional)</label><select id="opt_out_reason" name="opt_out_reason"><option value="">Choose a reason…</option>
+          @foreach (collect(config('corral.opt_out_reasons'))->except('none') as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></div>
+        <div class="field" style="margin-top:12px"><label for="opt_out_comment">Anything else? (optional)</label><input id="opt_out_comment" name="opt_out_comment" maxlength="500"></div>
+      </div>
+      <script>(function () { var c = document.querySelector('[data-optin]'), w = document.querySelector('[data-optout]'); if (c && w) c.addEventListener('change', function () { w.hidden = c.checked; }); })();</script>
+    @endif
     <button class="btn" style="margin-top:16px">Save Profile</button>
   </form>
 
