@@ -422,6 +422,7 @@ return [
         'et:usage-alerts' => ['Send customer usage alerts', '0 15 * * *'],
         'et:renewal-reminders' => ['Send contract renewal reminders', '30 15 * * *'],
         'et:signup-follow-ups' => ['Email people who didn\'t finish signing up', '20 * * * *'],
+        'et:follow-up-alerts' => ['Notify staff and Leads about overdue follow-ups', '40 13 * * 1-5'],
         'et:win-back' => ['Send win-back offers to former customers', '15 16 * * *'],
         'et:survey-emails' => ['Send 90-day and farewell survey emails', '0 10 * * *'],
         'et:sync-payments' => ['Sync payments to Utilibill', '*/30 * * * *'],

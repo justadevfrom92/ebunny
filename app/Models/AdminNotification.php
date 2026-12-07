@@ -25,6 +25,7 @@ class AdminNotification extends Model
         'campaign' => ['Campaigns finished', 'Rodeo campaigns finished sending', '📣'],
         'approval' => ['Lead approvals', 'Leads: someone asked for approval on a Friends & Family account; and you: your request was approved or denied', '✅'],
         'security' => ['Security', 'Your account signed in from a new browser or IP address; and Sheriff: someone reported a sign-in they don\'t recognize', '🔒'],
+        'follow-up' => ['Overdue follow-ups', 'Your CRM follow-ups that are past due; and Leads: the team\'s overdue follow-ups', '⏰'],
         'health' => ['System health', 'Sheriff: a heartbeat check goes bad, and when it\'s healthy again', '❤'],
     ];
 
