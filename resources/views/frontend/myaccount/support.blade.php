@@ -16,5 +16,27 @@
       @empty <tr><td colspan="5">No tickets yet.</td></tr> @endforelse</tbody>
     </table></div>
   </div>
+
+  {{-- Request a call back: a time inside customer service hours (Corral → Call Backs) --}}
+  <div class="co-card" style="margin-top:20px" id="call-back">
+    <h3>Request a Call Back</h3>
+    @if ($callback)
+      <p>We'll call you <b>{{ $callback->whenLabel() }}</b> at <b>{{ $callback->phone }}</b> about {{ strtolower($callback->reason) }}.</p>
+      <form method="post" action="{{ route('myaccount.callback.cancel', $callback) }}">@csrf @method('delete')<button class="btn btn-outline">Cancel Call Back</button></form>
+    @else
+      <p class="muted" style="margin:0 0 12px">Pick a time and we'll call you. We call {{ config('brand.hours') }}.</p>
+      <form method="post" action="{{ route('myaccount.callback') }}">@csrf
+        <div class="form-3">
+          <div class="field"><label for="cb-day">Day</label><select id="cb-day" name="day" required>@foreach (\App\Models\Callback::days() as $d => $l)<option value="{{ $d }}" @selected(old('day') === $d)>{{ $l }}</option>@endforeach</select></div>
+          <div class="field"><label for="cb-time">Time (Central)</label><select id="cb-time" name="time" required>@foreach (\App\Models\Callback::slots() as $t => $l)<option value="{{ $t }}" @selected(old('time') === $t)>{{ $l }}</option>@endforeach</select></div>
+          <div class="field"><label for="cb-reason">About</label><select id="cb-reason" name="reason" required>@foreach (config('corral.callbacks.reasons') as $r)<option @selected(old('reason') === $r)>{{ $r }}</option>@endforeach</select></div>
+          <div class="field"><label for="cb-phone">Phone</label><input id="cb-phone" name="phone" type="tel" maxlength="30" required value="{{ old('phone', $c->phone) }}"></div>
+        </div>
+        <div class="field" style="margin-top:12px"><label for="cb-details">Anything we should know? (optional)</label><textarea id="cb-details" name="details" maxlength="500" rows="3">{{ old('details') }}</textarea></div>
+        @foreach (['day', 'time', 'reason', 'phone', 'details'] as $f)@error($f)<p class="err">{{ $message }}</p>@enderror @endforeach
+        <button class="btn" style="margin-top:16px">Request Call Back</button>
+      </form>
+    @endif
+  </div>
 </x-frontend.myaccount>
 @endsection

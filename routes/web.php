@@ -85,6 +85,8 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::get('message-center', [MyAccount\PortalController::class, 'messages'])->name('messages');
         Route::get('support', [MyAccount\SupportController::class, 'index'])->name('support');
         Route::get('support/new', [MyAccount\SupportController::class, 'create'])->name('support.create');
+        Route::post('support/call-back', [MyAccount\SupportController::class, 'callback'])->middleware('throttle:10,1')->name('callback');
+        Route::delete('support/call-back/{callback}', [MyAccount\SupportController::class, 'cancelCallback'])->name('callback.cancel');
         Route::post('support', [MyAccount\SupportController::class, 'store'])->middleware('throttle:10,1')->name('support.store');
         Route::get('support/{ticket}', [MyAccount\SupportController::class, 'show'])->whereNumber('ticket')->name('support.show');
         Route::post('support/{ticket}/reply', [MyAccount\SupportController::class, 'reply'])->whereNumber('ticket')->middleware('throttle:20,1')->name('support.reply');
@@ -324,6 +326,8 @@ Route::prefix('admin')->group(function () {
             Route::get('sms/new', [Backend\Corral\SmsController::class, 'create'])->name('sms.create');
             Route::get('sms/{message}', [Backend\Corral\SmsController::class, 'show'])->whereNumber('message')->name('sms.show');
             Route::get('calls', [Backend\Corral\CallController::class, 'index'])->name('calls');
+            Route::get('call-backs', [Backend\Corral\CallbackController::class, 'index'])->name('callbacks');
+            Route::put('call-backs/{callback}', [Backend\Corral\CallbackController::class, 'update'])->name('callbacks.update');
             Route::get('contacts/new', [Backend\Corral\ContactController::class, 'create'])->name('contacts.create');
             Route::post('contacts', [Backend\Corral\ContactController::class, 'store'])->name('contacts.store');
             Route::post('contacts/{type}/{id}/resolution', [Backend\Corral\ContactController::class, 'resolution'])->whereIn('type', ['call', 'contact', 'message'])->whereNumber('id')->name('contacts.resolution');

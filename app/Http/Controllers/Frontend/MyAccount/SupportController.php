@@ -4,14 +4,17 @@ namespace App\Http\Controllers\Frontend\MyAccount;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminNotification;
+use App\Models\Callback;
 use App\Models\Customer;
 use App\Models\RangerAgent;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketAttachment;
 use App\Models\SupportTicketMessage;
 use App\Models\User;
+use App\Services\AccountActions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -43,7 +46,33 @@ class SupportController extends Controller
     {
         $c = $this->c($request);
 
-        return view('frontend.myaccount.support', ['c' => $c, 'tickets' => SupportTicket::where('customer_id', $c->id)->latest()->get()]);
+        return view('frontend.myaccount.support', ['c' => $c, 'tickets' => SupportTicket::where('customer_id', $c->id)->latest()->get(),
+            'callback' => Callback::open()->where('customer_id', $c->id)->orderBy('call_at')->first()]);
+    }
+
+    /** Request a call back at a time they pick (Corral → Call Backs) */
+    public function callback(Request $request): RedirectResponse
+    {
+        $c = $this->c($request);
+        $data = $request->validate([
+            'day' => ['required', Rule::in(array_keys(Callback::days()))],
+            'time' => ['required', 'date_format:H:i'],
+            'reason' => ['required', Rule::in(config('corral.callbacks.reasons'))],
+            'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9 ()+.-]{10,}$/'],
+            'details' => ['nullable', 'string', 'max:500'],
+        ], ['day.in' => 'Pick one of the days shown.', 'phone.regex' => 'Enter a phone number with area code.']);
+        [$message] = DB::transaction(fn () => (new AccountActions($c, null, 'MyAccount'))->run('schedule-callback', $data));
+        $cb = Callback::open()->where('customer_id', $c->id)->latest('id')->first();
+
+        return redirect()->to(route('myaccount.support').'#call-back')->with('status', 'Thanks! We\'ll call you '.$cb->whenLabel().'.');
+    }
+
+    public function cancelCallback(Request $request, Callback $callback): RedirectResponse
+    {
+        abort_unless($callback->customer_id === $this->c($request)->id && $callback->status === 'open', 404);
+        $callback->update(['status' => 'cancelled', 'outcome' => 'Cancelled by the customer in My Account', 'done_at' => now()]);
+
+        return redirect()->to(route('myaccount.support').'#call-back')->with('status', 'Your call back is cancelled.');
     }
 
     public function create(Request $request): View

@@ -40,6 +40,15 @@ return [
         ],
     ],
 
+    // Call backs: times customers (My Account) and staff (Corral) can book, inside customer service hours (brand.hours)
+    'callbacks' => [
+        'timezone' => 'America/Chicago', 'days' => [1, 2, 3, 4, 5], 'start' => 8, 'end' => 18, 'step' => 30, 'ahead' => 14,
+        'reasons' => ['Billing question', 'Payment help', 'Plan or renewal', 'Moving', 'Service problem', 'Something else'],
+    ],
+
+    // AutoPay failing: tell the customer after this many failed drafts in a row (et:autopay-failures)
+    'autopay_failures' => 3,
+
     // Contract renewal reminders (et:renewal-reminders): days before the contract ends
     'renewal_reminders' => [60, 30, 14],
 
@@ -110,6 +119,7 @@ return [
             'text-hours' => ['MyAccount - Text Hours', ['start' => ['Texts from', 'hour'], 'end' => ['Texts until', 'hour']]],
             'add-authorized-user' => ['MyAccount - Add Authorized User', ['name' => ['Name', 'text'], 'phone' => ['Phone', 'text']]],
             'send-email' => ['Contact - Send Email', ['template' => ['Template', 'template'], 'message' => ['Message', 'textarea']]],
+            'schedule-callback' => ['Contact - Schedule Call Back', ['day' => ['Day', 'cbday'], 'time' => ['Time (Central)', 'slot'], 'reason' => ['Reason', 'cbreason']]],
             'send-text' => ['Contact - Send Text', ['message' => ['Message', 'textarea'], 'urgency' => ['When', 'urgency']]],
             'test-meter' => ['Meter - Test Meter', []],
             'reread' => ['Meter - ReRead', []],

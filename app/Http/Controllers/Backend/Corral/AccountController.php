@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend\Corral;
 
 use App\Http\Controllers\Controller;
 use App\Models\AccountView;
+use App\Models\Callback;
 use App\Models\ContactLog;
 use App\Models\Customer;
 use App\Models\CustomerFile;
@@ -88,6 +89,9 @@ class AccountController extends Controller
                 'urgency' => ['nullable', Rule::in(array_keys(config('corral.text_hours.urgent')))],
                 'hour' => TextHours::rules()[$name],
                 'day' => ['required', 'integer', 'between:1,28'],
+                'cbday' => ['required', Rule::in(array_keys(Callback::days()))],
+                'slot' => ['required', 'date_format:H:i'],
+                'cbreason' => ['required', Rule::in(config('corral.callbacks.reasons'))],
                 default => ['required', 'string', 'max:200'],
             };
         }

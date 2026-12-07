@@ -1025,3 +1025,6 @@ div.btn.disabled { display: inline-flex; align-items: center; user-select: none;
 /* Corral → Text Hours: From and Until side by side, like the Text Messages card in My Account */
 .text-hours-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); gap: 16px; }
 @media (max-width: 860px) { .text-hours-pick { grid-template-columns: minmax(0, 1fr); } }
+/* Late items (Call Backs, overdue follow-ups) */
+.bad-text { color: var(--red); }
+tr.row-late > td:first-child { box-shadow: inset 3px 0 0 var(--red); }

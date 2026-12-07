@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Callback;
 use App\Models\Customer;
 use App\Models\CustomerFlag;
 use App\Models\EmailTemplate;
@@ -40,6 +41,10 @@ class AccountTest extends TestCase
             'urgency' => '',   // routine
             'hour' => $name === 'start' ? 10 : 18,
             'day' => 15,
+            'cbday' => array_key_first(Callback::days()),
+            'slot' => Callback::slots(array_key_first(Callback::days()))->keys()->first(),
+            'cbreason' => 'Billing question',
+            'leave' => 'moving',
             default => $name === 'account' ? $other->account : 'Test '.$name,
         })->all();
     }

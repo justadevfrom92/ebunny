@@ -36,6 +36,7 @@ return [
                     ['Create Order - Biz', 'corral.orders.create-biz'],
                     ['SMS', 'corral.sms', 'sms'],
                     ['Phone Calls', 'corral.calls'],
+                    ['Call Backs', 'corral.callbacks', 'callbacks_due'],
                     ['Lead Approvals', 'corral.approvals', 'approvals_pending'],
                 ],
                 'CRM' => [
@@ -408,6 +409,7 @@ return [
         'et:send-orders' => ['Send orders to utility', '*/15 * * * *'],
         'et:ercot-responses' => ['Pull ERCOT 814 responses', '*/10 * * * *'],
         'et:autopay' => ['Process AutoPay drafts', '0 6 * * *'],
+        'et:autopay-failures' => ['Tell customers when AutoPay failed 3 times in a row', '0 16 * * *'],
         'et:scheduled-payments' => ['Pay scheduled My Account payments', '* * * * *'],
         'et:campaigns' => ['Send scheduled marketing campaigns', '*/5 * * * *'],
         'et:release-texts' => ['Send texts held for quiet hours', '*/5 * * * *'],

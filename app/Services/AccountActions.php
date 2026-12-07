@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ApiLog;
+use App\Models\Callback;
 use App\Models\ContactLog;
 use App\Models\Customer;
 use App\Models\CustomerFlag;
@@ -379,6 +380,20 @@ class AccountActions
         $this->enterQueue('QueueCartBalancedBilling');
 
         return 'Balanced billing set up: $'.number_format($amount, 2).' a month (the average of the last '.$bills.' bills).';
+    }
+
+    /** Book a call back (Corral → Call Backs) */
+    public function scheduleCallback(array $in): string
+    {
+        $at = Callback::at($in['day'], $in['time']);
+        if (! $at) {
+            throw ValidationException::withMessages(['time' => 'That time can\'t be booked: pick a later time on a business day.']);
+        }
+        Callback::open()->where('customer_id', $this->c->id)->update(['status' => 'cancelled', 'outcome' => 'Replaced by a new call back', 'done_at' => now()]);
+        $cb = Callback::create(['customer_id' => $this->c->id, 'phone' => $in['phone'] ?? $this->c->phone, 'call_at' => $at, 'reason' => $in['reason'],
+            'details' => $in['details'] ?? null, 'via' => $this->user ? 'corral' : 'myaccount', 'user_id' => $this->user?->id]);
+
+        return 'Call back #'.$cb->id.' booked for '.$cb->whenLabel().' ('.$cb->reason.') at '.$cb->phone.'.';
     }
 
     /** Pick the day of the month the bill is due */

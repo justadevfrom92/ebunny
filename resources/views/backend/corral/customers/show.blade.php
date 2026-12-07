@@ -25,6 +25,10 @@
         <div class="alert bad"><b>{{ $bTitle }}</b> {{ $bText }}</div>
     @endforeach
     @error('action')<div class="alert bad" role="alert">{{ $message }}</div>@enderror
+    @php $apFails = \App\Support\AutoPayFailures::streak($c); @endphp
+    @if ($apFails->count() >= config('corral.autopay_failures'))
+        <div class="alert bad"><b>AutoPay failing</b> The last {{ $apFails->count() }} AutoPay payments failed (latest {{ $apFails->first()->paid_on?->format('n/j/Y') }}).@if ($c->autopay_notice_payment_id) The customer was emailed and texted a link to pay.@endif</div>
+    @endif
     @if ($crossSell)
         <div class="alert info"><b>Generic Protection</b> {{ config('brand.name') }} has partnered with AIG to help customers avoid costly home repairs: heating and cooling, electrical system and surge protection. Ask if they're interested.</div>
     @endif

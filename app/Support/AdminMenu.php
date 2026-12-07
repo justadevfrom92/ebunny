@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AiConversation;
+use App\Models\Callback;
 use App\Models\ContactLog;
 use App\Models\ContactMessage;
 use App\Models\CrmActivity;
@@ -154,6 +155,7 @@ class AdminMenu
             $key === 'maintenance_on' => MaintenanceWindow::current() ? 1 : 0,
             $key === 'site_notice_on' => SiteNotice::current() ? 1 : 0,
             $key === 'approvals_pending' => LeadApproval::pending()->count(),
+            $key === 'callbacks_due' => Callback::due()->count(),
             $key === 'ledger_pending' => LedgerEntry::where('status', 'pending')->count(),
             $key === 'refunds_pending' => Refund::whereIn('status', ['requested', 'approved'])->count(),
             $key === 'crm_due' => CrmActivity::whereNotNull('due_on')->whereNull('done_at')->where('due_on', '<=', today())->count(),
