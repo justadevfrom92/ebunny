@@ -85,8 +85,12 @@ class CustomerCareSeeder extends Seeder
 
         // Unfinished sign-ups (Rodeo → Unfinished Sign-Ups)
         foreach ([['Jamie', 'Example', 'review', 1, null], ['Riley', 'Sampleton', 'review', 3, 'followed'], ['Casey', 'Testwell', 'plan', 2, null], ['Morgan', 'Fakename', 'review', 5, 'back']] as $i => [$first, $last, $step, $days, $state]) {
-            $s = Signup::create(['token' => str_pad('demo'.$i, 48, 'x'), 'step' => $state === 'back' ? 'submitted' : $step, 'email' => strtolower($first.'.'.$last).'@example.com',
-                'data' => ['first_name' => $first, 'last_name' => $last], 'customer_id' => $state === 'back' ? $people[0]?->id : null]);
+            $back = $state === 'back' ? $people[4] ?? null : null;   // came back and finished: the sign-up is that customer's
+            if ($back) {
+                [$first, $last] = [$back->first_name, $back->last_name];
+            }
+            $s = Signup::create(['token' => str_pad('demo'.$i, 48, 'x'), 'step' => $back ? 'submitted' : $step, 'email' => $back?->email ?? strtolower($first.'.'.$last).'@example.com',
+                'data' => ['first_name' => $first, 'last_name' => $last], 'customer_id' => $back?->id]);
             $s->forceFill(['created_at' => now()->subDays($days), 'updated_at' => now()->subDays($days)->addHour(), 'followed_up_at' => $state ? now()->subDays($days - 1) : null])->saveQuietly();
         }
 

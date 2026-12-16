@@ -30,8 +30,8 @@
     <div class="panel"><div class="panel-head"><h2>Sent</h2><span class="muted">{{ $items->total() }}</span></div><div class="table-wrap"><table>
         <thead><tr><th>Notice #</th><th>Sent</th><th>Weather</th><th>ZIP Codes</th><th class="num">Customers</th><th class="num">Texts</th><th class="num">Emails</th><th>By</th></tr></thead>
         <tbody>@forelse ($items as $w)
-            <tr><td class="nowrap"><b>#{{ $w->id }}</b></td><td class="nowrap">{{ $w->created_at->format('n/j/Y g:i A') }}</td><td>{{ $w->kindLabel() }}<div class="help">{{ Str::limit($w->message, 70) }}</div></td>
-                <td class="wrap mono">{{ $w->zips }}</td><td class="num">{{ number_format($w->customers) }}</td><td class="num">{{ number_format($w->texts) }}</td><td class="num">{{ number_format($w->emails) }}</td><td>{{ $w->user?->name ?? '—' }}</td></tr>
+            <tr><td class="nowrap"><b>#{{ $w->id }}</b></td><td class="nowrap">{{ $w->created_at->format('n/j/Y g:i A') }}</td><td class="wrap">{{ $w->kindLabel() }}<div class="help">{{ Str::limit($w->message, 60) }}</div></td>
+                <td class="wrap mono">{{ $w->zips }}</td><td class="num">{{ number_format($w->customers) }}</td><td class="num">{{ number_format($w->texts) }}</td><td class="num">{{ number_format($w->emails) }}</td><td class="nowrap">{{ $w->user?->name ?? '—' }}</td></tr>
         @empty <tr><td colspan="8" class="empty">None sent yet.</td></tr> @endforelse</tbody>
     </table></div>
     @include('backend.partials.pager', ['p' => $items])

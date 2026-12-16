@@ -32,7 +32,8 @@ class BillingChoicesTest extends TestCase
         $this->assertSame(25, $c->fresh()->bill_due_day);
 
         // 12/25/2026 is a Friday: with Christmas on the list it moves to Monday 12/28
-        Holiday::updateOrCreate(['date' => '2026-12-25'], ['name' => 'Christmas Day', 'hold_texts' => true, 'move_due_dates' => true]);
+        Holiday::whereDate('date', '2026-12-25')->delete();
+        Holiday::create(['date' => '2026-12-25', 'name' => 'Christmas Day', 'hold_texts' => true, 'move_due_dates' => true]);
         $this->assertSame('2026-12-28', BillingChoices::nextDue($c->fresh())->toDateString());
         $this->assertSame('Moved from Fri 12/25 (Christmas Day)', BillingChoices::movedNote($c->fresh()));
         $this->get(route('myaccount.bills'))->assertSee('Monday, December 28')->assertSee('Christmas Day');
@@ -47,7 +48,8 @@ class BillingChoicesTest extends TestCase
     public function test_holidays_hold_routine_texts(): void
     {
         $c = $this->cust();
-        Holiday::updateOrCreate(['date' => '2026-12-25'], ['name' => 'Christmas Day', 'hold_texts' => true, 'move_due_dates' => true]);
+        Holiday::whereDate('date', '2026-12-25')->delete();
+        Holiday::create(['date' => '2026-12-25', 'name' => 'Christmas Day', 'hold_texts' => true, 'move_due_dates' => true]);
         // 10 AM Central on Christmas: closed; the next window is 12/26 at the start of their window
         $at = Carbon::parse('2026-12-25 16:00', 'UTC');
         $this->assertFalse(TextHours::open($c, $at));
@@ -55,11 +57,11 @@ class BillingChoicesTest extends TestCase
 
         $admin = User::where('email', 'admin@example.com')->first();
         $this->actingAs($admin, 'web')->get(route('sheriff.holidays'))->assertOk()->assertSee('Christmas Day');
-        $this->post(route('sheriff.holidays.store'), ['date' => '2027-07-05', 'name' => 'Independence Day (observed)', 'hold_texts' => 1])->assertRedirect();
-        $h = Holiday::where('name', 'Independence Day (observed)')->firstOrFail();
+        $this->post(route('sheriff.holidays.store'), ['date' => '2027-10-11', 'name' => 'Staff Training Day', 'hold_texts' => 1])->assertRedirect();
+        $h = Holiday::where('name', 'Staff Training Day')->firstOrFail();
         $this->assertTrue($h->hold_texts);
         $this->assertFalse($h->move_due_dates);
-        $this->post(route('sheriff.holidays.store'), ['date' => '2027-07-05', 'name' => 'Again'])->assertSessionHasErrors('date');
+        $this->post(route('sheriff.holidays.store'), ['date' => '2027-10-11', 'name' => 'Again'])->assertSessionHasErrors('date');
         $this->put(route('sheriff.holidays.update', $h), ['move_due_dates' => 1])->assertRedirect();
         $this->assertFalse($h->fresh()->hold_texts);
         $this->delete(route('sheriff.holidays.destroy', $h))->assertRedirect();

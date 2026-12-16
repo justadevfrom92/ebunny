@@ -15,7 +15,7 @@
                 <td>@include('backend.partials.account-link', ['c' => $cb->customer]) {{ $cb->customer->name }}<div class="help mono">{{ $cb->phone }}</div></td>
                 <td class="wrap">{{ $cb->reason }}@if ($cb->details)<div class="help">“{{ $cb->details }}”</div>@endif</td>
                 <td class="nowrap">{{ $cb->via === 'corral' ? 'Corral · '.($cb->user?->name ?? 'staff') : 'My Account' }}<div class="help">{{ $cb->created_at->format('n/j/Y g:i A') }}</div></td>
-                <td><form method="post" action="{{ route('corral.callbacks.update', $cb) }}" class="form-row">@csrf @method('put')
+                <td><form method="post" action="{{ route('corral.callbacks.update', $cb) }}" class="cb-outcome">@csrf @method('put')
                     <select name="status" aria-label="Outcome for call back #{{ $cb->id }}">@foreach (\App\Models\Callback::OUTCOMES as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>
                     <input name="outcome" maxlength="500" placeholder="Notes (optional)" aria-label="Notes for call back #{{ $cb->id }}">
                     <button class="btn sm">Save</button></form></td></tr>

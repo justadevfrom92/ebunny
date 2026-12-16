@@ -1028,3 +1028,7 @@ div.btn.disabled { display: inline-flex; align-items: center; user-select: none;
 /* Late items (Call Backs, overdue follow-ups) */
 .bad-text { color: var(--red); }
 tr.row-late > td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+/* Corral → Call Backs: outcome, notes and Save on one line */
+.cb-outcome { display: flex; gap: 8px; align-items: center; min-width: 360px; }
+.cb-outcome select { flex: 0 0 120px; } .cb-outcome input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+@media (max-width: 860px) { .cb-outcome { min-width: 0; flex-wrap: wrap; } .cb-outcome select, .cb-outcome input { flex: 1 1 100%; } }
