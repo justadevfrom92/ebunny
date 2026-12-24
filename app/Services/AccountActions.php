@@ -8,11 +8,14 @@ use App\Models\ContactLog;
 use App\Models\Customer;
 use App\Models\CustomerFlag;
 use App\Models\CustomerProduct;
+use App\Models\CustomerTag;
 use App\Models\EmailSuppression;
 use App\Models\ErcotTransaction;
 use App\Models\LeaveReason;
 use App\Models\LedgerEntry;
 use App\Models\Payment;
+use App\Models\PaymentMethod;
+use App\Models\PaymentPlan;
 use App\Models\PlanTerm;
 use App\Models\QueueLog;
 use App\Models\ReferenceRow;
@@ -22,7 +25,9 @@ use App\Models\User;
 use App\Support\BillingChoices;
 use App\Support\TextHours;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -298,6 +303,40 @@ class AccountActions
         return ['Opened a new order for this premise.', route('corral.orders.create', ['esiid' => $this->c->esiid])];
     }
 
+    /**
+     * Merge a duplicate account into this one: its notes, bills, payments, credits, files, texts, calls, stars, payment
+     * methods, tags and payment plans move here, its balance is added to this one, and it's marked as merged.
+     */
+    public function mergeAccount(array $in): string
+    {
+        $dup = $this->findAccount($in['account']);
+        abort_if($dup->merged_into_id, 422, 'Account '.$dup->account.' was already merged into another account.');
+        $moved = [];
+        // When this account already has AutoPay, the duplicate's AutoPay card comes over without it
+        if (PaymentMethod::where('customer_id', $this->c->id)->where('autopay', true)->whereNull('removed_at')->exists()) {
+            PaymentMethod::where('customer_id', $dup->id)->update(['autopay' => false]);
+        }
+        foreach (['notes' => 'notes', 'bills' => 'bills', 'payments' => 'payments', 'ledger_entries' => 'credits and charges', 'refunds' => 'refunds',
+            'customer_files' => 'files', 'contact_logs' => 'texts and emails', 'phonecalls' => 'calls', 'star_entries' => 'star entries',
+            'payment_methods' => 'payment methods', 'payment_plans' => 'payment plans', 'scheduled_payments' => 'scheduled payments'] as $table => $label) {
+            if (Schema::hasTable($table) && ($n = DB::table($table)->where('customer_id', $dup->id)->update(['customer_id' => $this->c->id]))) {
+                $moved[] = $n.' '.$label;
+            }
+        }
+        foreach ($dup->tags()->pluck('tag') as $tag) {
+            CustomerTag::firstOrCreate(['customer_id' => $this->c->id, 'tag' => $tag], ['user_id' => $this->user?->id]);
+        }
+        $dup->tags()->delete();
+        $this->c->increment('balance', (float) $dup->balance);
+        $dup->forceFill(['balance' => 0, 'merged_into_id' => $this->c->id])->save();
+        $this->c->syncStars();
+        $dup->syncStars();
+        $list = $moved ? implode(', ', $moved) : 'nothing to move';
+        $dup->notes()->create(['user_id' => $this->user?->id, 'author' => $this->who(), 'category' => 'Account', 'body' => 'Merged into account '.$this->c->account.' as a duplicate. Moved: '.$list.'.']);
+
+        return 'Account '.$dup->account.' merged into this one. Moved: '.$list.'.';
+    }
+
     // ---------- Customer Service ----------
 
     public function makePayment(array $in): string
@@ -332,20 +371,22 @@ class AccountActions
 
     public function paymentArrangement(array $in): string
     {
-        $this->addProduct('Payment Arrangement', ['installments' => (int) $in['installments'], 'first_due' => $in['date']]);
+        $plan = PaymentPlan::start($this->c, 'Payment Arrangement', (float) $in['amount'], (int) $in['installments'], $in['date'], $this->user);
+        $this->addProduct('Payment Arrangement', ['installments' => (int) $in['installments'], 'first_due' => $in['date'], 'payment_plan_id' => $plan->id]);
         CustomerFlag::create(['customer_id' => $this->c->id, 'flag' => 'VIP - Payment Arrangement', 'user_id' => $this->user?->id, 'author' => $this->who()]);
         $this->enterQueue('QueueCartVipPaymentarrangement');
 
-        return 'Payment arrangement: '.$in['installments'].' installments starting '.$in['date'].'.';
+        return 'Payment arrangement #'.$plan->id.': $'.number_format((float) $in['amount'], 2).' in '.$in['installments'].' installments starting '.$in['date'].'.';
     }
 
     public function deferredPaymentPlan(array $in): string
     {
-        $this->addProduct('Deferred Payment Plan', ['installments' => (int) $in['installments'], 'first_due' => $in['date']]);
+        $plan = PaymentPlan::start($this->c, 'Deferred Payment Plan', (float) $in['amount'], (int) $in['installments'], $in['date'], $this->user);
+        $this->addProduct('Deferred Payment Plan', ['installments' => (int) $in['installments'], 'first_due' => $in['date'], 'payment_plan_id' => $plan->id]);
         CustomerFlag::create(['customer_id' => $this->c->id, 'flag' => 'VIP - Deferred Payment Plan', 'user_id' => $this->user?->id, 'author' => $this->who()]);
         $this->enterQueue('QueueCartVipDeferredpayment');
 
-        return 'Deferred payment plan: '.$in['installments'].' installments starting '.$in['date'].'.';
+        return 'Deferred payment plan #'.$plan->id.': $'.number_format((float) $in['amount'], 2).' in '.$in['installments'].' installments starting '.$in['date'].'.';
     }
 
     public function transferPayments(array $in): string

@@ -16,7 +16,7 @@ use Illuminate\View\View;
 
 /**
  * Lead Approvals: on a Friends & Family account, a money or service change from someone who isn't a Lead becomes a
- * request; a Customer Service Lead (or Administrator) approves it, which makes the change, or denies it.
+ * request (so do credits and adjustments over corral.lead_approval_over, and Lead-only actions like merging accounts); a Customer Service Lead (or Administrator) approves it, which makes the change, or denies it.
  */
 class ApprovalController extends Controller
 {
@@ -46,7 +46,7 @@ class ApprovalController extends Controller
         $input = $request->validate(AccountController::rules($customer, $action));
         $note = $request->validate(['approval_note' => ['nullable', 'string', 'max:500']])['approval_note'] ?? null;
 
-        return $this->create($request, $customer, $action, $input, null, $note);
+        return self::open($request, $customer, $action, $input, null, $note);
     }
 
     /** "Request Delete" on a pending credit or charge. */
@@ -54,10 +54,11 @@ class ApprovalController extends Controller
     {
         abort_if($entry->status !== 'pending' || $entry->customer->canDeleteLedger($request->user()), 404);
 
-        return $this->create($request, $entry->customer, 'ledger-delete', null, $entry, null);
+        return self::open($request, $entry->customer, 'ledger-delete', null, $entry, null);
     }
 
-    private function create(Request $request, Customer $c, string $action, ?array $input, ?LedgerEntry $entry, ?string $note): RedirectResponse
+    /** Open a request (or reuse the same one still waiting) and tell the Leads. */
+    public static function open(Request $request, Customer $c, string $action, ?array $input, ?LedgerEntry $entry, ?string $note): RedirectResponse
     {
         $open = LeadApproval::pending()->where('customer_id', $c->id)->where('action', $action)->where('ledger_entry_id', $entry?->id)->where('input', json_encode($input))->first();
         $a = $open ?? LeadApproval::create(['customer_id' => $c->id, 'action' => $action, 'input' => $input, 'ledger_entry_id' => $entry?->id, 'note' => $note, 'requested_by' => $request->user()->id]);

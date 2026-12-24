@@ -55,6 +55,7 @@ class AccountController extends Controller
 
         return view('backend.corral.account.action', ['c' => $customer, 'action' => $action, 'label' => $def[0], 'fields' => $def[1],
             'needsApproval' => $this->lockedFor($customer, $action),
+            'overLimit' => ! $this->lockedFor($customer, $action) && self::approvalLimit($action) ? self::approvalLimit($action) : null,
             'methods' => $customer->paymentMethods()->whereNull('removed_at')->get(), 'payments' => $customer->payments()->get()]);
     }
 
@@ -63,10 +64,22 @@ class AccountController extends Controller
         abort_unless(AccountActions::exists($action), 404);
         abort_if($this->lockedFor($customer, $action), 403, 'This change needs a Lead\'s approval: use Request Lead Approval.');
         $input = $request->validate(self::rules($customer, $action));
+        // A credit or adjustment over the limit from someone who isn't a Lead goes to a Lead instead
+        if (($limit = self::approvalLimit($action)) && (float) $input['amount'] > $limit) {
+            return ApprovalController::open($request, $customer, $action, $input, null, 'Over $'.number_format($limit, 2).'.');
+        }
 
         [$message, $url] = DB::transaction(fn () => (new AccountActions($customer, $request->user()))->run($action, $input));
 
         return $url ? redirect($url)->with('status', $message) : $this->back($customer, 'actions', $message);
+    }
+
+    /** The amount over which this action needs a Lead's approval for the signed-in person (null: no limit). */
+    private static function approvalLimit(string $action): ?float
+    {
+        $limit = (float) config('corral.lead_approval_over');
+
+        return $limit > 0 && in_array($action, ['add-bill-credit', 'balance-adjustment'], true) && ! request()->user()->isLead() ? $limit : null;
     }
 
     /** What an action's form must have (also used when asking a Lead to approve it). Checks the action's own right. */

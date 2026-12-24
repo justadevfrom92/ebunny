@@ -1032,3 +1032,20 @@ tr.row-late > td:first-child { box-shadow: inset 3px 0 0 var(--red); }
 .cb-outcome { display: flex; gap: 8px; align-items: center; min-width: 360px; }
 .cb-outcome select { flex: 0 0 120px; } .cb-outcome input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
 @media (max-width: 860px) { .cb-outcome { min-width: 0; flex-wrap: wrap; } .cb-outcome select, .cb-outcome input { flex: 1 1 100%; } }
+
+/* Tags on a Corral account and saved Customer Searches: removable chips */
+.tag-row, .saved-searches { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.saved-searches { margin: 12px 0 0; }
+.chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 4px 3px 10px; font-size: .85rem; border: 1px solid var(--line); border-radius: 999px; background: #fff; max-width: 100%; }
+.chip a { color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.chip a:hover { text-decoration: underline; }
+.chip-x { border: 0; background: none; cursor: pointer; color: var(--muted, #6b7280); font-size: 1rem; line-height: 1; padding: 0 6px; border-radius: 999px; }
+.chip-x:hover { color: var(--bad); background: var(--bad-bg); }
+.tag-add { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.tag-add input { width: 16ch; max-width: 100%; }
+
+/* Pinned notes: stay at the top of the account */
+.pinned-notes { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.pinned-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; padding: 10px 14px; border-radius: 8px; background: var(--warn-bg); border: 1px solid var(--warn); }
+.pinned-note p { margin: 0; flex: 1 1 280px; font-weight: 600; overflow-wrap: anywhere; }
+.pin-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--warn); }

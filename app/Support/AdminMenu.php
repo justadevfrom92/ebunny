@@ -13,6 +13,7 @@ use App\Models\JobRun;
 use App\Models\LeadApproval;
 use App\Models\LedgerEntry;
 use App\Models\MaintenanceWindow;
+use App\Models\PaymentPlan;
 use App\Models\Refund;
 use App\Models\ReportRun;
 use App\Models\SiteNotice;
@@ -156,6 +157,7 @@ class AdminMenu
             $key === 'site_notice_on' => SiteNotice::current() ? 1 : 0,
             $key === 'approvals_pending' => LeadApproval::pending()->count(),
             $key === 'callbacks_due' => Callback::due()->count(),
+            $key === 'plans_missed' => PaymentPlan::where('status', 'missed')->count(),
             $key === 'ledger_pending' => LedgerEntry::where('status', 'pending')->count(),
             $key === 'refunds_pending' => Refund::whereIn('status', ['requested', 'approved'])->count(),
             $key === 'crm_due' => CrmActivity::whereNotNull('due_on')->whereNull('done_at')->where('due_on', '<=', today())->count(),

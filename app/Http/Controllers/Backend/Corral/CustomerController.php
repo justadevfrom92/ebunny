@@ -6,8 +6,10 @@ use App\Http\Controllers\Backend\HistoryController;
 use App\Http\Controllers\Controller;
 use App\Models\AccountView;
 use App\Models\Customer;
+use App\Models\CustomerTag;
 use App\Models\LedgerEntry;
 use App\Models\Payment;
+use App\Models\SavedSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +28,7 @@ class CustomerController extends Controller
             'type' => ['nullable', Rule::in(['Residential', 'Small Business'])],
             'status' => ['nullable', 'string'],
             'exception' => ['nullable', 'string'],
+            'tag' => ['nullable', 'string', 'max:40'],
             'limit' => ['nullable', 'integer', Rule::in([0, 10, 25, 50, 100])],
         ]);
         $limit = (int) ($filters['limit'] ?? 25);
@@ -44,6 +47,8 @@ class CustomerController extends Controller
             'total' => $total,
             'searched' => $searched,
             'bookmarks' => $request->user()->bookmarks()->with(['plan', 'market'])->get(),
+            'saved' => SavedSearch::where('user_id', $request->user()->id)->orderBy('name')->get(),
+            'tags' => CustomerTag::inUse(),
             'stats' => [
                 'accounts' => Customer::count(),
                 'onFlow' => Customer::where('status', 'Good - On Flow')->count(),
@@ -66,6 +71,9 @@ class CustomerController extends Controller
         } elseif (! empty($f['exception'])) {
             $query->where('exception', $f['exception']);
         }
+        if (! empty($f['tag'])) {
+            $query->whereHas('tags', fn ($t) => $t->where('tag', $f['tag']));
+        }
         if (! empty($f['q'])) {
             $q = trim($f['q']);
             $digits = preg_replace('/\D/', '', $q);
@@ -84,7 +92,7 @@ class CustomerController extends Controller
     public function show(Request $request, Customer $customer): View
     {
         AccountView::record($request, $customer);
-        $customer->load(['plan', 'market', 'payments.paymentMethod', 'bills', 'notes', 'flags', 'products', 'planTerms.plan', 'addresses',
+        $customer->load(['plan', 'market', 'payments.paymentMethod', 'bills', 'notes', 'flags', 'tags', 'pinnedNotes.pinnedBy', 'paymentPlans.installments', 'mergedInto', 'products', 'planTerms.plan', 'addresses',
             'ercotTransactions', 'queueLogs', 'files', 'starEntries', 'paymentMethods']);
         $showAllPayments = $request->boolean('all_payments');
         $showAllMethods = $request->boolean('all_methods');

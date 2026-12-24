@@ -27,12 +27,33 @@
                 <select id="exception" name="exception" data-autosubmit><option value="">-- Exceptions --</option><option value="*" @selected(($filters['exception'] ?? '') === '*')>Any Exception</option>
                     @foreach (config('admin.exceptions') as $e)<option @selected(($filters['exception'] ?? '') === $e)>{{ $e }}</option>@endforeach
                 </select></div>
+            @if ($tags)
+            <div class="field"><label for="tag">Tag</label>
+                <select id="tag" name="tag" data-autosubmit><option value="">-- All Tags --</option>
+                    @foreach ($tags as $t)<option @selected(($filters['tag'] ?? '') === $t)>{{ $t }}</option>@endforeach
+                </select></div>
+            @endif
             <div class="field"><label for="limit">Limit</label>
                 <select id="limit" name="limit" data-autosubmit>
                     @foreach ([10, 25, 50, 100, 0] as $l)<option value="{{ $l }}" @selected($filters['limit'] === $l)>{{ $l ? $l : 'No Limit' }}</option>@endforeach
                 </select></div>
             <button class="btn">Search</button>
         </form>
+        @if ($saved->isNotEmpty())
+            <div class="saved-searches" aria-label="Saved searches"><span class="help">Saved:</span>
+                @foreach ($saved as $s)
+                    <span class="chip"><a href="{{ $s->url() }}">{{ $s->name }}</a><form method="post" action="{{ route('corral.searches.destroy', $s) }}" class="inline">@csrf @method('delete')<button class="chip-x" aria-label="Delete saved search {{ $s->name }}">×</button></form></span>
+                @endforeach
+            </div>
+        @endif
+        @if ($searched)
+            <form method="post" action="{{ route('corral.searches.store') }}" class="form-row" style="margin-top:12px">@csrf
+                @foreach (collect($filters)->except('limit')->filter() as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+                <input type="hidden" name="limit" value="{{ $filters['limit'] }}">
+                <input name="name" maxlength="60" required placeholder="Name this search" aria-label="Name this search">
+                <button class="btn sm ghost">Save Search</button>
+            </form>
+        @endif
     </div></div>
 
     @unless ($searched)

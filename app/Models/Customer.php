@@ -83,7 +83,9 @@ class Customer extends Authenticatable
     /** Account actions that go to a Lead for approval when $user does them on this account (e.g. Friends & Family). */
     public function lockedActionsFor(User $user): array
     {
-        return collect($this->locksFor($user))->flatMap(fn ($lock) => $lock['actions'])->unique()->values()->all();
+        $leadOnly = $user->isLead() ? [] : config('corral.lead_only_actions', []);
+
+        return collect($this->locksFor($user))->flatMap(fn ($lock) => $lock['actions'])->merge($leadOnly)->unique()->values()->all();
     }
 
     /** Can $user delete a pending credit or charge on this account without a Lead's approval? */
@@ -224,5 +226,27 @@ class Customer extends Authenticatable
     public function referrer(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'referred_by', 'referral_code');
+    }
+
+    public function tags(): HasMany
+    {
+        return $this->hasMany(CustomerTag::class)->orderBy('tag');
+    }
+
+    public function paymentPlans(): HasMany
+    {
+        return $this->hasMany(PaymentPlan::class)->latest('id');
+    }
+
+    /** The account this duplicate was merged into */
+    public function mergedInto(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'merged_into_id');
+    }
+
+    /** Notes pinned to the top of the account, newest pin first */
+    public function pinnedNotes(): HasMany
+    {
+        return $this->hasMany(Note::class)->whereNotNull('pinned_at')->latest('pinned_at');
     }
 }

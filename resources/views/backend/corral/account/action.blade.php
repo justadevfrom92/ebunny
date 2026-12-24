@@ -39,7 +39,8 @@
                 <label for="f-{{ $name }}">{{ $fLabel }}</label>
                 @switch($type)
                     @case('money')
-                        <input id="f-{{ $name }}" name="{{ $name }}" type="number" step="0.01" min="0.01" value="{{ old($name, $name === 'amount' && $action === 'make-payment' && $c->balance > 0 ? number_format($c->balance, 2, '.', '') : '') }}" required>
+                        <input id="f-{{ $name }}" name="{{ $name }}" type="number" step="0.01" min="0.01" value="{{ old($name, $name === 'amount' && in_array($action, ['make-payment', 'payment-arrangement', 'deferred-payment-plan'], true) && $c->balance > 0 ? number_format($c->balance, 2, '.', '') : '') }}" required>
+                        @if ($overLimit)<p class="help" style="grid-column:2">Over ${{ number_format($overLimit, 2) }} goes to a Lead for approval.</p>@endif
                         @break
                     @case('number')
                         <input id="f-{{ $name }}" name="{{ $name }}" type="number" step="1" min="1" value="{{ old($name) }}" required>

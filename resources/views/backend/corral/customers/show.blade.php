@@ -20,6 +20,32 @@
         @endforeach
     </nav>
 
+    {{-- Tags: free-form labels, searchable from Customer Search --}}
+    <div class="tag-row" id="tags">
+        @foreach ($c->tags as $t)
+            <span class="chip"><a href="{{ route('corral.customers.index', ['tag' => $t->tag]) }}">{{ $t->tag }}</a><form method="post" action="{{ route('corral.tags.remove', $t) }}" class="inline">@csrf @method('delete')<button class="chip-x" aria-label="Remove tag {{ $t->tag }}">×</button></form></span>
+        @endforeach
+        <form method="post" action="{{ route('corral.customers.tags.add', $c) }}" class="tag-add">@csrf
+            <input name="tag" maxlength="40" required placeholder="Add a tag" aria-label="Add a tag" list="tag-list"><button class="btn sm ghost">Add Tag</button>
+            <datalist id="tag-list">@foreach (\App\Models\CustomerTag::inUse() as $t)<option value="{{ $t }}">@endforeach</datalist>
+        </form>
+    </div>
+
+    @if ($c->mergedInto)
+        <div class="alert bad"><b>Merged</b> This account was merged into @include('backend.partials.account-link', ['c' => $c->mergedInto]) {{ $c->mergedInto->name }} as a duplicate.</div>
+    @endif
+
+    {{-- Pinned notes stay at the top of the account --}}
+    @if ($c->pinnedNotes->isNotEmpty())
+        <div class="pinned-notes" id="pinned">
+            @foreach ($c->pinnedNotes as $n)
+                <div class="pinned-note"><span class="pin-label">Pinned</span><p>{{ $n->body }}</p>
+                    <span class="help">#{{ $n->id }} · {{ $n->author ?? 'System' }} · pinned {{ $n->pinned_at->format('n/j/Y') }}{{ $n->pinnedBy ? ' by '.$n->pinnedBy->name : '' }}</span>
+                    <form method="post" action="{{ route('corral.notes.pin', $n) }}" class="inline">@csrf<button class="link-btn">[ unpin ]</button></form></div>
+            @endforeach
+        </div>
+    @endif
+
     {{-- Alerts from flags, and the protection cross-sell --}}
     @foreach ($banners as [$bTitle, $bText])
         <div class="alert bad"><b>{{ $bTitle }}</b> {{ $bText }}</div>
@@ -52,6 +78,11 @@
             @php $dueOn = $c->due_date ? \App\Models\Holiday::nextBusinessDay($c->due_date) : null; @endphp
             <dl class="kv"><dt>Current Balance</dt><dd><b>{{ $money($c->balance) }}</b></dd><dt>Due Date</dt><dd>{{ $dueOn?->format('n/j/Y') ?? '—' }}@if ($dueOn && ! $dueOn->isSameDay($c->due_date))<div class="help">Moved from {{ $c->due_date->format('D n/j') }} ({{ \App\Models\Holiday::whereDate('date', $c->due_date->toDateString())->value('name') ?? 'weekend' }})</div>@endif</dd>
                 <dt>Due Day</dt><dd>{{ $c->bill_due_day ? \App\Support\BillingChoices::dayLabel($c->bill_due_day).' of each month' : 'Usual date' }} <a class="link-btn" href="{{ route('corral.customers.action', [$c, 'due-day']) }}">[ change ]</a>@if ($c->bill_due_day)<div class="help">Next: {{ \App\Support\BillingChoices::nextDue($c)?->format('D n/j/Y') }}@if ($moved = \App\Support\BillingChoices::movedNote($c)) · {{ $moved }}@endif</div>@endif</dd>
+                @foreach ($c->paymentPlans->whereIn('status', ['active', 'missed']) as $pp)
+                    @php $ppNext = $pp->nextDue(); @endphp
+                    <dt>{{ $pp->kind }}</dt><dd><a href="{{ route('corral.payment-plans.show', $pp) }}">#{{ $pp->id }}</a> ${{ number_format($pp->paid(), 2) }} of ${{ number_format((float) $pp->total, 2) }} paid
+                        @if ($ppNext)<div @class(['help', 'bad-text' => $ppNext->missed_at])>{{ $ppNext->missed_at ? 'Missed' : 'Next' }}: ${{ number_format((float) $ppNext->amount, 2) }} due {{ $ppNext->due_on->format('n/j/Y') }}</div>@endif</dd>
+                @endforeach
                 @if ($c->balanced_amount)<dt>Balanced Billing</dt><dd>{{ $money($c->balanced_amount) }} a month<div class="help">since {{ $c->balanced_since?->format('n/j/Y') }}</div></dd>@endif</dl>
             <div class="actions" style="margin:12px 0">
                 <a class="btn sm" href="{{ route('corral.customers.action', [$c, 'make-payment']) }}">Make Payment</a>
@@ -271,7 +302,8 @@
         <div class="note-feed">@forelse ($c->notes->sortByDesc('created_at') as $n)
             @php $u = route('corral.items.show', ['id' => $n->id, 'model' => 'ItemNote_model']); @endphp
             <article><div class="note-meta"><a href="{{ $u }}"><b>#{{ $n->id }}</b></a><span>{{ $n->created_at->format('n/j/Y g:i A') }}</span><span>{{ $n->author ?? 'System' }}</span>@if ($n->category)<span>{{ $n->category }}@if ($n->action) · {{ $n->action }}@endif</span>@endif
-                @if ($n->priority)@include('backend.partials.pill', ['text' => $n->priority, 'tone' => ['High' => 'bad', 'Medium' => 'warn'][$n->priority] ?? ''])@endif</div>
+                @if ($n->priority)@include('backend.partials.pill', ['text' => $n->priority, 'tone' => ['High' => 'bad', 'Medium' => 'warn'][$n->priority] ?? ''])@endif
+                <form method="post" action="{{ route('corral.notes.pin', $n) }}" class="inline">@csrf<button class="link-btn">[ {{ $n->pinned_at ? 'unpin' : 'pin' }} ]</button></form></div>
                 <p>{{ $n->body }}</p></article>
         @empty <p class="muted" style="padding:16px">No notes yet.</p> @endforelse</div>
     </div>

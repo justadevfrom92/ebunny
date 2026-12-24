@@ -13,6 +13,10 @@
     <form method="post" action="{{ route('corral.sms.send') }}" class="panel simple-form">@csrf
         <div class="panel-body form-grid">
             <label for="account">Account Number</label><input id="account" name="account" required value="{{ old('account', $c?->account) }}" inputmode="numeric" style="max-width:16ch">
+            @if ($replies->isNotEmpty())
+                <label for="saved-reply">Saved Reply</label><select id="saved-reply" data-fill="message"><option value="">-- Pick a saved reply --</option>
+                    @foreach ($replies as $r)<option value="{{ $r->textFor($c) }}">{{ $r->name }}</option>@endforeach</select>
+            @endif
             <label for="message">Message</label><textarea id="message" name="message" required maxlength="480" style="min-height:110px;font-family:inherit">{{ old('message') }}</textarea>
             <label for="urgency">When</label><select id="urgency" name="urgency">
                 <option value="">Routine: 9 AM – 8 PM the customer's time (held until 9 AM otherwise)</option>

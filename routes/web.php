@@ -230,6 +230,11 @@ Route::prefix('admin')->group(function () {
             Route::patch('customers/{customer}/status', [Backend\Corral\CustomerController::class, 'updateStatus'])->name('customers.status');
             Route::post('customers/{customer}/bookmark', [Backend\Corral\CustomerController::class, 'bookmark'])->name('customers.bookmark');
             Route::post('customers/{customer}/notes', [Backend\Corral\CustomerController::class, 'addNote'])->name('customers.notes');
+            Route::post('notes/{note}/pin', [Backend\Corral\CustomerToolsController::class, 'pin'])->name('notes.pin');
+            Route::post('customers/{customer}/tags', [Backend\Corral\CustomerToolsController::class, 'addTag'])->name('customers.tags.add');
+            Route::delete('tags/{tag}', [Backend\Corral\CustomerToolsController::class, 'removeTag'])->name('tags.remove');
+            Route::post('saved-searches', [Backend\Corral\CustomerToolsController::class, 'saveSearch'])->name('searches.store');
+            Route::delete('saved-searches/{search}', [Backend\Corral\CustomerToolsController::class, 'deleteSearch'])->name('searches.destroy');
             Route::post('payments/{payment}/reverse', [Backend\Corral\CustomerController::class, 'reversePayment'])->name('payments.reverse');
             Route::get('history/{item}', [Backend\HistoryController::class, 'show'])->name('history.show');
             // The original data item pages: corral/data/item/{id}/{Model} (config/items.php)
@@ -326,6 +331,13 @@ Route::prefix('admin')->group(function () {
             Route::get('sms/new', [Backend\Corral\SmsController::class, 'create'])->name('sms.create');
             Route::get('sms/{message}', [Backend\Corral\SmsController::class, 'show'])->whereNumber('message')->name('sms.show');
             Route::get('calls', [Backend\Corral\CallController::class, 'index'])->name('calls');
+            Route::get('payment-plans', [Backend\Corral\PaymentPlanController::class, 'index'])->name('payment-plans');
+            Route::get('payment-plans/{plan}', [Backend\Corral\PaymentPlanController::class, 'show'])->name('payment-plans.show');
+            Route::post('payment-plan-installments/{installment}/paid', [Backend\Corral\PaymentPlanController::class, 'markPaid'])->name('payment-plans.paid');
+            Route::get('sms-replies', [Backend\Corral\SmsReplyController::class, 'index'])->name('sms-replies');
+            Route::post('sms-replies', [Backend\Corral\SmsReplyController::class, 'store'])->name('sms-replies.store');
+            Route::put('sms-replies/{reply}', [Backend\Corral\SmsReplyController::class, 'update'])->name('sms-replies.update');
+            Route::delete('sms-replies/{reply}', [Backend\Corral\SmsReplyController::class, 'destroy'])->name('sms-replies.destroy');
             Route::get('call-backs', [Backend\Corral\CallbackController::class, 'index'])->name('callbacks');
             Route::put('call-backs/{callback}', [Backend\Corral\CallbackController::class, 'update'])->name('callbacks.update');
             Route::get('contacts/new', [Backend\Corral\ContactController::class, 'create'])->name('contacts.create');

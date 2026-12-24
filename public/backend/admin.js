@@ -230,6 +230,14 @@
     // Selects that submit their form on change
     $$('[data-autosubmit]').forEach(function (s) { s.addEventListener('change', function () { s.form.requestSubmit ? s.form.requestSubmit() : s.form.submit(); }); });
 
+    // A saved reply puts its text in the message box to edit before sending: <select data-fill="textarea id">
+    $$('select[data-fill]').forEach(function (s) {
+      s.addEventListener('change', function () {
+        var box = document.getElementById(s.dataset.fill);
+        if (box && s.value) { box.value = s.value; box.focus(); }
+      });
+    });
+
     // Forms that need a confirmation first: data-confirm="Title|Body|Button label"
     $$('form[data-confirm]').forEach(function (form) {
       form.addEventListener('submit', function (e) {

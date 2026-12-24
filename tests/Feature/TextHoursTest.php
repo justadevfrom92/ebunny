@@ -76,7 +76,7 @@ class TextHoursTest extends TestCase
         $camp = Campaign::where('channel', 'SMS')->first() ?? Campaign::first();
         $camp->update(['channel' => 'SMS', 'message' => 'Hello {{first_name}}', 'cap_days' => 0]);
         $camp->send(true);
-        $statuses = ContactLog::where('campaign_id', $camp->id)->where('created_at', '>=', now()->subMinute())->pluck('status')->unique()->values()->all();
+        $statuses = ContactLog::where('campaign_id', $camp->id)->whereBetween('created_at', [now()->subMinute(), now()->addMinute()])->pluck('status')->unique()->values()->all();
         $this->assertSame(['held'], $statuses);
     }
 
@@ -104,7 +104,7 @@ class TextHoursTest extends TestCase
         $camp = Campaign::where('channel', 'SMS')->first() ?? Campaign::first();
         $camp->update(['channel' => 'SMS', 'message' => 'Storm outage update', 'cap_days' => 0, 'urgency' => 'outage']);
         $camp->send(true);
-        $this->assertSame(['queued'], ContactLog::where('campaign_id', $camp->id)->where('created_at', '>=', now()->subMinute())->pluck('status')->unique()->values()->all());
+        $this->assertSame(['queued'], ContactLog::where('campaign_id', $camp->id)->whereBetween('created_at', [now()->subMinute(), now()->addMinute()])->pluck('status')->unique()->values()->all());
     }
 
     public function test_customer_and_staff_can_set_the_customers_own_text_window(): void

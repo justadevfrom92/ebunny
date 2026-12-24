@@ -107,6 +107,12 @@ return [
         ],
     ],
 
+    // Credits and balance adjustments over this amount go to a Lead for approval when someone who isn't a Lead adds them (.env CORRAL_LEAD_APPROVAL_OVER)
+    'lead_approval_over' => (float) env('CORRAL_LEAD_APPROVAL_OVER', 100),
+
+    // Actions only a Lead runs: anyone else gets Request Lead Approval
+    'lead_only_actions' => ['merge-account'],
+
     /*
     | Account actions ("-- Status --" and "-- Customer Service --" menus).
     | fields: name => [label, type, options?]. perm: extra right needed.
@@ -129,13 +135,14 @@ return [
             'repair-plan' => ['Misc - Repair Plan', []],
             'undo-last-plan' => ['Misc - Undo Last Plan', []],
             'add-order' => ['Misc - Add Order', []],
+            'merge-account' => ['Misc - Merge Duplicate Account', ['account' => ['Duplicate account # (moves into this one)', 'text']]],
         ],
         'service' => [
             'make-payment' => ['Billing - Make Payment', ['amount' => ['Amount ($)', 'money'], 'method' => ['Payment method', 'method']]],
             'add-bill-credit' => ['Billing - Add Bill Credit', ['amount' => ['Amount ($)', 'money'], 'description' => ['Description', 'text']]],
             'balance-adjustment' => ['Billing - Add Balance Adjustment Payment', ['amount' => ['Amount ($)', 'money'], 'description' => ['Reason', 'text']]],
-            'payment-arrangement' => ['Billing - Payment Arrangement', ['installments' => ['Installments', 'number'], 'date' => ['First due date', 'date']]],
-            'deferred-payment-plan' => ['Billing - Deferred Payment Plan', ['installments' => ['Installments', 'number'], 'date' => ['First due date', 'date']]],
+            'payment-arrangement' => ['Billing - Payment Arrangement', ['amount' => ['Amount to spread ($)', 'money'], 'installments' => ['Installments', 'number'], 'date' => ['First due date', 'date']]],
+            'deferred-payment-plan' => ['Billing - Deferred Payment Plan', ['amount' => ['Amount to spread ($)', 'money'], 'installments' => ['Installments', 'number'], 'date' => ['First due date', 'date']]],
             'transfer-payments' => ['Billing - Transfer Payments', ['payment' => ['Payment', 'payment'], 'account' => ['To account #', 'text']]],
             'transfer-stars' => ['Billing - Transfer Stars', ['stars' => ['Stars', 'number'], 'account' => ['To account #', 'text']]],
             'balanced-billing' => ['Billing - Balanced Billing', []],

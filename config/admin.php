@@ -38,6 +38,8 @@ return [
                     ['Phone Calls', 'corral.calls'],
                     ['Call Backs', 'corral.callbacks', 'callbacks_due'],
                     ['Lead Approvals', 'corral.approvals', 'approvals_pending'],
+                    ['Payment Plans', 'corral.payment-plans', 'plans_missed'],
+                    ['SMS Replies', 'corral.sms-replies'],
                 ],
                 'CRM' => [
                     ['Pipeline', 'corral.crm.pipeline'],
@@ -424,6 +426,7 @@ return [
         'et:renewal-reminders' => ['Send contract renewal reminders', '30 15 * * *'],
         'et:signup-follow-ups' => ['Email people who didn\'t finish signing up', '20 * * * *'],
         'et:follow-up-alerts' => ['Notify staff and Leads about overdue follow-ups', '40 13 * * 1-5'],
+        'et:payment-plans' => ['Mark payment plan installments paid or missed, and tell staff about missed ones', '10 12 * * *'],
         'et:win-back' => ['Send win-back offers to former customers', '15 16 * * *'],
         'et:survey-emails' => ['Send 90-day and farewell survey emails', '0 10 * * *'],
         'et:sync-payments' => ['Sync payments to Utilibill', '*/30 * * * *'],

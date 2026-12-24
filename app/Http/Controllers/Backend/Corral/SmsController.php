@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Backend\Corral;
 use App\Http\Controllers\Controller;
 use App\Models\ContactLog;
 use App\Models\Customer;
+use App\Models\SmsReply;
 use App\Services\AccountActions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -60,6 +61,7 @@ class SmsController extends Controller
         $c = $request->query('account') ? Customer::where('account', $request->query('account'))->first() : null;
 
         return view('backend.corral.sms-form', ['c' => $c, 'ready' => self::ready(),
+            'replies' => SmsReply::where('active', true)->orderBy('name')->get(),
             'recent' => $c ? ContactLog::where('channel', 'SMS')->where('customer_id', $c->id)->latest('created_at')->limit(5)->get()->reverse() : collect()]);
     }
 

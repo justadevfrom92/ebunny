@@ -12,6 +12,16 @@ class Note extends Model
 
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return ['pinned_at' => 'datetime'];
+    }
+
+    public function pinnedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'pinned_by');
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
