@@ -17,6 +17,21 @@ return [
     // Days into the billing cycle before a projection is trusted
     'shock_min_days' => 7,
 
+    // Billing tools. Defaults to confirm:
+    // - due_reminder_choices: how many days before the due date customers can ask to be reminded (My Account → View Bills)
+    // - extension: a customer can push one bill's due date back `days` days once every `once_per_days`, from `before_days`
+    //   before the due date until `after_days` after it; not while on a payment plan or with an open dispute
+    // - prepaid: alert when about `alert_days` days of funds are left (customers can pick their own)
+    // - paperless_credit: a one-time credit the first time an account turns on Paperless Billing (0 = none)
+    // - dispute_days: days to look into a bill dispute; reminders and disconnect notices pause while one is open
+    // - disconnect_holds: no disconnect notices or disconnections on hold days (Caboose → Disconnect Holds)
+    'due_reminder_choices' => [1, 3, 5, 7],
+    'extension' => ['days' => 7, 'once_per_days' => 365, 'before_days' => 5, 'after_days' => 5],
+    'prepaid' => ['alert_days' => 5],
+    'paperless_credit' => (float) env('PAPERLESS_CREDIT', 5),
+    'dispute_days' => (int) env('DISPUTE_DAYS', 21),
+    'fee_waivers' => ['free_per_year' => 1],
+
     // Low-income discount program (Caboose → Low-Income Program). Defaults to confirm:
     // - kind: flat (a credit of `amount` dollars on each bill) or per_kwh (`amount` dollars off each kWh)
     // - certification lasts `months` months; customers are reminded `remind_days` days before it ends

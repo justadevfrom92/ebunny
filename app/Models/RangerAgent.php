@@ -19,7 +19,7 @@ class RangerAgent extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean'];
+        return ['active' => 'boolean', 'topics' => 'array'];
     }
 
     public function user(): BelongsTo

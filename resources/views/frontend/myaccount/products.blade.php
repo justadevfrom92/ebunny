@@ -15,6 +15,15 @@
           @if ($slug === 'balanced-billing')
             @php [$bAmount, $bBills] = \App\Support\BillingChoices::balanced($c); @endphp
             @if ($enrolled && $c->balanced_amount)<p><b>You pay ${{ number_format($c->balanced_amount, 2) }} a month</b> (since {{ $c->balanced_since?->format('n/j/Y') }}).</p>
+              @if (($tu = \App\Support\BalancedTrueUp::status($c)) && $tu['bills'])
+                <div class="trueup">
+                  <p><b>Your true-up so far</b> ({{ $tu['bills'] }} {{ str('bill')->plural($tu['bills']) }}): your actual bills came to <b>${{ number_format($tu['actual'], 2) }}</b> and you've been billed <b>${{ number_format($tu['balanced'], 2) }}</b>.
+                    @if (abs($tu['diff']) < 1) You're about even.
+                    @elseif ($tu['diff'] > 0) That's <b>${{ number_format($tu['diff'], 2) }}</b> more than you've paid.
+                    @else That's <b>${{ number_format(-$tu['diff'], 2) }}</b> less than you've paid. @endif</p>
+                  <p>At your review on {{ $tu['review_on']->format('F j, Y') }}, the difference is settled on that bill{{ abs($tu['projected']) >= 1 ? ' (about $'.number_format(abs($tu['projected']), 2).' '.($tu['projected'] > 0 ? 'owed' : 'back to you').' if usage stays like this)' : '' }}{{ $tu['new_amount'] ? ', and your monthly amount would be about $'.number_format($tu['new_amount'], 2) : '' }}.</p>
+                </div>
+              @endif
             @elseif (! $enrolled && $bAmount)<p>Your monthly amount would be <b>${{ number_format($bAmount, 2) }}</b>, the average of your last {{ $bBills }} bills.</p>
             @elseif (! $enrolled)<p class="site-alert" style="margin:0">We need at least {{ \App\Support\BillingChoices::MIN_BILLS }} bills to work out your amount.</p>@endif
           @endif

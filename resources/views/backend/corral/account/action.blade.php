@@ -97,6 +97,18 @@
                             @foreach ($payments as $p)<option value="{{ $p->id }}" @selected(old($name) == $p->id)>{{ $p->paid_on?->format('n/j/Y') }} · ${{ number_format($p->amount, 2) }} · {{ $p->method }} · {{ $p->status }}</option>@endforeach
                         </select>
                         @break
+                    @case('fee')
+                        @php $fees = \App\Support\FeeWaivers::fees($c); @endphp
+                        <select id="f-{{ $name }}" name="{{ $name }}" required><option value="">-- Fee --</option>
+                            @foreach ($fees as $fe)<option value="{{ $fe->id }}" @selected(old($name) == $fe->id)>{{ $fe->created_at->format('n/j/Y') }} · {{ $fe->description }} · ${{ number_format($fe->amount, 2) }} ({{ $fe->status }})</option>@endforeach
+                        </select>
+                        <div class="help">{{ \App\Support\FeeWaivers::waivedThisYear($c) }} waived in the last 12 months. More than {{ config('billing.fee_waivers.free_per_year') }} a year, or over your credit limit, goes to a Lead.</div>
+                        @break
+                    @case('bill')
+                        <select id="f-{{ $name }}" name="{{ $name }}" required><option value="">-- Bill --</option>
+                            @foreach ($c->bills()->latest('billed_on')->limit(12)->get() as $bb)<option value="{{ $bb->id }}" @selected(old($name) == $bb->id)>{{ $bb->billed_on->format('n/j/Y') }} · {{ $bb->reference }} · ${{ number_format($bb->amount, 2) }}</option>@endforeach
+                        </select>
+                        @break
                     @case('template')
                         <select id="f-{{ $name }}" name="{{ $name }}" required><option value="">-- Template --</option>
                             @foreach (\App\Models\EmailTemplate::orderBy('name')->pluck('name') as $t)<option @selected(old($name) === $t)>{{ $t }}</option>@endforeach

@@ -17,6 +17,34 @@
     <button class="btn" style="margin-top:16px">Save Due Date</button>
     <p class="muted" style="margin:12px 0 0">A due date on a weekend or holiday moves to the next business day.</p>
   </form>
+  {{-- Due date reminder: a text (or email) N days before the bill is due; not needed on AutoPay --}}
+  @unless ($c->autopay)
+  <form method="post" action="{{ route('myaccount.due-reminder') }}" class="co-card" style="margin-bottom:20px" id="due-reminder">@csrf @method('put')
+    <h3>Due Date Reminder</h3>
+    <div class="form-3">
+      <div class="field"><label for="due_days">Remind me</label><select id="due_days" name="days">
+        <option value="">No reminder</option>
+        @foreach (config('billing.due_reminder_choices') as $d)<option value="{{ $d }}" @selected((int) old('days', $c->due_reminder_days) === $d)>{{ $d }} {{ str('day')->plural($d) }} before it's due</option>@endforeach
+      </select></div>
+    </div>
+    @error('days')<p class="err">{{ $message }}</p>@enderror
+    <button class="btn" style="margin-top:16px">Save Reminder</button>
+  </form>
+  @endunless
+  {{-- More time to pay: one bill's due date pushed back once a year --}}
+  @php $ext = \App\Support\PaymentExtensions::bill($c); $whyNot = \App\Support\PaymentExtensions::whyNot($c); @endphp
+  @if ($ext && (float) $c->balance > 0)
+  <div class="co-card" style="margin-bottom:20px" id="more-time">
+    <h3>Need More Time to Pay?</h3>
+    @if ($whyNot)
+      <p class="muted" style="margin:0">{{ $whyNot }}</p>
+    @else
+      <p style="margin:0 0 12px">Move your bill of <b>${{ number_format((float) $c->balance, 2) }}</b> from {{ $ext->due_on->format('l, F j') }} to <b>{{ \App\Support\PaymentExtensions::newDue($c)->format('l, F j') }}</b>, once in {{ config('billing.extension.once_per_days') }} days. No fee.</p>
+      <form method="post" action="{{ route('myaccount.more-time') }}" data-confirm="Move your due date to {{ \App\Support\PaymentExtensions::newDue($c)->format('F j') }}?">@csrf <button class="btn">Move My Due Date</button></form>
+    @endif
+    @error('more_time')<p class="err">{{ $message }}</p>@enderror
+  </div>
+  @endif
   <div class="co-card"><h3>Bills</h3><div class="ma-table"><table class="price-table">
     <thead><tr><th>Bill Date</th><th>Period</th><th>Usage</th><th>Amount</th><th>Due</th><th>Status</th><th class="num">Bill</th></tr></thead>
     <tbody>@forelse ($bills as $i => $b)

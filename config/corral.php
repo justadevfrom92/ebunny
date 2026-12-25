@@ -111,7 +111,7 @@ return [
     'flag_locks' => [
         'VIP - Friends & Family' => [
             'actions' => ['credit-max-deposit', 'credit-waive-deposit', 'temp-disconnect', 'disconnect', 'cancel-order', 'delete-order',
-                'add-bill-credit', 'balance-adjustment', 'payment-arrangement', 'deferred-payment-plan', 'transfer-payments', 'transfer-stars'],
+                'add-bill-credit', 'balance-adjustment', 'payment-arrangement', 'deferred-payment-plan', 'transfer-payments', 'transfer-stars', 'waive-fee', 'payment-extension'],
             'ledger_delete' => true,   // deleting a pending charge or credit
         ],
     ],
@@ -157,6 +157,10 @@ return [
             'refund-request' => ['Billing - Request Refund', ['kind' => ['Refund of', 'choice', ['Credit balance', 'Deposit']], 'amount' => ['Amount ($)', 'money'],
                 'method' => ['Send by', 'choice', ['Check', 'Card', 'ACH']], 'reason' => ['Reason', 'text']]],
             'balanced-billing' => ['Billing - Balanced Billing', []],
+            'waive-fee' => ['Billing - Waive Fee', ['fee' => ['Fee to waive', 'fee'], 'reason' => ['Reason', 'text']]],
+            'open-dispute' => ['Billing - Open Bill Dispute', ['bill' => ['Bill', 'bill'], 'amount' => ['Amount in question ($)', 'money'], 'reason' => ['What they say is wrong', 'textarea']]],
+            'payment-extension' => ['Billing - Payment Extension', []],
+            'prepaid' => ['Billing - Prepaid On/Off', ['on' => ['Prepaid', 'choice', ['On', 'Off']]]],
             'low-income' => ['Billing - Low-Income Discount', ['certified' => ['Certified on', 'date'], 'proof' => ['Proof seen (program letter, benefit card…)', 'text']]],
             'low-income-end' => ['Billing - End Low-Income Discount', ['reason' => ['Reason', 'text']]],
             'due-day' => ['Billing - Due Date', ['day' => ['Due on day', 'day']]],
@@ -212,6 +216,24 @@ return [
     'tickets' => [
         'rating_ask_after_hours' => (int) env('TICKET_RATING_ASK_AFTER_HOURS', 1),
         'escalate_after_hours' => (int) env('TICKET_ESCALATE_AFTER_HOURS', 4),
+        // New unassigned tickets go to the active agent who takes that topic (Ranger → Team) with the fewest open
+        // tickets, up to max_open each. Defaults to confirm.
+        'auto_assign' => (bool) env('TICKET_AUTO_ASSIGN', true),
+        'max_open' => (int) env('TICKET_MAX_OPEN', 15),
+        // Waiting on the customer this many days with no reply: the customer is told and the ticket is solved
+        // (a reply reopens it). 0 = never. Default to confirm.
+        'auto_close_days' => (int) env('TICKET_AUTO_CLOSE_DAYS', 7),
+    ],
+
+    // Call quality reviews (on a call's page; Leads score): each item scored 0 – 2 (no, partly, yes)
+    'call_review' => [
+        'greeting' => 'Greeted the caller and gave their name',
+        'verified' => 'Verified who they were talking to before account details',
+        'understood' => 'Understood the reason for the call',
+        'right' => 'Gave the right answer or took the right action',
+        'notes' => 'Logged the call with a reason and a clear note',
+        'tone' => 'Friendly, patient tone',
+        'closing' => 'Checked for anything else and closed politely',
     ],
 
     // Closing checklist (account page and Corral → Closing Accounts): items checked by hand on top of the automatic ones

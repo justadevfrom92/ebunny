@@ -19,6 +19,8 @@ class AdminNotification extends Model
     public const KINDS = [
         'ticket_new' => ['New support tickets', 'Ranger team: a customer opened a ticket', '🎫'],
         'ticket_late' => ['Tickets waiting too long', 'Ranger managers: a customer has waited longer than the set hours for a staff reply', '⏱'],
+        'call_review' => ['Call reviews', 'A Lead scored one of your phone calls', '☎'],
+        'dispute' => ['Late bill disputes', 'Leads: a bill dispute is still open past its deadline', '⚖'],
         'critical-care' => ['Critical care ended', 'Leads: a customer\'s critical care certification passed its end date', '🩺'],
         'ticket_reply' => ['Support ticket chats', 'Your tickets: the customer wrote back (My Account or email)', '💬'],
         'email' => ['Emails', 'New Web Messages from the website contact form', '✉'],

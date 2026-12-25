@@ -27,6 +27,8 @@ return [
 
     'bill_shock' => 'Heads up, :name: at the rate you\'re using electricity since :since (:per_day kWh a day, compared with your usual :usual_per_day), your next bill is on pace for about $:projected, around $:over more than usual. See your daily usage in My Account → Energy Insights.',
 
+    'due_reminder' => 'Hi :name, a reminder: your bill of $:amount is due :date. Pay in My Account: :url',
+    'prepaid_low' => 'Hi :name, your prepaid balance is $:funds, about :days days of electricity at your recent use. Add funds: :url',
     'low_income_renewal' => 'Hi :name, your low-income discount ends :date. To keep it, send us proof you still qualify (your program letter or benefit card) before then, or call :phone.',
     'critical_care_renewal' => 'Hi :name, your critical care certification on file ends :date. To keep it, have your doctor fill out a new critical care form and send it to us before then, or call :phone.',
     'ticket_rating' => 'Hi :name, your support ticket :number is solved. How did we do? Tap to rate us: :link',

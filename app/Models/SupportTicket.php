@@ -26,7 +26,7 @@ class SupportTicket extends Model
 
     protected function casts(): array
     {
-        return ['first_response_at' => 'datetime', 'solved_at' => 'datetime', 'rated_at' => 'datetime', 'rating_asked_at' => 'datetime', 'escalated_at' => 'datetime', 'last_activity_at' => 'datetime', 'manager_requested_at' => 'datetime'];
+        return ['first_response_at' => 'datetime', 'solved_at' => 'datetime', 'rated_at' => 'datetime', 'rating_asked_at' => 'datetime', 'escalated_at' => 'datetime', 'auto_assigned_at' => 'datetime', 'auto_closed_at' => 'datetime', 'last_activity_at' => 'datetime', 'manager_requested_at' => 'datetime'];
     }
 
     public function number(): string

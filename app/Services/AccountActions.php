@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ApiLog;
+use App\Models\BillDispute;
 use App\Models\Callback;
 use App\Models\ContactLog;
 use App\Models\Customer;
@@ -26,6 +27,8 @@ use App\Models\StarEntry;
 use App\Models\User;
 use App\Support\BillingChoices;
 use App\Support\LowIncome;
+use App\Support\PaymentExtensions;
+use App\Support\Prepaid;
 use App\Support\TextHours;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -375,6 +378,40 @@ class AccountActions
         $refund->notifyApprovers();
 
         return 'Refund #'.$refund->id.' of $'.number_format((float) $in['amount'], 2).' requested. It waits for approval in Caboose → Refunds.';
+    }
+
+    public function waiveFee(array $in): string
+    {
+        $fee = LedgerEntry::where('customer_id', $this->c->id)->findOrFail($in['fee']);
+        LedgerEntry::create(['customer_id' => $this->c->id, 'kind' => 'credit', 'amount' => $fee->amount, 'description' => 'Fee waived: '.$fee->description.' (#'.$fee->id.')', 'user_id' => $this->user?->id]);
+
+        return 'Fee waived: '.$fee->description.' $'.number_format((float) $fee->amount, 2).' (a pending credit). Reason: '.$in['reason'];
+    }
+
+    public function openDispute(array $in): string
+    {
+        $d = BillDispute::create(['customer_id' => $this->c->id, 'bill_id' => $in['bill'], 'amount' => $in['amount'], 'reason' => $in['reason'],
+            'due_by' => today()->addDays(config('billing.dispute_days')), 'opened_by' => $this->user?->id]);
+
+        return 'Bill dispute #'.$d->id.' opened for $'.number_format((float) $in['amount'], 2).'. Past-due reminders pause until it\'s settled (by '.$d->due_by->format('n/j/Y').').';
+    }
+
+    public function paymentExtension(array $in): string
+    {
+        if ($why = PaymentExtensions::whyNot($this->c)) {
+            throw ValidationException::withMessages(['action' => $why]);
+        }
+        $ext = PaymentExtensions::give($this->c, 'Corral', $this->user);
+
+        return 'Payment extension: due date moved to '.$ext->to_date->format('n/j/Y').'.';
+    }
+
+    public function prepaid(array $in): string
+    {
+        $on = $in['on'] === 'On';
+        $this->c->update(['prepaid' => $on, 'prepaid_alerted_at' => null]);
+
+        return $on ? 'Prepaid on: low-funds alerts when about '.Prepaid::alertDays($this->c).' days are left.' : 'Prepaid off.';
     }
 
     /** Low-income discount: certified for config billing.low_income.months from the date given */

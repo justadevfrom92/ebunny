@@ -25,6 +25,7 @@ use App\Support\BillExplainer;
 use App\Support\BillingChoices;
 use App\Support\BillPdf;
 use App\Support\CustomerText;
+use App\Support\PaymentExtensions;
 use App\Support\Renewals;
 use App\Support\TextHours;
 use Illuminate\Http\RedirectResponse;
@@ -109,6 +110,35 @@ class PortalController extends Controller
         $c = $this->c($request)->fresh();
 
         return redirect()->to(route('myaccount.bills').'#due-date')->with('status', 'Saved: your bills will be due on '.BillingChoices::dayLabel($c->bill_due_day).' of each month.');
+    }
+
+    /** Remind me N days before my bill is due (or never) */
+    public function dueReminder(Request $request): RedirectResponse
+    {
+        $days = $request->validate(['days' => ['nullable', Rule::in(config('billing.due_reminder_choices'))]])['days'] ?? null;
+        $this->c($request)->update(['due_reminder_days' => $days, 'due_reminded_for' => null]);
+
+        return redirect()->to(route('myaccount.bills').'#due-date')->with('status', $days ? 'Saved: we\'ll remind you '.$days.' '.str('day')->plural((int) $days).' before your bill is due.' : 'Due date reminders are off.');
+    }
+
+    /** A one-time due date push (config billing.extension) */
+    public function moreTime(Request $request): RedirectResponse
+    {
+        $c = $this->c($request);
+        if ($why = PaymentExtensions::whyNot($c)) {
+            return redirect()->to(route('myaccount.bills').'#more-time')->withErrors(['more_time' => $why]);
+        }
+        $ext = DB::transaction(fn () => PaymentExtensions::give($c, 'My Account'));
+
+        return redirect()->to(route('myaccount.bills').'#more-time')->with('status', 'Done: your bill is now due '.$ext->to_date->format('l, F j').'.');
+    }
+
+    public function prepaidAlert(Request $request): RedirectResponse
+    {
+        $days = $request->validate(['days' => ['required', 'integer', 'between:1,14']])['days'];
+        $this->c($request)->update(['prepaid_alert_days' => $days, 'prepaid_alerted_at' => null]);
+
+        return redirect()->to(route('myaccount.dashboard').'#prepaid')->with('status', 'Saved: we\'ll tell you when about '.$days.' '.str('day')->plural((int) $days).' of funds are left.');
     }
 
     public function insights(Request $request): View

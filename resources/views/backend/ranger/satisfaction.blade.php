@@ -36,6 +36,16 @@
         @empty <tr><td colspan="6" class="empty">No ratings in this period.</td></tr> @endforelse</tbody>
     </table></div></div>
 
+    <div class="panel"><div class="panel-head"><h2>By Topic</h2><span class="help">lowest approval first</span></div><div class="table-wrap"><table>
+        @php $mNames = array_keys($topics->first()['months'] ?? []); @endphp
+        <thead><tr><th>Topic</th><th class="num">Rated</th><th>Approval</th>@foreach ($mNames as $mn)<th class="num">{{ $mn }}</th>@endforeach</tr></thead>
+        <tbody>@forelse ($topics->sortBy('pct') as $k => $tp)
+            <tr><td><a href="{{ route('ranger.tickets', ['view' => 'all', 'topic' => $k]) }}"><b>{{ $tp['label'] }}</b></a></td><td class="num">{{ $tp['rated'] }}</td>
+                <td class="nowrap"><b class="approval {{ $tp['pct'] >= 90 ? 'ok' : ($tp['pct'] >= 75 ? 'warn' : 'bad') }}">{{ rtrim(rtrim(number_format($tp['pct'], 1), '0'), '.') }}%</b> <span class="ap-split"><span style="width:{{ $tp['pct'] }}%"></span></span></td>
+                @foreach ($tp['months'] as $pct)<td class="num">{{ $pct === null ? '—' : rtrim(rtrim(number_format($pct, 1), '0'), '.').'%' }}</td>@endforeach</tr>
+        @empty <tr><td colspan="6" class="empty">No ratings in this period.</td></tr> @endforelse</tbody>
+    </table></div></div>
+
     <div class="panel"><div class="panel-head"><h2>What Customers Said</h2></div><div class="table-wrap"><table>
         <thead><tr><th>Rated</th><th>Ticket</th><th>Rating</th><th>Comment</th><th>Handled By</th></tr></thead>
         <tbody>@forelse ($comments as $t)

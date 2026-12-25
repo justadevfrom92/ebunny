@@ -40,6 +40,11 @@
                     <div class="field"><label for="tm-level">Level</label><select id="tm-level" name="level">@foreach (\App\Models\RangerAgent::LEVELS as $k => $l)@if ($k !== 'company_admin' || (! $company && $agent->team === 'third_party'))<option value="{{ $k }}" @selected($agent->level === $k)>{{ $l }}</option>@endif @endforeach</select></div>
                     <div class="field"><label for="tm-active">Status</label><select id="tm-active" name="active"><option value="1" @selected($agent->active)>Working tickets</option><option value="0" @selected(! $agent->active)>Off tickets</option></select>
                         <span class="help">Taking someone off tickets sends their open tickets back to Unassigned.</span></div>
+                    @if ($agent->level !== 'company_admin')
+                    <div class="field"><span class="label">Auto-Assigned Topics</span><input type="hidden" name="topics_sent" value="1"><div class="chips small">
+                        @foreach (\App\Models\SupportTicket::TOPICS as $k => $l)<label><input type="checkbox" name="topics[]" value="{{ $k }}" @checked(in_array($k, $agent->topics ?? [], true))><span>{{ $l }}</span></label>@endforeach</div>
+                        <span class="help">New tickets on these topics can be given to them automatically (up to {{ config('corral.tickets.max_open') }} open). None picked: all topics.</span></div>
+                    @endif
                     <div><button class="btn">Save</button></div>
                 </form>
             @endif

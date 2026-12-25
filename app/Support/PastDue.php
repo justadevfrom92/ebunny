@@ -3,7 +3,9 @@
 namespace App\Support;
 
 use App\Models\Bill;
+use App\Models\BillDispute;
 use App\Models\Customer;
+use App\Models\DisconnectHold;
 use App\Models\PastDueNotice;
 use App\Models\PaymentPlan;
 use App\Models\WorkItem;
@@ -30,7 +32,8 @@ class PastDue
         $sent = PastDueNotice::where('bill_id', $b->id)->where('step', self::stepWith('notice'))->value('created_at');
         $notice = $sent ? Carbon::parse($sent)->startOfDay() : self::dateFor($b, self::stepWith('notice'));
 
-        return $notice->copy()->addDays((int) config('billing.past_due.notice_days'));
+        // Not on a disconnect hold day for their ZIP (Caboose → Disconnect Holds): the next day after the hold
+        return DisconnectHold::nextOpenDay($notice->copy()->addDays((int) config('billing.past_due.notice_days')), $b->customer?->zip);
     }
 
     private static function stepWith(string $kind): ?string
@@ -71,6 +74,11 @@ class PastDue
         if (config('billing.past_due.pause_for_payment_plan') && PaymentPlan::where('customer_id', $c->id)->where('status', 'active')->exists()) {
             return null;
         }
+        // An open bill dispute pauses the steps until it's settled (config billing.dispute_days)
+        if (BillDispute::where('customer_id', $c->id)->where('status', 'open')->exists()) {
+            return null;
+        }
+        $hold = DisconnectHold::coveringDay(today(), $c->zip);
         $days = (int) $b->due_on->copy()->startOfDay()->diffInDays(today());
         $done = PastDueNotice::where('bill_id', $b->id)->pluck('step')->all();
         $due = collect(config('billing.past_due.steps'))->filter(fn ($s, $k) => $s[1] <= $days && ! in_array($k, $done, true));
@@ -78,6 +86,10 @@ class PastDue
             return null;
         }
         $key = $due->keys()->last();
+        // During a disconnect hold only plain reminders go out; notices and the disconnect review wait for it to end
+        if ($hold && $due[$key][2] !== 'message') {
+            return null;
+        }
         foreach ($due->keys() as $k) {
             PastDueNotice::create(['customer_id' => $c->id, 'bill_id' => $b->id, 'step' => $k, 'created_at' => now()]);
         }

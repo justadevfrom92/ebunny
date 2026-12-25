@@ -21,6 +21,7 @@ use App\Models\ServiceAddress;
 use App\Services\AccountActions;
 use App\Services\Products;
 use App\Services\Rewards;
+use App\Support\FeeWaivers;
 use App\Support\TextHours;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,6 +70,10 @@ class AccountController extends Controller
         if (($limit = self::approvalLimit($action)) && (float) $input['amount'] > $limit) {
             return ApprovalController::open($request, $customer, $action, $input, null, 'Over $'.number_format($limit, 2).'.');
         }
+        // A fee waiver past the yearly allowance or over the person's limit goes to a Lead
+        if ($action === 'waive-fee' && ($why = FeeWaivers::needsLead($customer, LedgerEntry::findOrFail($input['fee']), $request->user()))) {
+            return ApprovalController::open($request, $customer, $action, $input, null, $why);
+        }
 
         [$message, $url] = DB::transaction(fn () => (new AccountActions($customer, $request->user()))->run($action, $input));
 
@@ -101,6 +106,8 @@ class AccountController extends Controller
                 'textarea' => ['required', 'string', 'max:2000'],
                 'method' => ['required', Rule::exists('payment_methods', 'id')->where('customer_id', $customer->id)->whereNull('removed_at')],
                 'payment' => ['required', Rule::exists('payments', 'id')->where('customer_id', $customer->id)],
+                'fee' => ['required', Rule::in(FeeWaivers::fees($customer)->pluck('id')->all())],
+                'bill' => ['required', Rule::exists('bills', 'id')->where('customer_id', $customer->id)],
                 'template' => ['required', Rule::exists('email_templates', 'name')],
                 'urgency' => ['nullable', Rule::in(array_keys(config('corral.text_hours.urgent')))],
                 'hour' => TextHours::rules()[$name],

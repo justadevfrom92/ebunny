@@ -1132,3 +1132,7 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 .guide-steps li { counter-increment: step; position: relative; padding: 10px 12px 10px 48px; border: 1px solid var(--line); border-radius: 8px; line-height: 1.5; }
 .guide-steps li::before { content: counter(step); position: absolute; left: 12px; top: 9px; width: 26px; height: 26px; border-radius: 50%; background: var(--navy, #1d3557); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: .85rem; }
 .guide-tips { margin-top: 18px; padding: 12px 14px; background: #fff8e6; border-left: 4px solid #e0a800; border-radius: 6px; } .guide-tips h3 { margin: 0 0 6px; font-size: .95rem; }
+.side-notes { display: flex; flex-direction: column; gap: 10px; } .side-note { border-left: 3px solid var(--line); padding: 2px 0 2px 10px; } .side-note.pinned { border-color: #e0a800; } .side-note p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.review-form .review-item { border: 0; padding: 0; margin: 0 0 10px; } .review-form legend { font-size: .85rem; margin-bottom: 4px; } .review-list { list-style: none; margin: 0; padding: 0; } .review-list li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.kpi-grid small b.ok { color: #1c7c3c; } .kpi-grid small b.bad { color: #b42318; }
+.meter-img { max-width: 100%; max-height: 520px; border-radius: 8px; display: block; } tr.hl td { background: #fff7db; }

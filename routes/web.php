@@ -58,6 +58,9 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::get('dashboard', [MyAccount\PortalController::class, 'dashboard'])->name('dashboard');
         Route::get('bill-and-payments/view-bills', [MyAccount\PortalController::class, 'bills'])->name('bills');
         Route::put('bill-and-payments/due-date', [MyAccount\PortalController::class, 'dueDay'])->name('due-day');
+        Route::put('bill-and-payments/due-reminder', [MyAccount\PortalController::class, 'dueReminder'])->name('due-reminder');
+        Route::post('bill-and-payments/more-time', [MyAccount\PortalController::class, 'moreTime'])->name('more-time');
+        Route::put('bill-and-payments/prepaid-alert', [MyAccount\PortalController::class, 'prepaidAlert'])->name('prepaid-alert');
         Route::get('bill-and-payments/pay-bill', [MyAccount\PortalController::class, 'payForm'])->name('pay');
         Route::post('bill-and-payments/pay-bill', [MyAccount\PortalController::class, 'pay'])->middleware('throttle:10,1')->name('pay.store');
         Route::delete('bill-and-payments/scheduled/{scheduled}', [MyAccount\PortalController::class, 'cancelScheduled'])->name('scheduled.cancel');
@@ -107,6 +110,7 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::post('bill-and-payments/payment-arrangement', [MyAccount\ArrangementController::class, 'store'])->middleware('throttle:10,1')->name('arrangement.store');
         Route::get('documents', [MyAccount\DocumentController::class, 'index'])->name('documents');
         Route::post('documents', [MyAccount\DocumentController::class, 'store'])->middleware('throttle:10,1')->name('documents.store');
+        Route::post('energy-insights/meter-photo', [MyAccount\DocumentController::class, 'meterPhoto'])->middleware('throttle:10,1')->name('meter-photo');
         Route::get('documents/{file}', [MyAccount\DocumentController::class, 'file'])->whereNumber('file')->name('documents.file');
         Route::post('plan-and-services/sign/{term}', [MyAccount\DocumentController::class, 'sign'])->whereNumber('term')->middleware('throttle:10,1')->name('contract.sign');
         Route::get('bill-and-payments/bills/{bill}/why', [MyAccount\PortalController::class, 'billWhy'])->whereNumber('bill')->name('bill.why');
@@ -206,6 +210,14 @@ Route::prefix('admin')->group(function () {
             Route::put('{article}', 'update')->whereNumber('article')->name('.update');
             Route::delete('{article}', 'destroy')->whereNumber('article')->name('.destroy');
         });
+        // Training: the new-hire checklist
+        Route::controller(Backend\TrainingController::class)->prefix('training')->name('admin.training')->group(function () {
+            Route::get('/', 'index');
+            Route::post('steps', 'store')->name('.store');
+            Route::delete('steps/{item}', 'destroy')->name('.destroy');
+            Route::post('steps/{item}/done', 'toggle')->name('.toggle');
+            Route::post('steps/{item}/sign-off/{user}', 'signOff')->name('.sign-off');
+        });
         // Your quiet hours and scheduled exports
         Route::controller(Backend\StaffToolsController::class)->prefix('my')->group(function () {
             Route::put('settings/quiet', 'saveQuiet')->name('admin.settings.quiet');
@@ -268,6 +280,18 @@ Route::prefix('admin')->group(function () {
             Route::get('notes', [Backend\Corral\CorralToolsController::class, 'notes'])->name('notes.search');
             Route::get('plan-expiry', [Backend\Corral\CorralToolsController::class, 'expiry'])->name('plan-expiry');
             Route::get('call-reasons', [Backend\Corral\DeskToolsController::class, 'callReasons'])->name('call-reasons');
+            Route::controller(Backend\Corral\EnrollmentToolsController::class)->group(function () {
+                Route::get('esiid-conflicts', 'conflicts')->name('esiid-conflicts');
+                Route::post('esiid-holds', 'storeHold')->name('esiid-holds.store');
+                Route::post('esiid-holds/{hold}/release', 'releaseHold')->name('esiid-holds.release');
+                Route::get('meter-photos', 'photos')->name('meter-photos');
+                Route::get('meter-photos/{photo}', 'photo')->name('meter-photos.show');
+                Route::get('meter-photos/{photo}/image', 'image')->name('meter-photos.image');
+                Route::post('meter-photos/{photo}', 'review')->name('meter-photos.review');
+            });
+            Route::get('bill-disputes', [Backend\Corral\DisputeController::class, 'index'])->name('disputes');
+            Route::get('bill-disputes/{dispute}', [Backend\Corral\DisputeController::class, 'show'])->name('disputes.show');
+            Route::post('bill-disputes/{dispute}', [Backend\Corral\DisputeController::class, 'resolve'])->name('disputes.resolve');
             Route::controller(Backend\Corral\ProgramsController::class)->group(function () {
                 Route::get('closing-accounts', 'closing')->name('closing');
                 Route::post('customers/{customer}/closing', 'closingMark')->name('customers.closing');
@@ -398,6 +422,9 @@ Route::prefix('admin')->group(function () {
             Route::get('sms/new', [Backend\Corral\SmsController::class, 'create'])->name('sms.create');
             Route::get('sms/{message}', [Backend\Corral\SmsController::class, 'show'])->whereNumber('message')->name('sms.show');
             Route::get('calls', [Backend\Corral\CallController::class, 'index'])->name('calls');
+            Route::get('call-reviews', [Backend\Corral\CallReviewController::class, 'index'])->name('call-reviews');
+            Route::get('weekly-kpis', [Backend\Corral\CallReviewController::class, 'kpis'])->name('kpis');
+            Route::post('calls/{call}/review', [Backend\Corral\CallReviewController::class, 'store'])->name('calls.review');
             Route::get('payment-plans', [Backend\Corral\PaymentPlanController::class, 'index'])->name('payment-plans');
             Route::get('payment-plans/{plan}', [Backend\Corral\PaymentPlanController::class, 'show'])->name('payment-plans.show');
             Route::post('payment-plan-installments/{installment}/paid', [Backend\Corral\PaymentPlanController::class, 'markPaid'])->name('payment-plans.paid');
@@ -600,6 +627,18 @@ Route::prefix('admin')->group(function () {
             Route::post('deposits/{customer}/refund', [Backend\Caboose\BadDebtController::class, 'depositRefund'])->name('deposits.refund');
             Route::get('bad-debt', [Backend\Caboose\BadDebtController::class, 'index'])->name('bad-debt');
             Route::get('low-income', [Backend\Caboose\LowIncomeController::class, 'index'])->name('low-income');
+            Route::get('paperless', [Backend\Caboose\DisconnectHoldController::class, 'paperless'])->name('paperless');
+            Route::get('money-audit', [Backend\Caboose\MoneyAuditController::class, 'index'])->name('money-audit');
+            Route::get('source-roi', [Backend\Caboose\SourceRoiController::class, 'index'])->name('source-roi');
+            Route::post('source-roi/spend', [Backend\Caboose\SourceRoiController::class, 'saveSpend'])->name('source-roi.spend');
+            Route::controller(Backend\Caboose\DisconnectHoldController::class)->prefix('disconnect-holds')->name('holds')->group(function () {
+                Route::get('/', 'index');
+                Route::get('new', 'create')->name('.create');
+                Route::post('/', 'store')->name('.store');
+                Route::get('{hold}/edit', 'edit')->name('.edit');
+                Route::put('{hold}', 'update')->name('.update');
+                Route::delete('{hold}', 'destroy')->name('.destroy');
+            });
             Route::post('bad-debt', [Backend\Caboose\BadDebtController::class, 'decide'])->name('bad-debt.decide');
             Route::get('bad-debt/collections-file', [Backend\Caboose\BadDebtController::class, 'file'])->name('bad-debt.file');
             Route::get('aging', 'aging')->name('aging');

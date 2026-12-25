@@ -27,6 +27,21 @@
     <button class="btn" style="margin-top:12px">Sign Contract</button>
   </form>
   @endif
+  {{-- Plan recommendation: the offers priced on this customer's own last 12 months of usage --}}
+  @if ($rec = \App\Support\Renewals::recommend($c))
+    @php $best = $rec['offers']->first(); @endphp
+    <div class="co-card est-card" style="margin-top:20px" id="best-plan"><h3>Best Plan for Your Usage</h3>
+      <div class="est-row"><strong>{{ $best['plan']->name }}</strong>
+        <p>For the {{ number_format($rec['kwh']) }} kWh you used over your last {{ $rec['months'] }} bills, @php $save = $rec['current'] !== null ? $rec['current'] - $best['cost'] : null; @endphp it would have cost about <b>${{ number_format($best['cost'], 2) }}</b>{!! $save !== null && $save >= 1 ? ', <b>$'.number_format($save, 2).' less</b> than '.e($c->plan->name).' at today\'s price' : ($save !== null ? ', about the same as '.e($c->plan->name) : '') !!}.</p></div>
+      @if ($rec['offers']->count() > 1)
+        <div class="ma-table" style="margin-top:12px"><table class="price-table"><thead><tr><th>Plan</th><th>Your Last {{ $rec['months'] }} Bills Would Cost</th></tr></thead><tbody>
+          @foreach ($rec['offers'] as $o)<tr><td>{{ $o['plan']->name }}</td><td>${{ number_format($o['cost'], 2) }}</td></tr>@endforeach
+          @if ($rec['current'] !== null)<tr><td>{{ $c->plan->name }} (yours)</td><td>${{ number_format($rec['current'], 2) }}</td></tr>@endif
+        </tbody></table></div>
+      @endif
+      <p class="muted-text">Today's prices with delivery charges, before taxes. Your actual cost depends on your future usage.</p>
+    </div>
+  @endif
   <div class="co-card" style="margin-top:20px"><h3>Renew or change your plan</h3>
     <form method="post" action="{{ route('myaccount.renew') }}">@csrf
       <div class="plan-pick">

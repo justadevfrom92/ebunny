@@ -54,6 +54,22 @@
       <a href="{{ route('myaccount.products') }}">All products</a>
     </div>
   </div>
+  {{-- Prepaid: funds left and about how many days they last at recent use --}}
+  @if ($c->prepaid)
+    @php $pp = \App\Support\Prepaid::status($c); @endphp
+    <div class="co-card est-card" style="margin-top:20px" id="prepaid"><h3>Prepaid Balance</h3>
+      <div class="est-row"><strong>${{ number_format($pp['funds'], 2) }}</strong>
+        <p>@if ($pp['days'] !== null)About <b>{{ $pp['days'] }} {{ str('day')->plural($pp['days']) }}</b> of electricity at your recent use (${{ number_format($pp['per_day'], 2) }} a day).@else We'll show how long it lasts once we have a few days of meter reads.@endif
+</p></div>
+      <a class="btn" href="{{ route('myaccount.pay') }}" style="margin-top:12px">Add Funds</a>
+      <form method="post" action="{{ route('myaccount.prepaid-alert') }}" class="form-3" style="margin-top:12px">@csrf @method('put')
+        <div class="field"><label for="pp_days">Tell me when this many days are left</label><select id="pp_days" name="days">
+          @foreach ([1, 2, 3, 5, 7, 10, 14] as $d)<option value="{{ $d }}" @selected(\App\Support\Prepaid::alertDays($c) === $d)>{{ $d }} {{ str('day')->plural($d) }}</option>@endforeach
+        </select></div>
+        <div class="field"><button class="btn">Save</button></div>
+      </form>
+    </div>
+  @endif
   {{-- Next bill estimate: usage since the last bill, at this pace for a full period, run through the bill's own charges at today's rates --}}
   @if ($est = \App\Support\BillShock::project($c))
     <div class="co-card est-card" style="margin-top:20px"><h3>Next Bill Estimate</h3>

@@ -2,14 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Models\BillDispute;
 use App\Models\Callback;
 use App\Models\Customer;
 use App\Models\CustomerFlag;
+use App\Models\DoNotCall;
 use App\Models\EmailTemplate;
+use App\Models\LedgerEntry;
+use App\Models\PaymentExtension;
+use App\Models\PaymentPlan;
 use App\Models\Phonecall;
 use App\Models\ReportRun;
 use App\Models\RewardOffer;
 use App\Models\User;
+use App\Support\FeeWaivers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -37,6 +43,8 @@ class AccountTest extends TestCase
             'textarea' => 'Test message',
             'method' => $c->paymentMethods()->whereNull('removed_at')->value('id'),
             'payment' => $c->payments()->value('id'),
+            'fee' => FeeWaivers::fees($c)->value('id'),
+            'bill' => $c->bills()->value('id'),
             'template' => EmailTemplate::value('name'),
             'urgency' => '',   // routine
             'hour' => $name === 'start' ? 10 : 18,
@@ -75,8 +83,18 @@ class AccountTest extends TestCase
 
         foreach ($actions as $key => $def) {
             // A fresh account for each so one action (cancel, delete…) can't affect the next
-            $c = Customer::has('paymentMethods')->has('payments')->has('bills', '>=', 3)->whereNotIn('status', ['Cancelled'])->inRandomOrder()->firstOrFail();
+            $c = Customer::has('paymentMethods')->has('payments')->has('bills', '>=', 3)->whereNotIn('status', ['Cancelled'])->inRandomOrder()->get()
+                ->first(fn ($x) => $key !== 'schedule-callback' || ! DoNotCall::has($x->phone));   // a call back needs a phone that isn't on Do Not Call
             $key === 'refund-request' && $c->update(['balance' => -50]);   // a credit balance to refund
+            $key === 'waive-fee' && LedgerEntry::create(['customer_id' => $c->id, 'kind' => 'debit', 'amount' => 10, 'description' => 'Returned payment fee', 'status' => 'applied']);
+            if ($key === 'payment-extension') {   // a bill due in 2 days, no plan or earlier extension
+                PaymentPlan::where('customer_id', $c->id)->update(['status' => 'completed']);
+                PaymentExtension::where('customer_id', $c->id)->delete();
+                BillDispute::where('customer_id', $c->id)->update(['status' => 'denied']);
+                $c->update(['balance' => 80]);
+                $c->bills()->whereNull('paid_on')->update(['paid_on' => today()]);
+                $c->bills()->latest('billed_on')->first()->update(['paid_on' => null, 'due_on' => today()->addDays(2)]);
+            }
             $key === 'low-income-end' && $c->update(['low_income_certified_on' => today()->subMonth(), 'low_income_expires_on' => today()->addMonths(11)]);   // on the discount
             $this->get(route('corral.customers.action', [$c, $key]))->assertOk()->assertSee($def[0]);
             $res = $this->post(route('corral.customers.action.run', [$c, $key]), $this->input($c, $def[1]));

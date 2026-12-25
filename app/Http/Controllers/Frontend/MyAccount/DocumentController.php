@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Frontend\MyAccount;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\CustomerFile;
+use App\Models\MeterPhoto;
 use App\Models\PlanTerm;
 use App\Models\WorkItem;
 use App\Support\ContractPdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -61,6 +63,26 @@ class DocumentController extends Controller
         WorkItem::create(['queue' => 'customer-uploads', 'customer_id' => $c->id, 'summary' => $data['type'].': '.$f->name]);
 
         return redirect()->route('myaccount.documents')->with('status', 'Thanks, we got your '.Str::lower($data['type']).'. We\'ll look it over and contact you if we need anything else.');
+    }
+
+    /** A photo of the meter and the reading on it: kept with the account's files and sent to Corral → Meter Photos */
+    public function meterPhoto(Request $request): RedirectResponse
+    {
+        $c = $this->c($request);
+        $data = $request->validate([
+            'reading' => ['required', 'integer', 'min:0', 'max:9999999'],
+            'taken_on' => ['required', 'date', 'before_or_equal:today', 'after:'.today()->subDays(60)->toDateString()],
+            'photo' => ['required', 'file', 'max:10240', 'mimes:png,jpg,jpeg'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ], ['photo.max' => 'The photo can be up to 10 MB.', 'photo.mimes' => 'Send a JPG or PNG photo.', 'taken_on.after' => 'Send a photo from the last 60 days.', 'taken_on.before_or_equal' => 'The date can\'t be in the future.']);
+        $file = $request->file('photo');
+        $f = CustomerFile::create(['customer_id' => $c->id, 'name' => 'Meter photo '.Carbon::parse($data['taken_on'])->format('Y-m-d').'.'.$file->extension(), 'kind' => 'upload',
+            'path' => $file->store('customer-files/'.$c->account, 'local'), 'size' => $file->getSize(), 'uploaded_by' => 'Customer', 'upload_type' => 'Meter photo']);
+        $p = MeterPhoto::create(['customer_id' => $c->id, 'customer_file_id' => $f->id, 'reading' => $data['reading'], 'taken_on' => $data['taken_on'], 'note' => $data['note'] ?? null]);
+        $c->notes()->create(['author' => 'Customer', 'category' => 'Inquiry', 'body' => 'Sent a meter photo from My Account: reading '.number_format($p->reading).' kWh on '.$p->taken_on->format('n/j/Y').'.'.(! empty($data['note']) ? ' Their note: '.$data['note'] : '')]);
+        WorkItem::create(['queue' => 'meter-photos', 'customer_id' => $c->id, 'summary' => 'Meter photo: '.number_format($p->reading).' kWh on '.$p->taken_on->format('n/j/Y')]);
+
+        return redirect()->to(route('myaccount.insights').'#meter-photo')->with('status', 'Thanks, we got your meter photo. We\'ll compare it with your reads and let you know.');
     }
 
     public function file(Request $request, CustomerFile $file): StreamedResponse

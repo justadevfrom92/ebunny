@@ -187,6 +187,16 @@
                 @endif
             </dl></div></div>
 
+            {{-- The account's pinned notes and latest notes (not this ticket's own), so the history is in view while answering --}}
+            @if ($t->customer)
+                @php $pins = $t->customer->pinnedNotes()->limit(3)->get(); $recentNotes = $t->customer->notes()->where(fn ($q) => $q->whereNull('support_ticket_id')->orWhere('support_ticket_id', '!=', $t->id))->whereNull('pinned_at')->latest()->limit(5)->get(); @endphp
+                <div class="panel"><div class="panel-head"><h2>Account Notes</h2><a class="btn sm ghost" href="{{ route('corral.customers.show', $t->customer) }}#notes">All Notes</a></div><div class="panel-body side-notes">
+                    @foreach ($pins as $n)<div class="side-note pinned"><b>📌 {{ $n->action ?: $n->category }}</b> <span class="help">{{ $n->created_at->format('n/j/Y') }} · {{ $n->author }}</span><p>{{ \Illuminate\Support\Str::limit($n->body, 220) }}</p></div>@endforeach
+                    @forelse ($recentNotes as $n)<div class="side-note"><b>{{ $n->action ?: $n->category }}</b> <span class="help">{{ $n->created_at->format('n/j/Y') }} · {{ $n->author }}</span><p>{{ \Illuminate\Support\Str::limit($n->body, 220) }}</p></div>
+                    @empty @if ($pins->isEmpty())<p class="muted" style="margin:0">No notes on this account.</p>@endif @endforelse
+                </div></div>
+            @endif
+
             @if ($t->attachments->isNotEmpty())
             <div class="panel"><div class="panel-head"><h2>Attachments</h2><span class="muted">{{ $t->attachments->count() }}</span></div><div class="table-wrap"><table data-page="10"><tbody>
                 @forelse ($t->attachments->sortByDesc('created_at') as $a)

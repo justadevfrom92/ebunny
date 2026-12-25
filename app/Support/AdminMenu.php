@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AiConversation;
+use App\Models\BillDispute;
 use App\Models\Callback;
 use App\Models\ContactLog;
 use App\Models\ContactMessage;
@@ -13,6 +14,7 @@ use App\Models\JobRun;
 use App\Models\LeadApproval;
 use App\Models\LedgerEntry;
 use App\Models\MaintenanceWindow;
+use App\Models\MeterPhoto;
 use App\Models\PaymentPlan;
 use App\Models\Refund;
 use App\Models\ReportRun;
@@ -56,7 +58,7 @@ class AdminMenu
     /** Notifications, My Files and Settings (the user menu's pages). */
     public static function isAccountPage(): bool
     {
-        return Str::is(['admin.files', 'admin.files.*', 'admin.notifications.*', 'admin.settings', 'admin.settings.*', 'admin.account.*', 'admin.scheduled-exports', 'admin.scheduled-exports.*', 'admin.guide', 'admin.guide.*'], (string) Route::currentRouteName());
+        return Str::is(['admin.files', 'admin.files.*', 'admin.notifications.*', 'admin.settings', 'admin.settings.*', 'admin.account.*', 'admin.scheduled-exports', 'admin.scheduled-exports.*', 'admin.guide', 'admin.guide.*', 'admin.training', 'admin.training.*'], (string) Route::currentRouteName());
     }
 
     /** The app's name and home page, for the sidebar and the breadcrumbs (also for the Account area). */
@@ -161,6 +163,8 @@ class AdminMenu
             $key === 'site_notice_on' => SiteNotice::current() ? 1 : 0,
             $key === 'approvals_pending' => LeadApproval::pending()->count(),
             $key === 'callbacks_due' => Callback::due()->count(),
+            $key === 'meter_photos_new' => MeterPhoto::where('status', 'new')->count(),
+            $key === 'disputes_open' => BillDispute::where('status', 'open')->count(),
             $key === 'plans_missed' => PaymentPlan::where('status', 'missed')->count(),
             $key === 'ledger_pending' => LedgerEntry::where('status', 'pending')->count(),
             $key === 'refunds_pending' => Refund::whereIn('status', ['requested', 'approved'])->count(),

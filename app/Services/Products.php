@@ -6,6 +6,8 @@ use App\Models\Customer;
 use App\Models\CustomerProduct;
 use App\Models\User;
 use App\Support\BillingChoices;
+use App\Support\PaperlessCredits;
+use Illuminate\Support\Facades\DB;
 
 /** Adding and removing products (AutoPay, Paperless Billing, Peak Perks, …) on an account. */
 class Products
@@ -22,6 +24,9 @@ class Products
         if ($product === 'Balanced Billing') {
             BillingChoices::startBalanced($c);   // lock in the monthly amount
         }
+        if ($product === 'Paperless Billing') {
+            PaperlessCredits::turnedOn($c);   // tracked, and the one-time sign-up credit
+        }
 
         return true;
     }
@@ -37,6 +42,9 @@ class Products
         }
         if ($product === 'Balanced Billing' && $rows->isNotEmpty()) {
             BillingChoices::stopBalanced($c);
+        }
+        if ($product === 'Paperless Billing' && $rows->isNotEmpty()) {
+            DB::table('paperless_changes')->insert(['customer_id' => $c->id, 'on' => false, 'created_at' => now()]);
         }
 
         return $rows->isNotEmpty();

@@ -167,13 +167,16 @@ class TeamController extends Controller
     public function update(Request $request, RangerAgent $agent): RedirectResponse
     {
         abort_unless(RangerAgent::canManage($request->user(), $agent->user), 403);
-        $data = $request->validate(['team' => ['nullable', Rule::in(array_keys(RangerAgent::TEAMS))], 'level' => ['nullable', Rule::in(array_keys(RangerAgent::LEVELS))], 'active' => ['nullable', 'boolean']]);
+        $data = $request->validate(['team' => ['nullable', Rule::in(array_keys(RangerAgent::TEAMS))], 'level' => ['nullable', Rule::in(array_keys(RangerAgent::LEVELS))], 'active' => ['nullable', 'boolean'],
+            'topics' => ['nullable', 'array'], 'topics.*' => [Rule::in(array_keys(SupportTicket::TOPICS))]]);
+        $topics = $request->boolean('topics_sent') ? (array_values($data['topics'] ?? []) ?: null) : $agent->topics;
+        unset($data['topics']);
         if (RangerAgent::companyOf($request->user())) {
             // A company admin can't move people out of their company or make another company admin
             unset($data['team']);
             abort_if(($data['level'] ?? null) === 'company_admin' || $agent->user_id === $request->user()->id, 403);
         }
-        $agent->update(array_filter($data, fn ($v) => $v !== null));
+        $agent->update(array_filter($data, fn ($v) => $v !== null) + ['topics' => $topics]);
         if (array_key_exists('active', $data) && ! $agent->active) {
             // Their open tickets go back to the queue
             SupportTicket::active()->where('assigned_to', $agent->user_id)->update(['assigned_to' => null]);
@@ -202,7 +205,13 @@ class TeamController extends Controller
             return $row;
         });
 
-        return view('backend.ranger.satisfaction', ['f' => $f, 'overall' => SupportTicket::approval($rated()), 'teams' => $teams, 'people' => $people, 'weeks' => $weeks,
+        // By topic: this period, and each of the last 3 months for the trend
+        $topics = collect(SupportTicket::TOPICS)->map(fn ($label, $k) => ['label' => $label] + SupportTicket::approval($rated()->where('topic', $k))
+            + ['months' => collect(range(2, 0))->mapWithKeys(fn ($m) => [now()->startOfMonth()->subMonths($m)->format('M') => SupportTicket::approval(SupportTicket::where('topic', $k)
+                ->whereBetween('rated_at', [now()->startOfMonth()->subMonths($m), now()->startOfMonth()->subMonths($m)->endOfMonth()]))['pct']])->all()])
+            ->filter(fn ($t) => $t['rated'] > 0);
+
+        return view('backend.ranger.satisfaction', ['f' => $f, 'overall' => SupportTicket::approval($rated()), 'teams' => $teams, 'people' => $people, 'weeks' => $weeks, 'topics' => $topics,
             'comments' => $rated()->whereNotNull('rating_comment')->with('assignee')->latest('rated_at')->paginate(10)->withQueryString()]);
     }
 }
