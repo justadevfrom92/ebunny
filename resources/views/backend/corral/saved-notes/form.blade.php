@@ -1,6 +1,6 @@
 @extends('backend.layouts.app')
 
-@section('crumb')<a href="{{ route('corral.saved-notes') }}">Saved Notes</a> / {{ $n->exists ? 'Saved Note #'.$n->id : 'New' }}@endsection
+@section('crumb', $n->exists ? 'Saved Note #'.$n->id : 'New Saved Note')
 
 @section('content')
     @include('backend.partials.page-head', ['title' => $n->exists ? 'Saved Note #'.$n->id : 'New Saved Note', 'sub' => 'Write it once, use it on any account.'])

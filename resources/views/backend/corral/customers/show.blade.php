@@ -87,7 +87,7 @@
             </div>
             <form method="post" action="{{ route('corral.customers.flags.add', $c) }}" class="form-row" style="margin-top:12px">@csrf
                 <select name="flag" aria-label="Add flag" required data-show-for><option value="">-- New Flag --</option>@foreach (config('corral.flags') as $flag)<option value="{{ $flag }}">{{ $flag }}</option>@endforeach</select>
-                <input type="date" name="expires_on" aria-label="Certified until" title="Certified until" data-for="{{ config('corral.critical_care.flag') }}" hidden>
+                <label data-for="{{ config('corral.critical_care.flag') }}" hidden class="help">Certified until <input type="date" name="expires_on"></label>
                 <button class="btn sm">Add</button>
             </form>
             @error('expires_on')<div class="help" style="color:var(--red)">{{ $message }}</div>@enderror

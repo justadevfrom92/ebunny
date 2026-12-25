@@ -1,6 +1,6 @@
 @extends('backend.layouts.app')
 
-@section('crumb')<a href="{{ route('admin.guide') }}">Staff Guide</a> / {{ $a->exists ? 'How-To #'.$a->id : 'New How-To' }}@endsection
+@section('crumb', $a->exists ? 'How-To #'.$a->id : 'New How-To')
 
 @section('content')
     @include('backend.partials.page-head', ['title' => $a->exists ? 'Edit How-To #'.$a->id : 'New How-To', 'sub' => 'Write the steps the way you\'d walk a teammate through it, using the exact menu and button names.'])

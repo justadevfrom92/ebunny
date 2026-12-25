@@ -1,6 +1,6 @@
 @extends('backend.layouts.app')
 
-@section('crumb')<a href="{{ route('admin.guide') }}">Staff Guide</a> / How-To #{{ $a->id }}@endsection
+@section('crumb', 'How-To #'.$a->id)
 
 @section('content')
     @include('backend.partials.page-head', ['title' => $a->title, 'sub' => $a->topic.' · written by '.($a->author?->name ?? 'a former staff member').($a->editor && $a->updated_by !== $a->author_id ? ' · last changed by '.$a->editor->name : '').' · updated '.$a->updated_at->format('M j, Y'),

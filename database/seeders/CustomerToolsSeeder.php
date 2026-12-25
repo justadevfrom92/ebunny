@@ -2,8 +2,11 @@
 
 namespace Database\Seeders;
 
+use App\Models\Bill;
 use App\Models\Customer;
 use App\Models\CustomerSignIn;
+use App\Models\Payment;
+use App\Support\BillCharges;
 use Illuminate\Database\Seeder;
 
 /** Sample data (all fictional): earlier My Account sign-ins for the sample customer, and high-usage day alerts turned on. */
@@ -23,5 +26,22 @@ class CustomerToolsSeeder extends Seeder
                 'last_seen_at' => $out ?? $at->copy()->addMinutes(14), 'signed_out_at' => $out, 'signed_out_by' => $out ? 'themselves' : null]);
         }
         $c->update(['spike_alert' => true]);
+
+        // The sample customer's bills stopped in July: add the monthly bills since (paid by AutoPay), so the
+        // dashboard's Next Bill Estimate has a current period to work from
+        $last = Bill::where('customer_id', $c->id)->orderByDesc('billed_on')->first();
+        $billed = $last?->billed_on?->copy();
+        foreach ([1220, 1110, 1290, 1470] as $i => $kwh) {
+            if (! $billed || ($next = $billed->copy()->addMonth())->gt(today())) {
+                break;
+            }
+            $b = Bill::create(['customer_id' => $c->id, 'reference' => 'BILL-'.str_pad((string) (90010 + $i), 5, '0', STR_PAD_LEFT), 'invoice' => strtoupper($next->format('M')).(8132950 + $i),
+                'billed_on' => $next, 'period_start' => $billed, 'period_end' => $next->copy()->subDay(), 'due_on' => $next->copy()->addDays(16), 'kwh' => $kwh, 'amount' => 0, 'bill_type' => 'original']);
+            BillCharges::store($b, true);
+            $b->refresh()->update(['paid_on' => $next->copy()->addDays(5), 'amount_paid' => $b->amount, 'ontime' => true]);
+            Payment::create(['customer_id' => $c->id, 'reference' => 'PAY-'.(90010 + $i), 'paid_on' => $next->copy()->addDays(5), 'paid_time' => '06:00:00', 'amount' => $b->amount,
+                'method' => 'ACH', 'source' => 'AutoPay', 'kind' => 'Balance Payment', 'status' => 'Success', 'receipt_sent_at' => $next->copy()->addDays(5)]);
+            $billed = $next;
+        }
     }
 }
