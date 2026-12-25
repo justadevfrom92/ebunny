@@ -54,6 +54,8 @@ return [
 
     // Referrals count as active (and earn the referrer stars, et:rewards-stars) once the friend is in this status
     'referral_active_status' => 'Good - On Flow',
+    // The Refer-a-Friend bill credit, to the friend and to the customer who referred them, each (et:referral-payouts)
+    'referral_credit' => (float) env('REFERRAL_CREDIT', 50),
 
     // Rodeo → Weather Notices: the starting message for each kind (staff edit it before sending). Goes to customers
     // whose service is on, in the ZIP codes picked; texts follow each customer's text window.

@@ -99,6 +99,10 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::get('orders/{order}', [MyAccount\CheckoutController::class, 'order'])->name('order');
         Route::get('message-center/{message}', [MyAccount\PortalController::class, 'message'])->whereNumber('message')->name('message');
         Route::get('bill-and-payments/bills/{bill}/pdf', [MyAccount\PortalController::class, 'billPdf'])->whereNumber('bill')->name('bill.pdf');
+        Route::get('documents', [MyAccount\DocumentController::class, 'index'])->name('documents');
+        Route::post('documents', [MyAccount\DocumentController::class, 'store'])->middleware('throttle:10,1')->name('documents.store');
+        Route::get('documents/{file}', [MyAccount\DocumentController::class, 'file'])->whereNumber('file')->name('documents.file');
+        Route::post('plan-and-services/sign/{term}', [MyAccount\DocumentController::class, 'sign'])->whereNumber('term')->middleware('throttle:10,1')->name('contract.sign');
         Route::get('bill-and-payments/bills/{bill}/why', [MyAccount\PortalController::class, 'billWhy'])->whereNumber('bill')->name('bill.why');
         // The chat bubble (bottom right): the bot answers until a person takes over
         Route::get('chat', [MyAccount\ChatController::class, 'show'])->middleware('throttle:120,1')->name('chat');
@@ -242,6 +246,7 @@ Route::prefix('admin')->group(function () {
             Route::post('customers/{customer}/notes', [Backend\Corral\CustomerController::class, 'addNote'])->name('customers.notes');
             Route::post('notes/{note}/pin', [Backend\Corral\CustomerToolsController::class, 'pin'])->name('notes.pin');
             Route::get('notes', [Backend\Corral\CorralToolsController::class, 'notes'])->name('notes.search');
+            Route::get('plan-expiry', [Backend\Corral\CorralToolsController::class, 'expiry'])->name('plan-expiry');
             Route::get('scorecards', [Backend\StaffToolsController::class, 'scorecards'])->name('scorecards');
             Route::get('scorecards/{user}', [Backend\StaffToolsController::class, 'scorecard'])->name('scorecards.show');
             Route::get('customers/{customer}/timeline', [Backend\Corral\CorralToolsController::class, 'timeline'])->name('customers.timeline');
@@ -658,6 +663,7 @@ Route::prefix('admin')->group(function () {
                 Route::get('new', 'create')->name('.create');
                 Route::post('/', 'store')->name('.store');
                 Route::get('responses', 'responses')->name('.responses');
+                Route::get('trends', 'trends')->name('.trends');
                 Route::get('responses/{response}', 'response')->name('.responses.show');
                 Route::get('bank', 'bank')->name('.bank');
                 Route::get('bank/new', 'bankForm')->name('.bank.create');

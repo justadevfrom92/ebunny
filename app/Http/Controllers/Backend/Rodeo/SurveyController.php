@@ -10,6 +10,7 @@ use App\Models\SurveyCategory;
 use App\Models\SurveyQuestion;
 use App\Models\SurveyResponse;
 use App\Support\SurveyStats;
+use App\Support\SurveyTrends;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -192,6 +193,19 @@ class SurveyController extends Controller
             'complete' => $responses->count() ? (int) round(100 * $complete / $responses->count()) : null,
             'weeks' => $weeks, 'required' => $required->count(),
         ]);
+    }
+
+    /** Survey Trends: NPS and average scores month by month, and the scores that moved most */
+    public function trends(Request $request): View
+    {
+        $surveys = Survey::withCount('responses')->orderByDesc('responses_count')->orderBy('title')->get();
+        $survey = $surveys->firstWhere('id', (int) $request->query('survey')) ?? $surveys->first();
+        $survey?->load('questions');
+
+        return view('backend.rodeo.surveys.trends', ['surveys' => $surveys, 'survey' => $survey,
+            'months' => $survey ? SurveyTrends::monthly($survey) : collect(),
+            'scored' => $survey ? SurveyTrends::scored($survey) : collect(),
+            'movers' => $survey ? SurveyTrends::movers($survey) : collect()]);
     }
 
     /** One row per response, one column per question. */

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\LeaveReason;
 use App\Models\PromoCode;
+use App\Models\ReferralPayout;
 use App\Models\RewardRule;
 use App\Models\Signup;
 use App\Models\StarEntry;
@@ -77,9 +78,11 @@ class CustomerController extends Controller
 
         return view('backend.rodeo.customers.referrals', [
             'stats' => ['friends' => (clone $friends)->count(), 'active' => (clone $friends)->where('status', $active)->count(),
-                'stars' => (int) StarEntry::where('reason', 'like', (RewardRule::stars('referral')?->label ?? 'Referral').' %')->sum('stars')],
+                'stars' => (int) StarEntry::where('reason', 'like', (RewardRule::stars('referral')?->label ?? 'Referral').' %')->sum('stars'),
+                'credits' => 2 * (float) ReferralPayout::sum('amount')],
             'top' => $top,
             'items' => (clone $friends)->with('referrer')->latest('created_at')->latest('id')->paginate(10),
+            'payouts' => ReferralPayout::pluck('created_at', 'friend_id'),
             'rule' => RewardRule::stars('referral'),
         ]);
     }

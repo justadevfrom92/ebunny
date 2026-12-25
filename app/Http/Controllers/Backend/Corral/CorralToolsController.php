@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\CustomerTag;
 use App\Models\DoNotCall;
 use App\Models\Note;
+use App\Models\PlanTerm;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Support\CustomerTimeline;
@@ -16,6 +17,7 @@ use App\Support\History;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -86,6 +88,35 @@ class CorralToolsController extends Controller
         History::record(['model' => 'TicketCustomer_model', 'group' => 'Account Attributes', 'action' => 'updated', 'summary' => 'Bulk '.$data['do'].' on '.$customers->count().' accounts: '.($data['tag'] ?? str($data['body'] ?? '')->limit(80))]);
 
         return back()->with('status', $msg);
+    }
+
+    /** Contracts ending soon: who has renewed, who hasn't, and which reminders went out. */
+    public function expiry(Request $request): View
+    {
+        $windows = [30 => 'Next 30 days', 60 => 'Next 60 days', 90 => 'Next 90 days', 180 => 'Next 6 months', -30 => 'Ended in the last 30 days'];
+        $days = array_key_exists((int) $request->query('days'), $windows) ? (int) $request->query('days') : 60;
+        $show = in_array($request->query('show'), ['all', 'renewed', 'not-renewed'], true) ? $request->query('show') : 'all';
+        // Renewed: a plan ordered after this one, still to start (the month-to-month rows made with the first order don't count)
+        $renewedQ = fn ($q) => $q->whereExists(fn ($s) => $s->from('plan_terms as r')->whereColumn('r.customer_id', 'plan_terms.customer_id')
+            ->whereIn('r.status', ['pending', 'not started'])->whereColumn('r.ordered_at', '>', 'plan_terms.ordered_at'));
+        $base = PlanTerm::query()->whereNotNull('contract_end')
+            ->when($days > 0, fn ($q) => $q->where('status', 'current')->whereBetween('contract_end', [today(), today()->addDays($days)]))
+            ->when($days < 0, fn ($q) => $q->whereBetween('contract_end', [today()->addDays($days), today()->subDay()]))
+            ->whereHas('customer', fn ($q) => $q->whereNull('merged_into_id'));
+        $stats = ['ending' => (clone $base)->count(), 'renewed' => $renewedQ(clone $base)->count()];
+        $stats['not'] = $stats['ending'] - $stats['renewed'];
+        $months = PlanTerm::where('status', 'current')->whereBetween('contract_end', [today()->startOfMonth(), today()->addMonths(5)->endOfMonth()])
+            ->get(['contract_end'])->countBy(fn ($t) => $t->contract_end->format('Y-m'));
+        $terms = (clone $base)->with(['customer', 'plan'])
+            ->when($show === 'renewed', $renewedQ)
+            ->when($show === 'not-renewed', fn ($q) => $q->whereNot($renewedQ))
+            ->orderBy('contract_end', $days < 0 ? 'desc' : 'asc')->orderBy('id')->paginate(10)->withQueryString();
+        $ids = $terms->getCollection()->pluck('id');
+
+        return view('backend.corral.plan-expiry', ['terms' => $terms, 'windows' => $windows, 'days' => $days, 'show' => $show, 'stats' => $stats, 'months' => $months,
+            'renewals' => $terms->getCollection()->mapWithKeys(fn ($t) => [$t->id => PlanTerm::with('plan')->where('customer_id', $t->customer_id)
+                ->whereIn('status', ['pending', 'not started'])->where('ordered_at', '>', $t->ordered_at)->latest('ordered_at')->first()]),
+            'reminders' => DB::table('renewal_reminders')->whereIn('plan_term_id', $ids)->get()->groupBy('plan_term_id')]);
     }
 
     /** Accounts that look like the same customer. */

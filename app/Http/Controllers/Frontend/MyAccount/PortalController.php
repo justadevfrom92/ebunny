@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Bill;
 use App\Models\ContactLog;
 use App\Models\Customer;
+use App\Models\CustomerFile;
 use App\Models\EmailTemplate;
 use App\Models\Market;
 use App\Models\OptOut;
 use App\Models\PaymentMethod;
 use App\Models\Plan;
 use App\Models\PlanTerm;
+use App\Models\ReferralPayout;
 use App\Models\ScheduledPayment;
 use App\Models\WorkItem;
 use App\Models\ZipRange;
@@ -347,8 +349,12 @@ class PortalController extends Controller
         $c = $this->c($request)->load('plan');
         $offers = Renewals::offers($c, $catalog);   // Lando → Plan Groups "renew" (business: "business")
 
+        $signed = $c->planTerms()->whereNotNull('signed_at')->whereIn('status', ['current', 'pending'])->latest('signed_at')->first();
+
         return view('frontend.myaccount.plan', ['c' => $c, 'term' => $c->planTerms()->where('status', 'current')->first(),
-            'pending' => $c->planTerms()->where('status', 'pending')->with('plan')->first(), 'offers' => $offers]);
+            'pending' => $c->planTerms()->where('status', 'pending')->with('plan')->first(), 'offers' => $offers,
+            'toSign' => DocumentController::toSign($c)?->load('plan'), 'signed' => $signed,
+            'signedFile' => $signed ? CustomerFile::where('customer_id', $c->id)->where('kind', 'contract')->where('path', 'like', '%/contract-'.$signed->id.'.pdf')->first() : null]);
     }
 
     public function renew(Request $request): RedirectResponse
@@ -482,7 +488,10 @@ class PortalController extends Controller
     {
         $c = $this->c($request);
 
-        return view('frontend.myaccount.refer', ['c' => $c, 'referrals' => $c->referral_code ? Customer::where('referred_by', $c->referral_code)->get(['first_name', 'status', 'created_at']) : collect()]);
+        $referrals = $c->referral_code ? Customer::where('referred_by', $c->referral_code)->get(['id', 'first_name', 'status', 'created_at']) : collect();
+
+        return view('frontend.myaccount.refer', ['c' => $c, 'referrals' => $referrals,
+            'paid' => ReferralPayout::where('referrer_id', $c->id)->whereIn('friend_id', $referrals->pluck('id'))->pluck('amount', 'friend_id')]);
     }
 
     public function messages(Request $request): View

@@ -45,7 +45,7 @@ class RodeoSurveysTest extends TestCase
         $this->get(route('rodeo.surveys.categories'))->assertOk()->assertSee('Getting Started');
         $csv = $this->get(route('rodeo.surveys.export', $survey))->assertOk()->streamedContent();
         $this->assertStringContainsString('How likely are you to recommend us', $csv);
-        $this->assertSame(35, substr_count(trim($csv), "\n") + 1);   // header + 34 responses
+        $this->assertSame($survey->responses()->count() + 1, substr_count(trim($csv), "\n") + 1);   // header + one row per response
     }
 
     public function test_build_a_survey_from_the_bank_and_custom_questions(): void
@@ -115,7 +115,7 @@ class RodeoSurveysTest extends TestCase
         $groups = SurveyStats::byCategory($survey, $survey->responses()->get());
         $this->assertSame(['Overall Experience', 'Customer Service', 'Billing & Payments', 'Plans & Pricing', 'About You'], $groups->map(fn ($g) => $g['category']->name)->values()->all());
         $rating = $groups->first()['questions'][0];
-        $this->assertSame(34, $rating['count']);
+        $this->assertSame($survey->responses()->count(), $rating['count']);   // every sample response answers the 0–10 question
         $this->assertSame(SurveyStats::surveyNps($survey), $rating['nps']);
         $this->assertSame($rating['count'], array_sum($rating['bands']));
         $scale = $groups->first()['questions'][1];

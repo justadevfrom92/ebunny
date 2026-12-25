@@ -22,7 +22,10 @@
           @if (! empty($d['address']))<dt>Service address</dt><dd>{{ $d['address'] }} {{ $d['unit'] ?? '' }}<br>{{ $d['city'] }}, TX {{ $d['zip'] }}</dd>@endif
           @if (! empty($d['enrollment_type']))<dt>Type</dt><dd>{{ $d['enrollment_type'] === 'Move-In' ? 'Moving in on '.\Illuminate\Support\Carbon::parse($d['start_date'])->format('M j, Y') : 'Switching providers' }}</dd>@endif
           @if ($plan)<dt>Plan</dt><dd>{{ $plan->name }}</dd>@endif
-          @if (! empty($d['promo_code']))<dt>Promo code</dt><dd>{{ $d['promo_code'] }}</dd>@endif
+          @if (! empty($d['promo_code']))
+            @php $promoWhy = \App\Models\PromoCode::lookup($d['promo_code'])?->whyNot($d); @endphp
+            <dt>Promo code</dt><dd>{{ $d['promo_code'] }}@if ($promoWhy)<br><small class="promo-off">Not applied: {{ $promoWhy }}.</small>@endif</dd>
+          @endif
         </dl>
         @if (empty($d['address']))<p class="muted-text">Your order details show here as you go.</p>@endif
         @if ($step !== 'review')

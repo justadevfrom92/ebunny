@@ -287,7 +287,7 @@
         <div class="table-wrap"><table data-page="10"><tbody>@foreach ($c->files->sortByDesc('created_at') as $f)
             <tr class="click" data-href="{{ route('corral.files.show', $f) }}"><td style="width:18ch">{{ $f->created_at->format('n/j/Y g:i A') }}</td>
                 <td><a href="{{ route('corral.files.show', $f) }}">{{ $f->name }}</a></td>
-                <td class="muted">{{ strtoupper($f->kind) }}</td></tr>
+                <td class="muted">{{ strtoupper($f->kind) }}@if ($f->uploaded_by)<div class="help">From {{ $f->uploaded_by === 'Customer' ? 'the customer (My Account)' : $f->uploaded_by }}{{ $f->upload_type ? ': '.$f->upload_type : '' }}</div>@endif</td></tr>
         @endforeach</tbody></table></div>
     </div></div>
 
@@ -416,7 +416,8 @@
             @php $u = \App\Support\Records::url('plan_term', $t->id); @endphp<tr><td class="nowrap"><a href="{{ $u }}"><b>#{{ $t->id }}</b></a></td><td>{{ $t->ordered_at->format('Y-m-d H:i:s') }}</td><td>{{ $t->contract_start?->format('n/j/Y') ?? '—' }}</td><td>{{ $t->contract_end?->format('n/j/Y') ?? '—' }}</td>
                 <td>@include('backend.partials.pill', ['text' => $t->status === 'current' && $t->contract_start ? 'current - '.(int) $t->contract_start->diffInMonths(today()).' months in' : $t->status, 'tone' => ['current' => 'ok', 'ended' => ''][$t->status] ?? 'info'])</td>
                 <td>{{ number_format($t->rate_2000, 1) }} ¢ @ 2,000</td><td class="mono">{{ number_format($t->energy_charge, 8) }}</td>
-                <td>{{ $t->plan?->name }}<br><span class="mono help">{{ $t->rate_class }}</span></td>
+                <td>{{ $t->plan?->name }}<br><span class="mono help">{{ $t->rate_class }}</span>
+                    @if ($t->signed_at)<div class="help">Signed {{ $t->signed_at->setTimezone('America/Chicago')->format('n/j/Y g:i A') }} by {{ $t->signed_name }} · IP {{ $t->signed_ip }}</div>@elseif (in_array($t->status, ['current', 'pending'], true))<div class="help">Not signed</div>@endif</td>
                 <td><form method="post" action="{{ route('corral.plan-terms.action', $t) }}" class="form-row">@csrf
                     <select name="do" aria-label="Plan action" data-reveal-when="edit-rate"><option value="welcome">Send Welcome Packet</option><option value="new-welcome">Send New Welcome Packet</option>@if ($t->status !== 'current')<option value="activate">Activate</option>@endif<option value="edit-rate">Edit Rate</option></select>
                     <input name="energy_charge" type="number" step="0.00000001" min="0" value="{{ $t->energy_charge }}" aria-label="Energy charge" style="width:12ch" hidden>

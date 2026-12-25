@@ -7,6 +7,9 @@
 |   slug => [product name, short description, price / terms, how: self | call | link route]
 */
 return [
+    // My Account → Documents: what a customer can say a document is
+    'upload_types' => ['Proof of identity', 'Lease or deed', 'Medical certificate', 'Letter of credit', 'Proof of income', 'Utility bill', 'Other'],
+
     'products' => [
         'autopay' => ['AutoPay', 'Pay your bill automatically on the due date with your default payment method.', 'Free', 'self'],
         'paperless-billing' => ['Paperless Billing', 'Get your bill by email instead of by mail.', 'Free', 'self'],
@@ -14,7 +17,7 @@ return [
         'balanced-billing' => ['Balanced Billing', 'Pay about the same amount every month, averaged over your last 12 months of use.', 'Free', 'self'],
         'combined-billing' => ['Combined Billing', 'One bill for all of your accounts, with one due date.', 'Free, for customers with more than one account', 'call'],
         'rangler-rewards' => ['Rangler Rewards', 'Earn stars for paying on time, AutoPay and referrals, and spend them on bill credits and gift cards.', 'Free', 'myaccount.rewards'],
-        'refer-a-friend' => ['Refer-A-Friend', 'Share your link; you both get a bill credit when your friend signs up.', '$50 credit each', 'myaccount.refer'],
+        'refer-a-friend' => ['Refer-A-Friend', 'Share your link; you both get a bill credit once your friend\'s service is on.', '$'.env('REFERRAL_CREDIT', 50).' credit each', 'myaccount.refer'],
         'peak-perks' => ['Peak Perks', 'Earn bill credits for using less electricity during peak demand events.', 'Free; credits each summer', 'self'],
         'peak-perks-plus' => ['Peak Perks+', 'Peak Perks with a smart thermostat that adjusts itself during events, for bigger credits.', 'Free with a qualifying thermostat', 'self'],
         'ecobee' => ['ecobee', 'A smart thermostat, shipped to you and set up for Peak Perks+.', '$0 down, $5.99/mo for 24 months', 'call'],

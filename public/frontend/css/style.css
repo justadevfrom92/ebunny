@@ -1042,3 +1042,5 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 .pd-steps li.off::before { border-color: #d92d20; background: #d92d20; }
 .pd-steps li > span:first-child { display: inline-block; min-width: 3.6em; font-variant-numeric: tabular-nums; }
 .pd-card { border-left: 4px solid #d92d20; }
+.co-summary .promo-off { color: var(--bad); font-weight: 600; }
+.doc-table td a { word-break: break-all; } .sign-card .check { display: flex; gap: 8px; align-items: flex-start; }

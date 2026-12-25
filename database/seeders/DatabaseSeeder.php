@@ -54,6 +54,7 @@ class DatabaseSeeder extends Seeder
             CustomerMessagesSeeder::class,   // receipts already sent, Spanish versions, a card and a move date coming up
             CorralToolsSeeder::class,   // a past-due account, a duplicate, Do Not Call numbers, assigned queue items, contact changes
             StaffToolsSeeder::class,    // scheduled exports, quiet hours, a shared sign-in alert, unused staff accounts
+            MarketingToolsSeeder::class, // promo limits, referral credits, a customer upload, signed contracts, a year of survey answers
             AdminNotificationSeeder::class,   // last: points at tickets, reports, files, emails and campaigns
         ]);
     }

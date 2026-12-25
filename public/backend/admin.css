@@ -1112,3 +1112,18 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 .bulk-bar span { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 .bulk-bar .bulk-note { min-width: 0; width: min(360px, 100%); }
 .check-col { width: 34px; }
+/* Plan Expiry: contracts ending by month */
+.expiry-months { display: grid; gap: 8px; }
+.expiry-months .em { display: grid; grid-template-columns: 9ch 1fr 6ch; gap: 12px; align-items: center; }
+.expiry-months .em-bar { height: 10px; background: var(--line, #e5e7eb); border-radius: 5px; overflow: hidden; }
+.expiry-months .em-bar i { display: block; height: 100%; background: var(--cyan, #00aeef); }
+.expiry-months b { text-align: right; }
+/* Survey Trends: NPS over responses, month by month */
+.trend-chart { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; align-items: end; }
+.trend-chart .tc-col { display: grid; gap: 4px; text-align: center; }
+.trend-chart .tc-col b { font-size: .95rem; } .trend-chart .tc-col b.good { color: var(--ok, #15803d); } .trend-chart .tc-col b.bad { color: var(--bad, #b91c1c); } .trend-chart .tc-col b.muted { color: var(--muted, #6b7280); font-weight: 400; }
+.trend-chart .tc-bar { height: 90px; display: flex; align-items: flex-end; background: var(--bg-soft, #f3f4f6); border-radius: 4px; overflow: hidden; }
+.trend-chart .tc-bar i { display: block; width: 100%; background: var(--cyan, #00aeef); min-height: 2px; }
+.trend-chart .tc-col span { font-size: .78rem; display: grid; } .trend-chart .tc-col small { color: var(--muted, #6b7280); }
+.trend-up { color: var(--ok, #15803d); font-weight: 700; } .trend-down { color: var(--bad, #b91c1c); font-weight: 700; }
+@media (max-width: 600px) { .trend-chart { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Customer;
 use App\Models\Plan;
 use App\Models\PlanTerm;
+use App\Models\PromoCode;
 use App\Models\QueueLog;
 use App\Models\ServiceAddress;
 use App\Models\User;
@@ -36,6 +37,12 @@ class Enrollment
         return DB::transaction(function () use ($d, $source, $by, $note) {
             $plan = Plan::findOrFail($d['plan_id']);
             $parts = explode(' ', trim($d['name']), 2);
+            // A promo code it can't use (ended, used up, new customers only) comes off the order, with a note why
+            $promoNote = null;
+            if (($promo = PromoCode::lookup($d['promo_code'] ?? null)) && $why = $promo->whyNot($d)) {
+                $promoNote = 'Promo code '.$promo->code.' not applied: '.$why.'.';
+                $d['promo_code'] = null;
+            }
             $c = Customer::create([
                 'account' => (string) ((int) Customer::max('account') + 1373),
                 'ticket' => now()->format('YmdHisv').random_int(100, 999),
@@ -71,6 +78,7 @@ class Enrollment
             QueueLog::create(['customer_id' => $c->id, 'queue' => 'QueueCartSubmitted', 'entered_at' => now(), 'user_id' => $by?->id]);
             $c->notes()->create(['user_id' => $by?->id, 'author' => $by?->name ?? 'System',
                 'body' => $note ?? 'Enrollment submitted via '.$source.'.']);
+            $promoNote && $c->notes()->create(['user_id' => $by?->id, 'author' => $by?->name ?? 'System', 'body' => $promoNote, 'category' => 'Enrollment']);
             WorkItem::create(['queue' => 'unprocessed-orders', 'customer_id' => $c->id, 'summary' => 'Send enrollment to the utility']);
 
             return $c;

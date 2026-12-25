@@ -43,6 +43,7 @@ return [
                     ['Notes Search', 'corral.notes.search'],
                     ['Duplicate Accounts', 'corral.duplicates'],
                     ['Do Not Call', 'corral.dnc'],
+                    ['Plan Expiry', 'corral.plan-expiry'],
                     ['Staff Scorecards', 'corral.scorecards', null, [], 'leads'],
                 ],
                 'CRM' => [
@@ -246,6 +247,7 @@ return [
                 ],
                 'Surveys' => [
                     ['All Surveys', 'rodeo.surveys'],
+                    ['Survey Trends', 'rodeo.surveys.trends'],
                     ['Survey Emails', 'rodeo.survey-emails'],
                     ['New Survey', 'rodeo.surveys.create'],
                     ['Responses', 'rodeo.surveys.responses'],
@@ -408,6 +410,7 @@ return [
         'unprocessed-autopays' => ['Unprocessed Autopays', 'AutoPay drafts that did not run'],
         'unprocessed-bills' => ['Unprocessed Bills', 'Bills received but not generated'],
         'unprocessed-orders' => ['Unprocessed Orders', 'Orders waiting to be sent to the utility'],
+        'customer-uploads' => ['Customer Uploads', 'Documents customers sent from My Account: look them over and add what\'s needed to the account'],
         'past-due-disconnects' => ['Past Due Disconnects', 'Past the disconnect date on the notice and still unpaid: review before asking the utility to disconnect'],
     ],
 
@@ -447,6 +450,7 @@ return [
         'et:move-reminders' => ['Remind customers a few days before their service starts or ends at an address', '40 14 * * *'],
         'et:card-expiring' => ['Remind customers when the card that pays with AutoPay is about to expire', '50 14 * * *'],
         'et:past-due' => ['Past-due reminders, disconnect notices, and the review queue for accounts past their disconnect date', '5 15 * * *'],
+        'et:referral-payouts' => ['Refer-a-Friend bill credits once the friend\'s service is on', '35 15 * * *'],
         'et:shared-logins' => ['Warn when a staff account is active from two places at once', '*/15 * * * *'],
         'et:unused-staff' => ['Tell Sheriff about staff accounts nobody has signed in to lately', '20 14 * * 1'],
         'et:scheduled-exports' => ['Email scheduled exports (saved searches and reports) as CSV', '2 * * * *'],

@@ -17,7 +17,7 @@ class PlanTerm extends Model
 
     protected function casts(): array
     {
-        return ['ordered_at' => 'datetime', 'contract_start' => 'date', 'contract_end' => 'date', 'energy_charge' => 'float', 'rate_2000' => 'float'];
+        return ['ordered_at' => 'datetime', 'signed_at' => 'datetime', 'contract_start' => 'date', 'contract_end' => 'date', 'energy_charge' => 'float', 'rate_2000' => 'float'];
     }
 
     public function customer(): BelongsTo

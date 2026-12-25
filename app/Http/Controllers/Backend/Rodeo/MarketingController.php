@@ -263,8 +263,9 @@ class MarketingController extends Controller
     {
         $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
         $data = $request->validate(['code' => ['required', 'regex:/^[A-Z0-9_-]{3,30}$/'], 'description' => ['required', 'string', 'max:150'], 'credit' => ['required', 'numeric', 'min:0', 'max:1000'],
-            'starts_on' => ['nullable', 'date'], 'ends_on' => ['nullable', 'date', 'after_or_equal:starts_on'], 'active' => ['boolean']]);
-        PromoCode::updateOrCreate(['code' => $data['code']], ['active' => $request->boolean('active', true)] + $data);
+            'starts_on' => ['nullable', 'date'], 'ends_on' => ['nullable', 'date', 'after_or_equal:starts_on'], 'active' => ['boolean'],
+            'max_uses' => ['nullable', 'integer', 'min:1', 'max:1000000'], 'new_customers_only' => ['boolean']]);
+        PromoCode::updateOrCreate(['code' => $data['code']], ['active' => $request->boolean('active', true), 'new_customers_only' => $request->boolean('new_customers_only'), 'max_uses' => $data['max_uses'] ?? null] + $data);
 
         return redirect()->route('caboose.channels')->with('status', 'Promo code '.$data['code'].' saved. Website links use ?promo='.$data['code']);
     }
