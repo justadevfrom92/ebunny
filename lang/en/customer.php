@@ -31,4 +31,7 @@ return [
 
     'win_back' => 'Hi :name, we miss having you with us. :offer:code Come back any time: :url',
     'win_back_code' => ' Use code :code when you sign up.',
+    'past_due_reminder' => 'Hi :name, your $:amount bill was due :due. Your balance is $:balance. Pay in My Account: :url',
+    'past_due_notice' => 'DISCONNECT NOTICE: :name, account :account is past due $:balance (bill due :due). Pay by :date to keep your service on. Your service may be disconnected on or after :date. Pay: :url or call :phone if you need help, such as a payment arrangement.',
+    'past_due_final' => 'Final reminder, :name: your service may be disconnected on or after :date unless the past-due $:balance is paid. Pay now: :url or call :phone.',
 ];

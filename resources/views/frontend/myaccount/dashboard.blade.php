@@ -12,6 +12,18 @@
     <div class="ma-stat"><span>Rewards</span><strong>{{ number_format($c->stars) }} ★</strong><small>stars to spend</small>
       <a class="btn btn-outline btn-block" href="{{ route('myaccount.rewards') }}">Redeem</a></div>
   </div>
+  @if ($pastDue = \App\Support\PastDue::bill($c))
+    @php $pdSteps = \App\Support\PastDue::timeline($pastDue); $offOn = $pdSteps->firstWhere('kind', 'disconnect')['date']; @endphp
+    <div class="co-card pd-card" style="margin-bottom:20px">
+      <h3>Your account is past due</h3>
+      <p>Your bill due {{ $pastDue->due_on->format('M j, Y') }} hasn't been paid. Your balance is <b>${{ number_format((float) $c->balance, 2) }}</b>.
+        Pay before <b>{{ $offOn->format('M j, Y') }}</b> to keep your service on.</p>
+      <ol class="pd-steps">@foreach ($pdSteps->where('kind', '!=', 'queue') as $st)
+        <li @class(['done' => $st['done'] && $st['kind'] !== 'disconnect', 'off' => $st['kind'] === 'disconnect'])><span>{{ $st['date']->format('M j') }}</span> {{ $st['kind'] === 'disconnect' ? 'Service may be disconnected on or after this date' : $st['label'] }}</li>
+      @endforeach</ol>
+      <div class="ma-actions" style="margin-top:12px"><a class="btn" href="{{ route('myaccount.pay') }}">Pay Now</a> <a class="btn btn-outline" href="{{ route('myaccount.support') }}">Ask about a payment arrangement</a></div>
+    </div>
+  @endif
   @php $properties = auth('customer')->user()->properties(); @endphp
   @if ($properties->count() > 1)
     <div class="co-card" style="margin-bottom:20px"><h3>Your {{ auth('customer')->user()->type === 'Residential' ? 'Accounts' : 'Properties' }}</h3>

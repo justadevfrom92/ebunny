@@ -27,6 +27,7 @@ class AdminNotification extends Model
         'security' => ['Security', 'Your account signed in from a new browser or IP address; and Sheriff: someone reported a sign-in they don\'t recognize', '🔒'],
         'payment-plan' => ['Missed plan payments', 'A payment arrangement or deferred payment plan you set up missed an installment; and Leads: every missed one', '📅'],
         'follow-up' => ['Overdue follow-ups', 'Your CRM follow-ups that are past due; and Leads: the team\'s overdue follow-ups', '⏰'],
+        'queue' => ['Queue items for you', 'Someone assigned you an item in a Corral exception queue', '📥'],
         'health' => ['System health', 'Sheriff: a heartbeat check goes bad, and when it\'s healthy again', '❤'],
     ];
 

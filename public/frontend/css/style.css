@@ -1032,3 +1032,13 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
   .bw-table tfoot th { border-top: 0; }
   .bw-table tfoot tr { border-top: 2px solid #98a2b3; border-bottom: 0; }
 }
+
+/* Past due: the steps after the due date, with dates */
+.pd-steps { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pd-steps li { position: relative; padding-left: 18px; font-size: .9rem; }
+.pd-steps li::before { content: ""; position: absolute; left: 2px; top: .45em; width: 8px; height: 8px; border-radius: 50%; border: 2px solid #98a2b3; background: #fff; }
+.pd-steps li.done::before { background: #98a2b3; }
+.pd-steps li.off { font-weight: 700; color: #b42318; }
+.pd-steps li.off::before { border-color: #d92d20; background: #d92d20; }
+.pd-steps li > span:first-child { display: inline-block; min-width: 3.6em; font-variant-numeric: tabular-nums; }
+.pd-card { border-left: 4px solid #d92d20; }

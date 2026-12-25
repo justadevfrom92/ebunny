@@ -64,7 +64,17 @@
     </div>
 
     <div class="panel"><div class="panel-head"><h2>{{ $searched ? 'Search Results' : 'Recent Accounts' }}</h2><span class="muted">Showing {{ $results->count() ? number_format($results->firstItem()).'–'.number_format($results->lastItem()) : 0 }} of {{ number_format($total) }}</span></div>
-        @include('backend.corral.customers._rows', ['customers' => $results, 'empty' => 'No accounts match. Try fewer filters.'])
+        @if ($results->count())
+        <form method="post" action="{{ route('corral.customers.bulk') }}" id="bulk" class="bulk-bar">@csrf
+            <b>With the picked accounts:</b>
+            <select name="do" aria-label="Do" data-bulk-do><option value="tag">Add a tag</option><option value="note">Add a note</option></select>
+            <span data-bulk="tag"><input name="tag" list="bulk-tags" maxlength="40" placeholder="Tag" aria-label="Tag"><datalist id="bulk-tags">@foreach ($tags as $t)<option value="{{ $t }}">@endforeach</datalist></span>
+            <span data-bulk="note" hidden><select name="category" aria-label="Note category">@foreach (array_keys(config('corral.note_categories')) as $cat)<option>{{ $cat }}</option>@endforeach</select>
+                <input name="body" maxlength="2000" placeholder="Note" aria-label="Note" class="bulk-note"></span>
+            <button class="btn sm cyan">Apply</button>
+        </form>
+        @endif
+        @include('backend.corral.customers._rows', ['customers' => $results, 'empty' => 'No accounts match. Try fewer filters.', 'bulk' => true])
         @include('backend.partials.pager', ['p' => $results])
     </div>
 @endsection

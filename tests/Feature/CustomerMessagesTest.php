@@ -12,6 +12,7 @@ use App\Models\SmsReply;
 use App\Models\User;
 use App\Support\CustomerReminders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class CustomerMessagesTest extends TestCase
@@ -86,7 +87,7 @@ class CustomerMessagesTest extends TestCase
 
     public function test_expiring_autopay_card_gets_one_reminder_per_expiry(): void
     {
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-03-12 12:00'));   // a card marked 03/2027 works through 3/31
+        $this->travelTo(Carbon::parse('2027-03-12 12:00'));   // a card marked 03/2027 works through 3/31
         $c = $this->customer();
         PaymentMethod::query()->update(['autopay' => false]);
         $m = PaymentMethod::create(['customer_id' => $c->id, 'type' => 'Credit Card', 'last4' => '5151', 'expires' => '03/2027', 'vendor' => 'Stripe', 'autopay' => true]);

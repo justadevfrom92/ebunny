@@ -232,6 +232,14 @@ Route::prefix('admin')->group(function () {
             Route::post('customers/{customer}/bookmark', [Backend\Corral\CustomerController::class, 'bookmark'])->name('customers.bookmark');
             Route::post('customers/{customer}/notes', [Backend\Corral\CustomerController::class, 'addNote'])->name('customers.notes');
             Route::post('notes/{note}/pin', [Backend\Corral\CustomerToolsController::class, 'pin'])->name('notes.pin');
+            Route::get('notes', [Backend\Corral\CorralToolsController::class, 'notes'])->name('notes.search');
+            Route::get('customers/{customer}/timeline', [Backend\Corral\CorralToolsController::class, 'timeline'])->name('customers.timeline');
+            Route::post('customers/bulk', [Backend\Corral\CorralToolsController::class, 'bulk'])->name('customers.bulk');
+            Route::get('duplicates', [Backend\Corral\CorralToolsController::class, 'duplicates'])->name('duplicates');
+            Route::get('do-not-call', [Backend\Corral\CorralToolsController::class, 'dnc'])->name('dnc');
+            Route::post('do-not-call', [Backend\Corral\CorralToolsController::class, 'dncStore'])->name('dnc.store');
+            Route::delete('do-not-call/{number}', [Backend\Corral\CorralToolsController::class, 'dncDestroy'])->name('dnc.destroy');
+            Route::post('work-items/{item}/assign', [Backend\Corral\CorralToolsController::class, 'assign'])->name('queues.assign');
             Route::post('customers/{customer}/tags', [Backend\Corral\CustomerToolsController::class, 'addTag'])->name('customers.tags.add');
             Route::delete('tags/{tag}', [Backend\Corral\CustomerToolsController::class, 'removeTag'])->name('tags.remove');
             Route::post('saved-searches', [Backend\Corral\CustomerToolsController::class, 'saveSearch'])->name('searches.store');

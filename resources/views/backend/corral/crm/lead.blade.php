@@ -28,7 +28,7 @@
             <dt>Name</dt><dd>{{ $lead->name }}{{ $lead->title ? ', '.$lead->title : '' }}</dd>
             @if ($lead->company)<dt>Business</dt><dd>{{ $lead->company }}</dd>@endif
             <dt>Email</dt><dd>@if ($lead->email)<a href="mailto:{{ $lead->email }}">{{ $lead->email }}</a>@else — @endif</dd>
-            <dt>Phone</dt><dd>@if ($lead->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $lead->phone) }}">{{ $lead->phone }}</a>@else — @endif</dd>
+            <dt>Phone</dt><dd>@if ($lead->phone && \App\Models\DoNotCall::has($lead->phone)){{ $lead->phone }} @include('backend.partials.pill', ['text' => 'Do not call', 'tone' => 'bad'])@elseif ($lead->phone)<a href="tel:{{ preg_replace('/[^0-9+]/', '', $lead->phone) }}">{{ $lead->phone }}</a>@else — @endif</dd>
             <dt>City</dt><dd>{{ $lead->city ?? '—' }}{{ $lead->market ? ' · '.$lead->market->name : '' }}</dd>
         </dl></div></div>
         <div class="panel"><div class="panel-head"><h2>Opportunity</h2></div><div class="panel-body"><dl class="kv">

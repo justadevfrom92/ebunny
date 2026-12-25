@@ -11,7 +11,8 @@
         'sub' => 'Account <span class="mono">'.e($c->account).'</span> · Ticket <span class="mono">'.e($c->ticket).'</span> · '
             .view('backend.partials.pill', ['text' => $c->status, 'tone' => $c->statusTone()])->render(),
         'actions' => '<form method="post" action="'.route('corral.customers.bookmark', $c).'" class="inline">'.csrf_field().'<button class="btn ghost">'.($bookmarked ? '★ Bookmarked' : '☆ Bookmark').'</button></form>'
-            .'<a class="btn ghost" href="'.route('corral.customers.ticket', $c).'">Account Ticket</a>',
+            .'<a class="btn ghost" href="'.route('corral.customers.ticket', $c).'">Account Ticket</a>'
+            .'<a class="btn ghost" href="'.route('corral.customers.timeline', $c).'">Timeline</a>',
     ])
 
     <nav class="jump" aria-label="Sections">
@@ -83,6 +84,12 @@
                     <dt>{{ $pp->kind }}</dt><dd><a href="{{ route('corral.payment-plans.show', $pp) }}">#{{ $pp->id }}</a> ${{ number_format($pp->paid(), 2) }} of ${{ number_format((float) $pp->total, 2) }} paid
                         @if ($ppNext)<div @class(['help', 'bad-text' => $ppNext->missed_at])>{{ $ppNext->missed_at ? 'Missed' : 'Next' }}: ${{ number_format((float) $ppNext->amount, 2) }} due {{ $ppNext->due_on->format('n/j/Y') }}</div>@endif</dd>
                 @endforeach
+                @if ($pastDue = \App\Support\PastDue::bill($c))
+                    <dt>Past Due</dt><dd><b class="bad-text">Bill {{ $pastDue->reference }} due {{ $pastDue->due_on->format('n/j/Y') }}</b>
+                        <ol class="pd-steps">@foreach (\App\Support\PastDue::timeline($pastDue) as $st)
+                            <li @class(['done' => $st['done'], 'off' => $st['kind'] === 'disconnect'])><span>{{ $st['date']->format('n/j') }}</span> {{ $st['label'] }}@if ($st['done'] && $st['kind'] !== 'due') <span class="muted">(done)</span>@endif</li>
+                        @endforeach</ol></dd>
+                @endif
                 @if ($c->balanced_amount)<dt>Balanced Billing</dt><dd>{{ $money($c->balanced_amount) }} a month<div class="help">since {{ $c->balanced_since?->format('n/j/Y') }}</div></dd>@endif</dl>
             <div class="actions" style="margin:12px 0">
                 <a class="btn sm" href="{{ route('corral.customers.action', [$c, 'make-payment']) }}">Make Payment</a>
@@ -146,13 +153,24 @@
                 <dt>First Name</dt><dd>{{ $c->first_name }}</dd>
                 <dt>Last Name</dt><dd>{{ $c->last_name }}</dd>
                 <dt>Email</dt><dd>{{ $c->email }}</dd>
-                <dt>Phone</dt><dd>@include('backend.partials.phone-actions', ['phone' => $c->phone, 'c' => $c])</dd>
+                <dt>Phone</dt><dd>@include('backend.partials.phone-actions', ['phone' => $c->phone, 'c' => $c])
+                    @if ($c->phone && \App\Models\DoNotCall::has($c->phone))
+                        @php $dnc = \App\Models\DoNotCall::where('phone', \App\Models\DoNotCall::digits($c->phone))->first(); @endphp
+                        <div class="help">@include('backend.partials.pill', ['text' => 'Do not call', 'tone' => 'bad']) {{ $dnc?->reason }}
+                            <form method="post" action="{{ route('corral.dnc.destroy', $dnc) }}" class="inline" data-confirm="Take {{ $c->phone }} off Do Not Call?|Staff will see the call button for this number again.|Take Off">@csrf @method('delete')<button class="link-btn">[ take off ]</button></form></div>
+                    @elseif ($c->phone)
+                        <form method="post" action="{{ route('corral.dnc.store') }}" class="inline" data-confirm="Add {{ $c->phone }} to Do Not Call?|The call button is hidden for this number and call backs can't be booked to it. Texts and emails still go out.|Add">@csrf<input type="hidden" name="phone" value="{{ $c->phone }}"><input type="hidden" name="customer_id" value="{{ $c->id }}"><input type="hidden" name="reason" value="Customer asked"><button class="link-btn">[ do not call ]</button></form>
+                    @endif</dd>
                 <dt>Phone type</dt><dd>{{ $c->phone_type ?? '—' }}</dd>
                 <dt>Texts</dt><dd>{{ \App\Support\TextHours::windowLabel($c) }} their time{{ $c->text_start_hour === null ? ' (usual)' : '' }} <a href="{{ route('corral.customers.action', [$c, 'text-hours']) }}">[ change ]</a></dd>
                 <dt>SSN</dt><dd class="mono">{{ $c->ssn_last4 ? '***-**-'.$c->ssn_last4 : '—' }}</dd>
                 <dt>TEC Score</dt><dd>{{ $c->tec_score ?? '—' }}</dd>
                 <dt>Status Info</dt><dd>{{ $c->status_info ?? '—' }}</dd>
-                <dt>Language</dt><dd>{{ $c->language }}</dd>
+                <dt>Language</dt><dd>{{ $c->language }} <a href="{{ route('corral.customers.action', [$c, 'language']) }}">[ change ]</a></dd>
+                @php $contactChanges = \App\Support\CustomerTimeline::contactChanges($c); @endphp
+                <dt>Contact Changes</dt><dd>@if ($contactChanges->isEmpty())<span class="muted">(none)</span>@else
+                    @foreach ($contactChanges->take(3) as $ch)<div>{{ $ch['label'] }}: {{ Str::limit($ch['old'] ?: '(blank)', 30) }} → <b>{{ Str::limit($ch['new'] ?: '(blank)', 30) }}</b><div class="help">{{ $ch['at']->format('n/j/Y g:i A') }} · {{ $ch['who'] }}</div></div>@endforeach
+                    <a href="{{ route('corral.customers.timeline', [$c, 'type' => 'change']) }}">[ all {{ $contactChanges->count() }} ]</a>@endif</dd>
                 <dt>Username</dt><dd>{{ $c->username ?? '—' }} <a href="{{ route('corral.customers.action', [$c, 'reset-login']) }}">[ reset ]</a></dd>
                 <dt>Linked Accounts</dt><dd>{{ collect($c->linked_accounts)->implode(', ') ?: '(none)' }}</dd>
                 <dt>Authorized Users</dt><dd>

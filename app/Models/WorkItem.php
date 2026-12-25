@@ -16,7 +16,7 @@ class WorkItem extends Model
 
     protected function casts(): array
     {
-        return ['resolved_at' => 'datetime'];
+        return ['resolved_at' => 'datetime', 'assigned_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo
@@ -27,6 +27,11 @@ class WorkItem extends Model
     public function resolver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'resolved_by');
+    }
+
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
     }
 
     public function scopeOpen(Builder $query): void

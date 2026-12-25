@@ -100,7 +100,7 @@
                         </select>
                         @break
                     @default
-                        <input id="f-{{ $name }}" name="{{ $name }}" maxlength="200" value="{{ old($name) }}" required>
+                        <input id="f-{{ $name }}" name="{{ $name }}" maxlength="200" value="{{ old($name, request()->query($name)) }}" required>
                 @endswitch
             @empty
                 @unless ($needsApproval)<p style="grid-column:1/-1">Run <b>{{ $label }}</b> on {{ $c->name }}'s account? A note is added to the account with your name.</p>@endunless

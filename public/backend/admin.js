@@ -561,3 +561,21 @@
     });
   });
 })();
+
+// Customer Search bulk bar: "pick all" checkbox, and the fields for the chosen action (tag or note)
+(function () {
+  document.querySelectorAll('[data-check-all]').forEach(function (all) {
+    all.addEventListener('change', function () {
+      all.closest('table').querySelectorAll('input[name="' + all.dataset.checkAll + '"]').forEach(function (b) { b.checked = all.checked; });
+    });
+  });
+  document.querySelectorAll('[data-bulk-do]').forEach(function (s) {
+    var show = function () {
+      s.form.querySelectorAll('[data-bulk]').forEach(function (el) {
+        el.hidden = el.dataset.bulk !== s.value;
+        el.querySelectorAll('input, select').forEach(function (i) { i.disabled = el.hidden; });
+      });
+    };
+    s.addEventListener('change', show); show();
+  });
+})();

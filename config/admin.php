@@ -40,6 +40,9 @@ return [
                     ['Lead Approvals', 'corral.approvals', 'approvals_pending'],
                     ['Payment Plans', 'corral.payment-plans', 'plans_missed'],
                     ['SMS Replies', 'corral.sms-replies'],
+                    ['Notes Search', 'corral.notes.search'],
+                    ['Duplicate Accounts', 'corral.duplicates'],
+                    ['Do Not Call', 'corral.dnc'],
                 ],
                 'CRM' => [
                     ['Pipeline', 'corral.crm.pipeline'],
@@ -392,6 +395,7 @@ return [
         'unprocessed-autopays' => ['Unprocessed Autopays', 'AutoPay drafts that did not run'],
         'unprocessed-bills' => ['Unprocessed Bills', 'Bills received but not generated'],
         'unprocessed-orders' => ['Unprocessed Orders', 'Orders waiting to be sent to the utility'],
+        'past-due-disconnects' => ['Past Due Disconnects', 'Past the disconnect date on the notice and still unpaid: review before asking the utility to disconnect'],
     ],
 
     // Rows are stored in the reference_rows table.
@@ -429,6 +433,7 @@ return [
         'et:payment-receipts' => ['Text customers a receipt for each successful payment', '*/10 * * * *'],
         'et:move-reminders' => ['Remind customers a few days before their service starts or ends at an address', '40 14 * * *'],
         'et:card-expiring' => ['Remind customers when the card that pays with AutoPay is about to expire', '50 14 * * *'],
+        'et:past-due' => ['Past-due reminders, disconnect notices, and the review queue for accounts past their disconnect date', '5 15 * * *'],
         'et:bill-shock' => ['Warn customers whose next bill is on pace to be much higher than usual', '25 15 * * *'],
         'et:payment-plans' => ['Mark payment plan installments paid or missed, and tell staff about missed ones', '10 12 * * *'],
         'et:win-back' => ['Send win-back offers to former customers', '15 16 * * *'],

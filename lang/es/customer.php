@@ -28,4 +28,7 @@ return [
 
     'win_back' => 'Hola :name, le extrañamos. :offer:code Vuelva cuando quiera: :url',
     'win_back_code' => ' Use el código :code al inscribirse.',
+    'past_due_reminder' => 'Hola :name, su factura de $:amount venció el :due. Su saldo es de $:balance. Pague en Mi Cuenta: :url',
+    'past_due_notice' => 'AVISO DE DESCONEXIÓN: :name, la cuenta :account tiene un saldo vencido de $:balance (factura con vencimiento el :due). Pague antes del :date para mantener su servicio. Su servicio puede ser desconectado a partir del :date. Pague: :url o llame al :phone si necesita ayuda, como un arreglo de pago.',
+    'past_due_final' => 'Último aviso, :name: su servicio puede ser desconectado a partir del :date si no se paga el saldo vencido de $:balance. Pague ahora: :url o llame al :phone.',
 ];

@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\CustomerFlag;
 use App\Models\CustomerProduct;
 use App\Models\CustomerTag;
+use App\Models\DoNotCall;
 use App\Models\EmailSuppression;
 use App\Models\ErcotTransaction;
 use App\Models\LeaveReason;
@@ -428,6 +429,9 @@ class AccountActions
     /** Book a call back (Corral → Call Backs) */
     public function scheduleCallback(array $in): string
     {
+        if (DoNotCall::has($this->c->phone)) {
+            throw ValidationException::withMessages(['day' => $this->c->phone.' is on the Do Not Call list, so a call back can\'t be booked to it.']);
+        }
         $at = Callback::at($in['day'], $in['time']);
         if (! $at) {
             throw ValidationException::withMessages(['time' => 'That time can\'t be booked: pick a later time on a business day.']);
