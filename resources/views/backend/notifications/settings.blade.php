@@ -18,6 +18,20 @@
         <div class="panel-body"><button class="btn cyan">Save Settings</button></div>
     </form>
 
+    <form method="post" action="{{ route('admin.settings.quiet') }}" class="panel" id="quiet">@csrf @method('put')
+        <div class="panel-head"><h2>Quiet Hours</h2>@if ($user->quietLabel())<span class="muted">{{ $user->quietLabel() }}</span>@endif</div>
+        <div class="panel-body form-stack">
+            <div class="help">Notifications that come in during your quiet hours show up when they end. {{ collect(config('admin.urgent_notifications'))->map(fn ($k) => \App\Models\AdminNotification::KINDS[$k][0] ?? $k)->implode(', ') }} still come through right away.</div>
+            <label class="check"><input type="checkbox" name="quiet" value="1" @checked(old('quiet', $user->quiet_start !== null))> Quiet hours on</label>
+            <div class="form-row">
+                <div class="field"><label for="q-start">From</label><select id="q-start" name="quiet_start">@foreach (range(0, 23) as $h)<option value="{{ $h }}" @selected((int) old('quiet_start', $user->quiet_start ?? 18) === $h)>{{ \Illuminate\Support\Carbon::today()->setTime($h, 0)->format('g A') }}</option>@endforeach</select></div>
+                <div class="field"><label for="q-end">To</label><select id="q-end" name="quiet_end">@foreach (range(0, 23) as $h)<option value="{{ $h }}" @selected((int) old('quiet_end', $user->quiet_end ?? 8) === $h)>{{ \Illuminate\Support\Carbon::today()->setTime($h, 0)->format('g A') }}</option>@endforeach</select></div>
+            </div>
+            <div class="help">Central time.</div>
+            <div><button class="btn cyan">Save Quiet Hours</button></div>
+        </div>
+    </form>
+
     <form method="post" action="{{ route('admin.account.start-page.save') }}" class="panel" id="start-page">@csrf @method('put')
         <div class="panel-head"><h2>Start Page</h2><span class="help">where you land after signing in</span></div>
         <div class="panel-body form-stack">

@@ -53,6 +53,7 @@ class DatabaseSeeder extends Seeder
             BillChargesSeeder::class,   // the charges on every bill (energy, base, delivery, credits, taxes)
             CustomerMessagesSeeder::class,   // receipts already sent, Spanish versions, a card and a move date coming up
             CorralToolsSeeder::class,   // a past-due account, a duplicate, Do Not Call numbers, assigned queue items, contact changes
+            StaffToolsSeeder::class,    // scheduled exports, quiet hours, a shared sign-in alert, unused staff accounts
             AdminNotificationSeeder::class,   // last: points at tickets, reports, files, emails and campaigns
         ]);
     }

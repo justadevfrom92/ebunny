@@ -15,9 +15,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 
-#[Fillable(['name', 'email', 'password', 'role_id', 'active', 'last_login_at', 'employee_id', 'title', 'department', 'manager_id', 'phone_ext', 'location', 'hired_on', 'company', 'access_ends_on', 'extra_perms', 'denied_perms', 'access_note', 'notification_prefs', 'availability', 'out_until', 'out_note', 'start_page', 'signature', 'password_changed_at', 'ip_anywhere', 'ip_anywhere_reason'])]
+#[Fillable(['name', 'email', 'password', 'role_id', 'active', 'last_login_at', 'employee_id', 'title', 'department', 'manager_id', 'phone_ext', 'location', 'hired_on', 'company', 'access_ends_on', 'extra_perms', 'denied_perms', 'access_note', 'notification_prefs', 'availability', 'out_until', 'out_note', 'start_page', 'signature', 'password_changed_at', 'ip_anywhere', 'ip_anywhere_reason', 'quiet_start', 'quiet_end'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
@@ -116,9 +117,37 @@ class User extends Authenticatable
         return ($this->notification_prefs[$kind] ?? true) !== false;
     }
 
+    /** Notifications that have arrived (ones held for quiet hours arrive when the quiet hours end). */
     public function adminNotifications(): HasMany
     {
-        return $this->hasMany(AdminNotification::class)->latest('created_at')->latest('id');
+        return $this->hasMany(AdminNotification::class)->where('created_at', '<=', now())->latest('created_at')->latest('id');
+    }
+
+    /** During your quiet hours: when they end (Central time); otherwise null. */
+    public function quietUntil(?Carbon $at = null): ?Carbon
+    {
+        if ($this->quiet_start === null || $this->quiet_end === null || $this->quiet_start === $this->quiet_end) {
+            return null;
+        }
+        $now = ($at ?? now())->copy()->setTimezone(config('corral.text_hours.timezone'));
+        $h = $now->hour;
+        $inside = $this->quiet_start < $this->quiet_end ? ($h >= $this->quiet_start && $h < $this->quiet_end) : ($h >= $this->quiet_start || $h < $this->quiet_end);
+        if (! $inside) {
+            return null;
+        }
+        $end = $now->copy()->setTime($this->quiet_end, 0);
+
+        return ($end->lte($now) ? $end->addDay() : $end)->setTimezone('UTC');
+    }
+
+    public function quietLabel(): ?string
+    {
+        if ($this->quiet_start === null || $this->quiet_end === null || $this->quiet_start === $this->quiet_end) {
+            return null;
+        }
+        $f = fn ($h) => Carbon::today()->setTime($h, 0)->format('g A');
+
+        return $f($this->quiet_start).' to '.$f($this->quiet_end).' Central';
     }
 
     public function hasPerm(string $perm): bool

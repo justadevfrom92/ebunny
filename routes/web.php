@@ -182,6 +182,15 @@ Route::prefix('admin')->group(function () {
             Route::get('my/settings', 'settings')->name('admin.settings');
             Route::put('my/settings', 'saveSettings')->name('admin.settings.save');
         });
+        // Your quiet hours and scheduled exports
+        Route::controller(Backend\StaffToolsController::class)->prefix('my')->group(function () {
+            Route::put('settings/quiet', 'saveQuiet')->name('admin.settings.quiet');
+            Route::get('scheduled-exports', 'exports')->name('admin.scheduled-exports');
+            Route::post('scheduled-exports', 'storeExport')->name('admin.scheduled-exports.store');
+            Route::put('scheduled-exports/{schedule}', 'updateExport')->name('admin.scheduled-exports.update');
+            Route::post('scheduled-exports/{schedule}/send', 'sendExport')->middleware('throttle:10,1')->name('admin.scheduled-exports.send');
+            Route::delete('scheduled-exports/{schedule}', 'destroyExport')->name('admin.scheduled-exports.destroy');
+        });
         // Your Account area: My Profile (the dashboard: details, access, sign-ins, activity) and Change Password
         Route::controller(Backend\AccountController::class)->prefix('my')->name('admin.account.')->group(function () {
             Route::get('profile', 'profile')->name('profile');
@@ -233,6 +242,8 @@ Route::prefix('admin')->group(function () {
             Route::post('customers/{customer}/notes', [Backend\Corral\CustomerController::class, 'addNote'])->name('customers.notes');
             Route::post('notes/{note}/pin', [Backend\Corral\CustomerToolsController::class, 'pin'])->name('notes.pin');
             Route::get('notes', [Backend\Corral\CorralToolsController::class, 'notes'])->name('notes.search');
+            Route::get('scorecards', [Backend\StaffToolsController::class, 'scorecards'])->name('scorecards');
+            Route::get('scorecards/{user}', [Backend\StaffToolsController::class, 'scorecard'])->name('scorecards.show');
             Route::get('customers/{customer}/timeline', [Backend\Corral\CorralToolsController::class, 'timeline'])->name('customers.timeline');
             Route::post('customers/bulk', [Backend\Corral\CorralToolsController::class, 'bulk'])->name('customers.bulk');
             Route::get('duplicates', [Backend\Corral\CorralToolsController::class, 'duplicates'])->name('duplicates');
@@ -719,6 +730,9 @@ Route::prefix('admin')->group(function () {
             Route::put('users/{user}/ip-anywhere', [Backend\Sheriff\AllowedIpController::class, 'anywhere'])->name('users.ip-anywhere');
             Route::get('allowed-ips', [Backend\Sheriff\AllowedIpController::class, 'index'])->name('allowed-ips');
             Route::get('export-log', [Backend\Sheriff\AllowedIpController::class, 'exports'])->name('export-log');
+            Route::get('shared-sign-ins', [Backend\StaffToolsController::class, 'sharedLogins'])->name('shared-logins');
+            Route::get('unused-accounts', [Backend\StaffToolsController::class, 'unusedStaff'])->name('unused-staff');
+            Route::post('unused-accounts/turn-off', [Backend\StaffToolsController::class, 'turnOffUnused'])->name('unused-staff.off');
             Route::get('holidays', [Backend\Sheriff\HolidayController::class, 'index'])->name('holidays');
             Route::post('holidays', [Backend\Sheriff\HolidayController::class, 'store'])->name('holidays.store');
             Route::put('holidays/{holiday}', [Backend\Sheriff\HolidayController::class, 'update'])->name('holidays.update');

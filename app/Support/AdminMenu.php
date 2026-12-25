@@ -110,6 +110,10 @@ class AdminMenu
                     ->map(fn ($q, $key) => [$q[0], 'corral.queues.show', 'queue:'.$key, ['queue' => $key]])->values()->all()];
             }
             foreach ($items as $item) {
+                // Items marked 'leads' are for Leads (and admins) only
+                if (($item[4] ?? null) === 'leads' && ! (auth()->user()?->isLead() || auth()->user()?->can('configure'))) {
+                    continue;
+                }
                 $params = $item[3] ?? [];
                 $sections[$heading][] = [
                     'label' => $item[0],

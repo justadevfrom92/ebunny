@@ -43,6 +43,7 @@ return [
                     ['Notes Search', 'corral.notes.search'],
                     ['Duplicate Accounts', 'corral.duplicates'],
                     ['Do Not Call', 'corral.dnc'],
+                    ['Staff Scorecards', 'corral.scorecards', null, [], 'leads'],
                 ],
                 'CRM' => [
                     ['Pipeline', 'corral.crm.pipeline'],
@@ -287,6 +288,8 @@ return [
                     ['Staff Directory', 'sheriff.users.index'],
                     ['Roles', 'sheriff.roles.index'],
                     ['Allowed IPs', 'sheriff.allowed-ips'],
+                    ['Shared Sign-ins', 'sheriff.shared-logins'],
+                    ['Unused Accounts', 'sheriff.unused-staff'],
                 ],
                 'Config' => [
                     ['Timeline', 'sheriff.timeline'],
@@ -320,6 +323,7 @@ return [
                 ['My Team', 'admin.account.team'],
                 ['Availability', 'admin.account.availability'],
                 ['Settings', 'admin.settings'],
+                ['Scheduled Exports', 'admin.scheduled-exports'],
                 ['Change Password', 'admin.account.password'],
                 ['Two-Step Sign-in', 'admin.account.two-step'],
             ],
@@ -381,6 +385,15 @@ return [
         'Permit Required', 'Switch Hold', 'Possible Duplicate', 'Other Exception',
     ],
 
+    // Notification kinds that come through during quiet hours (the rest arrive when quiet hours end). A default to confirm.
+    'urgent_notifications' => ['security', 'health', 'shared-login'],
+
+    // Sheriff → Unused Accounts: active staff accounts with no sign-in for this many days (STAFF_UNUSED_DAYS). A default to confirm.
+    'unused_staff_days' => (int) env('STAFF_UNUSED_DAYS', 60),
+
+    // Shared sign-ins: the same staff account active from different IP addresses within this many minutes
+    'shared_login_minutes' => (int) env('SHARED_LOGIN_MINUTES', 30),
+
     'queues' => [
         'ercot-exceptions' => ['ERCOT Exceptions', 'Enrollment transactions rejected or stuck at ERCOT'],
         'duplicate-ips' => ['Duplicate IPs', 'Orders placed from the same IP within 24 hours'],
@@ -434,6 +447,9 @@ return [
         'et:move-reminders' => ['Remind customers a few days before their service starts or ends at an address', '40 14 * * *'],
         'et:card-expiring' => ['Remind customers when the card that pays with AutoPay is about to expire', '50 14 * * *'],
         'et:past-due' => ['Past-due reminders, disconnect notices, and the review queue for accounts past their disconnect date', '5 15 * * *'],
+        'et:shared-logins' => ['Warn when a staff account is active from two places at once', '*/15 * * * *'],
+        'et:unused-staff' => ['Tell Sheriff about staff accounts nobody has signed in to lately', '20 14 * * 1'],
+        'et:scheduled-exports' => ['Email scheduled exports (saved searches and reports) as CSV', '2 * * * *'],
         'et:bill-shock' => ['Warn customers whose next bill is on pace to be much higher than usual', '25 15 * * *'],
         'et:payment-plans' => ['Mark payment plan installments paid or missed, and tell staff about missed ones', '10 12 * * *'],
         'et:win-back' => ['Send win-back offers to former customers', '15 16 * * *'],

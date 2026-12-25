@@ -27,6 +27,9 @@ class AdminNotification extends Model
         'security' => ['Security', 'Your account signed in from a new browser or IP address; and Sheriff: someone reported a sign-in they don\'t recognize', '🔒'],
         'payment-plan' => ['Missed plan payments', 'A payment arrangement or deferred payment plan you set up missed an installment; and Leads: every missed one', '📅'],
         'follow-up' => ['Overdue follow-ups', 'Your CRM follow-ups that are past due; and Leads: the team\'s overdue follow-ups', '⏰'],
+        'shared-login' => ['Shared sign-ins', 'Sheriff: someone\'s account is signed in from two places at once', '👥'],
+        'unused-staff' => ['Unused staff accounts', 'Sheriff: staff accounts nobody has signed in to for a while', '💤'],
+        'export' => ['Scheduled exports', 'A scheduled export you set up was emailed, or couldn\'t be', '📤'],
         'queue' => ['Queue items for you', 'Someone assigned you an item in a Corral exception queue', '📥'],
         'health' => ['System health', 'Sheriff: a heartbeat check goes bad, and when it\'s healthy again', '❤'],
     ];
@@ -55,7 +58,9 @@ class AdminNotification extends Model
         $n = 0;
         foreach ($users instanceof User ? [$users] : $users as $u) {
             if ($u && $u->active && $u->wantsNotification($kind)) {
-                self::create(['user_id' => $u->id, 'kind' => $kind, 'title' => mb_substr($title, 0, 200), 'body' => $body ? mb_substr($body, 0, 500) : null, 'url' => $url, 'created_at' => now()]);
+                // In their quiet hours, it arrives when the quiet hours end (urgent kinds come through right away)
+                $at = in_array($kind, config('admin.urgent_notifications'), true) ? null : $u->quietUntil();
+                self::create(['user_id' => $u->id, 'kind' => $kind, 'title' => mb_substr($title, 0, 200), 'body' => $body ? mb_substr($body, 0, 500) : null, 'url' => $url, 'created_at' => $at ?? now()]);
                 $n++;
             }
         }

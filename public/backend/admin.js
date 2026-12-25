@@ -579,3 +579,16 @@
     s.addEventListener('change', show); show();
   });
 })();
+
+// Fields that only apply to one choice of a select: <select data-show-for> … <div data-for="weekly">
+(function () {
+  document.querySelectorAll('select[data-show-for]').forEach(function (s) {
+    var show = function () {
+      s.closest('form').querySelectorAll('[data-for]').forEach(function (el) {
+        el.hidden = el.dataset.for !== s.value;
+        el.querySelectorAll('input, select').forEach(function (i) { i.disabled = el.hidden; });
+      });
+    };
+    s.addEventListener('change', show); show();
+  });
+})();
