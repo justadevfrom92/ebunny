@@ -30,6 +30,7 @@ class AdminNotification extends Model
         'shared-login' => ['Shared sign-ins', 'Sheriff: someone\'s account is signed in from two places at once', '👥'],
         'unused-staff' => ['Unused staff accounts', 'Sheriff: staff accounts nobody has signed in to for a while', '💤'],
         'export' => ['Scheduled exports', 'A scheduled export you set up was emailed, or couldn\'t be', '📤'],
+        'refund' => ['Refunds to approve', 'Someone asked for a refund (you have the Refunds right)', '💵'],
         'queue' => ['Queue items for you', 'Someone assigned you an item in a Corral exception queue', '📥'],
         'health' => ['System health', 'Sheriff: a heartbeat check goes bad, and when it\'s healthy again', '❤'],
     ];

@@ -4,7 +4,7 @@
     $cartCount = app(\App\Services\Cart::class)->count();
     $menu = [
         'Account' => [['Dashboard', route('myaccount.dashboard')], ['Profile & Preferences', route('myaccount.profile')], ['Products & Protections', route('myaccount.products')], ['Message Center', route('myaccount.messages')], ['Support Tickets', route('myaccount.support')], ['Documents', route('myaccount.documents')]],
-        'Bills' => [['View Bills', route('myaccount.bills')], ['Pay Bill', route('myaccount.pay')], ['Payment Methods', route('myaccount.methods')]],
+        'Bills' => [['View Bills', route('myaccount.bills')], ['Pay Bill', route('myaccount.pay')], ['Payment Methods', route('myaccount.methods')], ['Payment Arrangement', route('myaccount.arrangement')]],
         'Plan & Services' => [['Current Plan & Renew', route('myaccount.plan')], ['Transfer Service', route('myaccount.transfer')], ['Energy Insights', route('myaccount.insights')]],
         'Rewards' => [['My Rewards', route('myaccount.rewards')], ['Refer a Friend', route('myaccount.refer')]],
         'Shop' => [['Cart & Checkout'.($cartCount ? ' ('.$cartCount.')' : ''), route('shop.cart')], ['Orders', route('myaccount.orders')], ['Shop', route('shop')]],

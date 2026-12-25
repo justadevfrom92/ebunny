@@ -21,7 +21,7 @@
       <ol class="pd-steps">@foreach ($pdSteps->where('kind', '!=', 'queue') as $st)
         <li @class(['done' => $st['done'] && $st['kind'] !== 'disconnect', 'off' => $st['kind'] === 'disconnect'])><span>{{ $st['date']->format('M j') }}</span> {{ $st['kind'] === 'disconnect' ? 'Service may be disconnected on or after this date' : $st['label'] }}</li>
       @endforeach</ol>
-      <div class="ma-actions" style="margin-top:12px"><a class="btn" href="{{ route('myaccount.pay') }}">Pay Now</a> <a class="btn btn-outline" href="{{ route('myaccount.support') }}">Ask about a payment arrangement</a></div>
+      <div class="ma-actions" style="margin-top:12px"><a class="btn" href="{{ route('myaccount.pay') }}">Pay Now</a> <a class="btn btn-outline" href="{{ route('myaccount.arrangement') }}">Set up a payment arrangement</a></div>
     </div>
   @endif
   @php $properties = auth('customer')->user()->properties(); @endphp

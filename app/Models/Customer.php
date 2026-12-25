@@ -19,7 +19,7 @@ class Customer extends Authenticatable
 
     protected function casts(): array
     {
-        return ['bill_shock_on' => 'date',
+        return ['bill_shock_on' => 'date', 'written_off_at' => 'datetime', 'collections_at' => 'datetime', 'collections_exported_at' => 'datetime',
             'autopay' => 'boolean', 'paperless' => 'boolean', 'peak_perks' => 'boolean',
             'balance' => 'float', 'stars' => 'integer', 'start_date' => 'date',
             'requested_start' => 'date', 'actual_start' => 'date', 'due_date' => 'date', 'marketing_opt_in' => 'boolean',

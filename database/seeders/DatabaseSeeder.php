@@ -55,6 +55,7 @@ class DatabaseSeeder extends Seeder
             CorralToolsSeeder::class,   // a past-due account, a duplicate, Do Not Call numbers, assigned queue items, contact changes
             StaffToolsSeeder::class,    // scheduled exports, quiet hours, a shared sign-in alert, unused staff accounts
             MarketingToolsSeeder::class, // promo limits, referral credits, a customer upload, signed contracts, a year of survey answers
+            MoneyToolsSeeder::class,     // a deposit that's earned its refund, closed accounts still owing, a deposit refund to approve
             AdminNotificationSeeder::class,   // last: points at tickets, reports, files, emails and campaigns
         ]);
     }

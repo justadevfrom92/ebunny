@@ -99,6 +99,8 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::get('orders/{order}', [MyAccount\CheckoutController::class, 'order'])->name('order');
         Route::get('message-center/{message}', [MyAccount\PortalController::class, 'message'])->whereNumber('message')->name('message');
         Route::get('bill-and-payments/bills/{bill}/pdf', [MyAccount\PortalController::class, 'billPdf'])->whereNumber('bill')->name('bill.pdf');
+        Route::get('bill-and-payments/payment-arrangement', [MyAccount\ArrangementController::class, 'show'])->name('arrangement');
+        Route::post('bill-and-payments/payment-arrangement', [MyAccount\ArrangementController::class, 'store'])->middleware('throttle:10,1')->name('arrangement.store');
         Route::get('documents', [MyAccount\DocumentController::class, 'index'])->name('documents');
         Route::post('documents', [MyAccount\DocumentController::class, 'store'])->middleware('throttle:10,1')->name('documents.store');
         Route::get('documents/{file}', [MyAccount\DocumentController::class, 'file'])->whereNumber('file')->name('documents.file');
@@ -555,6 +557,10 @@ Route::prefix('admin')->group(function () {
             Route::get('refunds/{refund}', 'refundShow')->name('refunds.show');
             Route::post('refunds/{refund}', 'decideRefund')->name('refunds.decide');
             Route::get('deposits', 'deposits')->name('deposits');
+            Route::post('deposits/{customer}/refund', [Backend\Caboose\BadDebtController::class, 'depositRefund'])->name('deposits.refund');
+            Route::get('bad-debt', [Backend\Caboose\BadDebtController::class, 'index'])->name('bad-debt');
+            Route::post('bad-debt', [Backend\Caboose\BadDebtController::class, 'decide'])->name('bad-debt.decide');
+            Route::get('bad-debt/collections-file', [Backend\Caboose\BadDebtController::class, 'file'])->name('bad-debt.file');
             Route::get('aging', 'aging')->name('aging');
             Route::get('journal', 'journal')->name('journal');
         });

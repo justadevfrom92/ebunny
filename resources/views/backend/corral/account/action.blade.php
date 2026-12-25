@@ -65,6 +65,9 @@
                     @case('leave')
                         <select id="f-{{ $name }}" name="{{ $name }}" required><option value="">-- Ask the customer --</option>@foreach (config('corral.leave_reasons') as $k => $l)<option value="{{ $k }}" @selected(old($name) === $k)>{{ $l }}</option>@endforeach</select>
                         @break
+                    @case('choice')
+                        <select id="f-{{ $name }}" name="{{ $name }}" required>@foreach ($fields[$name][2] ?? [] as $o)<option @selected(old($name) === $o)>{{ $o }}</option>@endforeach</select>
+                        @break
                     @case('language')
                         <select id="f-{{ $name }}" name="{{ $name }}" required>@foreach (['English', 'Spanish'] as $l)<option @selected(old($name, $c->language) === $l)>{{ $l }}</option>@endforeach</select>
                         <div class="help">Automatic emails and texts (receipts, reminders, alerts) go out in this language.</div>

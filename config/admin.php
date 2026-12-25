@@ -182,6 +182,7 @@ return [
                     ['Credits & Debits', 'caboose.ledger', 'ledger_pending'],
                     ['Refunds', 'caboose.refunds', 'refunds_pending'],
                     ['Deposits', 'caboose.deposits'],
+                    ['Bad Debt', 'caboose.bad-debt'],
                 ],
                 'Accounting' => [
                     ['Receivables Aging', 'caboose.aging'],

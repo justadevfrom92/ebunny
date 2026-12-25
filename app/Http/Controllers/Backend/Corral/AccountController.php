@@ -77,7 +77,9 @@ class AccountController extends Controller
     /** The amount over which this action needs a Lead's approval for the signed-in person (null: no limit). */
     private static function approvalLimit(string $action): ?float
     {
-        $limit = (float) config('corral.lead_approval_over');
+        // The person's role limit (Sheriff → Roles), else the default (CORRAL_LEAD_APPROVAL_OVER)
+        $role = request()->user()->role;
+        $limit = $role && $role->credit_limit !== null ? (float) $role->credit_limit : (float) config('corral.lead_approval_over');
 
         return $limit > 0 && in_array($action, ['add-bill-credit', 'balance-adjustment'], true) && ! request()->user()->isLead() ? $limit : null;
     }
@@ -107,6 +109,7 @@ class AccountController extends Controller
                 'cbreason' => ['required', Rule::in(config('corral.callbacks.reasons'))],
                 'leave' => ['required', Rule::in(array_keys(config('corral.leave_reasons')))],
                 'language' => ['required', Rule::in(['English', 'Spanish'])],
+                'choice' => ['required', Rule::in($def[1][$name][2] ?? [])],
                 default => ['required', 'string', 'max:200'],
             };
         }

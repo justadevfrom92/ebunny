@@ -154,6 +154,8 @@ return [
             'deferred-payment-plan' => ['Billing - Deferred Payment Plan', ['amount' => ['Amount to spread ($)', 'money'], 'installments' => ['Installments', 'number'], 'date' => ['First due date', 'date']]],
             'transfer-payments' => ['Billing - Transfer Payments', ['payment' => ['Payment', 'payment'], 'account' => ['To account #', 'text']]],
             'transfer-stars' => ['Billing - Transfer Stars', ['stars' => ['Stars', 'number'], 'account' => ['To account #', 'text']]],
+            'refund-request' => ['Billing - Request Refund', ['kind' => ['Refund of', 'choice', ['Credit balance', 'Deposit']], 'amount' => ['Amount ($)', 'money'],
+                'method' => ['Send by', 'choice', ['Check', 'Card', 'ACH']], 'reason' => ['Reason', 'text']]],
             'balanced-billing' => ['Billing - Balanced Billing', []],
             'due-day' => ['Billing - Due Date', ['day' => ['Due on day', 'day']]],
             'transfer-service' => ['Plan - Transfer Service', ['street' => ['New street', 'text'], 'city' => ['City', 'text'], 'zip' => ['Zip', 'text'], 'esiid' => ['New ESIID', 'text'], 'date' => ['Move-in date', 'date']]],

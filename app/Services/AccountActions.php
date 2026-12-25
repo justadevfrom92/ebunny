@@ -20,6 +20,7 @@ use App\Models\PaymentPlan;
 use App\Models\PlanTerm;
 use App\Models\QueueLog;
 use App\Models\ReferenceRow;
+use App\Models\Refund;
 use App\Models\ServiceAddress;
 use App\Models\StarEntry;
 use App\Models\User;
@@ -359,6 +360,20 @@ class AccountActions
         LedgerEntry::create(['customer_id' => $this->c->id, 'kind' => 'credit', 'amount' => $in['amount'], 'description' => $in['description'], 'user_id' => $this->user?->id]);
 
         return 'Pending bill credit of $'.number_format($in['amount'], 2).' added.';
+    }
+
+    /** Ask for a refund: it waits in Caboose → Refunds for someone with the Refunds right, who is notified */
+    public function refundRequest(array $in): string
+    {
+        $kind = $in['kind'] === 'Deposit' ? 'deposit' : 'balance';
+        $limit = Refund::limitFor($this->c, $kind);
+        if ((float) $in['amount'] > $limit + 0.001) {
+            throw ValidationException::withMessages(['amount' => 'The most that can be refunded is $'.number_format($limit, 2).($kind === 'deposit' ? ' (deposit held).' : ' (credit balance).')]);
+        }
+        $refund = Refund::create(['customer_id' => $this->c->id, 'requested_by' => $this->user?->id, 'kind' => $kind, 'amount' => $in['amount'], 'method' => $in['method'], 'reason' => $in['reason']]);
+        $refund->notifyApprovers();
+
+        return 'Refund #'.$refund->id.' of $'.number_format((float) $in['amount'], 2).' requested. It waits for approval in Caboose → Refunds.';
     }
 
     public function balanceAdjustment(array $in): string

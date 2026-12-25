@@ -26,11 +26,13 @@ class RoleController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $valid = array_keys(self::perms());
-        $data = $request->validate(['perms' => ['array'], 'perms.*' => ['array'], 'perms.*.*' => ['in:'.implode(',', $valid)], 'two_step' => ['array']]);
+        $data = $request->validate(['perms' => ['array'], 'perms.*' => ['array'], 'perms.*.*' => ['in:'.implode(',', $valid)], 'two_step' => ['array'],
+            'credit_limit' => ['array'], 'credit_limit.*' => ['nullable', 'numeric', 'min:0', 'max:100000']]);
 
         foreach (Role::all() as $role) {
             // Two-Step Required: everyone in the role sets up two-step sign-in before using the admin (Administrator included)
-            $role->update(['require_two_step' => isset($data['two_step'][$role->id])]);
+            $role->update(['require_two_step' => isset($data['two_step'][$role->id]),
+                'credit_limit' => isset($data['credit_limit'][$role->id]) && $data['credit_limit'][$role->id] !== '' ? $data['credit_limit'][$role->id] : null]);
             if ($role->isAdministrator()) {
                 continue;
             }

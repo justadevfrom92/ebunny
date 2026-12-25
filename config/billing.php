@@ -23,8 +23,28 @@ return [
     | than notice_days after it), a final reminder 3 days before that date, then the account goes to the Past Due
     | Disconnects queue for staff to review. Nothing is disconnected automatically.
     */
+    // My Account → Payment Arrangement: a past-due customer splits their balance into installments themselves
+    // (defaults to confirm: $50 or more, up to 3 installments, first one due in 7 days, once a year)
+    'self_arrangement' => [
+        'min_balance' => (float) env('SELF_ARRANGEMENT_MIN', 50),
+        'max_installments' => (int) env('SELF_ARRANGEMENT_MAX_INSTALLMENTS', 3),
+        'first_due_days' => (int) env('SELF_ARRANGEMENT_FIRST_DUE_DAYS', 7),
+        'once_per_days' => (int) env('SELF_ARRANGEMENT_ONCE_PER_DAYS', 365),
+    ],
+
+    // Caboose → Deposits: a held deposit can be refunded after this many bills in a row paid by their due date (default to confirm)
+    'deposit_refund_after' => (int) env('DEPOSIT_REFUND_ON_TIME_BILLS', 12),
+
+    // Caboose → Bad Debt: closed accounts still owing, this many days after their last bill (default to confirm)
+    'bad_debt' => [
+        'statuses' => ['Dropped - Churned'],
+        'days' => (int) env('BAD_DEBT_DAYS', 60),
+    ],
+
     'past_due' => [
         'min_balance' => (float) env('PAST_DUE_MIN_BALANCE', 10),
+        // No past-due reminders or notices while a payment arrangement or deferred plan is active (default to confirm)
+        'pause_for_payment_plan' => (bool) env('PAST_DUE_PAUSE_FOR_PLAN', true),
         'notice_days' => (int) env('DISCONNECT_NOTICE_DAYS', 10),
         'steps' => [
             // key => [label, days after the due date, what happens: message | notice | final | queue]

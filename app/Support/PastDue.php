@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Bill;
 use App\Models\Customer;
 use App\Models\PastDueNotice;
+use App\Models\PaymentPlan;
 use App\Models\WorkItem;
 use App\Services\AccountActions;
 use Illuminate\Support\Carbon;
@@ -64,6 +65,10 @@ class PastDue
     public static function run(Customer $c): ?string
     {
         if (! $b = self::bill($c)) {
+            return null;
+        }
+        // An active payment arrangement or deferred plan pauses the steps (config billing.past_due.pause_for_payment_plan)
+        if (config('billing.past_due.pause_for_payment_plan') && PaymentPlan::where('customer_id', $c->id)->where('status', 'active')->exists()) {
             return null;
         }
         $days = (int) $b->due_on->copy()->startOfDay()->diffInDays(today());
