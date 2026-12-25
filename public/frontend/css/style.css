@@ -1021,3 +1021,14 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 .bw-facts { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .why-link { font-size: .82rem; }
 @media (max-width: 700px) { .bw-totals { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .bw-totals > .bw-arrow { display: none; } }
+
+@media (max-width: 600px) {
+  .bw-table thead { display: none; }
+  .bw-table tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid #e4e7ec; }
+  .bw-table th, .bw-table td { border: 0; padding: 0; }
+  .bw-table tr > :first-child { grid-column: 1 / -1; font-weight: 600; }
+  .bw-table .num { text-align: left; white-space: normal; }
+  .bw-table .num::before { content: attr(data-l); display: block; font-size: .72rem; color: #6b7280; font-weight: 400; }
+  .bw-table tfoot th { border-top: 0; }
+  .bw-table tfoot tr { border-top: 2px solid #98a2b3; border-bottom: 0; }
+}

@@ -47,12 +47,12 @@
         <thead><tr><th>Charge</th>@if ($p)<th class="num">Last bill</th>@endif<th class="num">This bill</th>@if ($p)<th class="num">Change</th>@endif</tr></thead>
         <tbody>@foreach ($rows as $r)
             @php $now = (float) ($r['now']['amount'] ?? 0); $was = (float) ($r['was']['amount'] ?? 0); @endphp
-            <tr><td>{{ $r['label'] }}@if ($note($r['now'] ?? $r['was']))<small>{{ $p && $r['was'] && $r['now'] && $note($r['was']) !== $note($r['now']) ? $note($r['was']).' → '.$note($r['now']) : $note($r['now'] ?? $r['was']) }}</small>@endif</td>
-                @if ($p)<td class="num">{{ $r['was'] ? ($was < 0 ? '−' : '').$m($was) : '—' }}</td>@endif
-                <td class="num">{{ $r['now'] ? ($now < 0 ? '−' : '').$m($now) : '—' }}</td>
-                @if ($p)<td class="num">{{ $signed($now - $was) }}</td>@endif</tr>
+            <tr><td>{{ $r['label'] }}@if ($note($r['now'] ?? $r['was']))<small>{{ $p && $r['was'] && $r['now'] && abs(($r['was']['rate'] ?? 0) - ($r['now']['rate'] ?? 0)) > 0.0000001 ? $note($r['was']).' → '.$note($r['now']) : $note($r['now'] ?? $r['was']) }}</small>@endif</td>
+                @if ($p)<td class="num" data-l="Last bill">{{ $r['was'] ? ($was < 0 ? '−' : '').$m($was) : '—' }}</td>@endif
+                <td class="num" data-l="This bill">{{ $r['now'] ? ($now < 0 ? '−' : '').$m($now) : '—' }}</td>
+                @if ($p)<td class="num" data-l="Change">{{ $signed($now - $was) }}</td>@endif</tr>
         @endforeach</tbody>
-        <tfoot><tr><th>Total</th>@if ($p)<th class="num">{{ $m($p->amount) }}</th>@endif<th class="num">{{ $m($b->amount) }}</th>@if ($p)<th class="num">{{ $signed($x['change']) }}</th>@endif</tr></tfoot>
+        <tfoot><tr><th>Total</th>@if ($p)<th class="num" data-l="Last bill">{{ $m($p->amount) }}</th>@endif<th class="num" data-l="This bill">{{ $m($b->amount) }}</th>@if ($p)<th class="num" data-l="Change">{{ $signed($x['change']) }}</th>@endif</tr></tfoot>
     </table></div>
 
     @if ($x['facts'])

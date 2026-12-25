@@ -159,8 +159,8 @@ class BillExplainer
             }
         }
 
-        // Biggest first; within a direction, the parts that pushed the same way as the total lead
-        return $r->sortByDesc(fn ($x) => ($x['amount'] * ($change >= 0 ? 1 : -1) > 0 ? 1_000_000 : 0) + abs($x['amount']))->values();
+        // Biggest first, whichever way it pushed
+        return $r->sortByDesc(fn ($x) => abs($x['amount']))->values();
     }
 
     private static function summary(string $direction, float $change, Collection $reasons): string
