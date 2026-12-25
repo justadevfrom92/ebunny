@@ -218,6 +218,8 @@ class MarketingController extends Controller
             'name' => ['required', 'string', 'max:100', Rule::unique('email_templates')->ignore($template)],
             'subject' => ['required', 'string', 'max:150'],
             'body' => ['required', 'string', 'max:100000'],
+            'subject_es' => ['nullable', 'string', 'max:150'],
+            'body_es' => ['nullable', 'string', 'max:100000'],
             'email_category_id' => ['nullable', 'exists:email_categories,id'],
             'email_header_id' => ['nullable', Rule::exists('email_parts', 'id')->where('kind', 'header')],
             'email_footer_id' => ['nullable', Rule::exists('email_parts', 'id')->where('kind', 'footer')],

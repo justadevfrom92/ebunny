@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CustomerText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -23,6 +24,8 @@ class SmsReply extends Model
     /** {first_name}, {name} and {account} filled in for the customer, when there is one. */
     public function textFor(?Customer $c): string
     {
-        return strtr($this->body, $c ? ['{first_name}' => $c->first_name ?? '', '{name}' => $c->name, '{account}' => $c->account] : []);
+        $body = $c && CustomerText::lang($c) === 'es' && $this->body_es ? $this->body_es : $this->body;
+
+        return strtr($body, $c ? ['{first_name}' => $c->first_name ?? '', '{name}' => $c->name, '{account}' => $c->account] : []);
     }
 }

@@ -33,7 +33,6 @@ class AutoPayFailures
     {
         $n = self::streak($c)->count();
 
-        return 'Hi '.($c->first_name ?: 'there').', your AutoPay payment didn\'t go through the last '.$n.' times we tried. '
-            .'Your balance is $'.number_format((float) $c->balance, 2).'. Pay or update your payment method in My Account: '.route('myaccount.pay');
+        return CustomerText::get($c, 'autopay_failed', ['count' => $n, 'balance' => number_format((float) $c->balance, 2), 'url' => route('myaccount.pay')]);
     }
 }

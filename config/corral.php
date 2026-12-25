@@ -28,6 +28,9 @@ return [
 
     // Texts to customers only between these hours, their time (24-hour clock: 9 = 9 AM, 20 = 8 PM); outside them
     // a text is held and sent at their next 9 AM. El Paso and Hudspeth County ZIPs are Mountain time.
+    // Automatic reminders: days ahead to remind about a move-in/move-out date, and about an AutoPay card that stops working
+    'reminders' => ['move_days' => (int) env('MOVE_REMINDER_DAYS', 3), 'card_days' => (int) env('CARD_EXPIRY_REMINDER_DAYS', 30)],
+
     'text_hours' => ['start' => 9, 'end' => 20, 'timezone' => 'America/Chicago', 'mountain_zips' => ['798', '799', '885'],
         // A customer can pick their own window (My Account, or staff in Corral) within these hours
         'earliest' => 8, 'latest' => 21, 'min_hours' => 5,
@@ -54,10 +57,14 @@ return [
 
     // Rodeo → Weather Notices: the starting message for each kind (staff edit it before sending). Goes to customers
     // whose service is on, in the ZIP codes picked; texts follow each customer's text window.
+    // label, email subject, message, then the Spanish subject and message (for customers whose language is Spanish)
     'weather_notices' => [
-        'heat' => ['Extreme heat', 'Extreme heat is on the way', 'Extreme heat is coming. Set your thermostat a few degrees higher and run big appliances early or late to keep your bill down.'],
-        'freeze' => ['Freeze', 'A hard freeze is on the way', 'A hard freeze is coming. Space heaters use a lot of power. Keep the thermostat steady and let faucets drip to protect pipes.'],
-        'storm' => ['Storm', 'Severe weather is on the way', 'Severe storms are coming. If your power goes out, report it to your utility and check our outage page for updates.'],
+        'heat' => ['Extreme heat', 'Extreme heat is on the way', 'Extreme heat is coming. Set your thermostat a few degrees higher and run big appliances early or late to keep your bill down.',
+            'Se acerca un calor extremo', 'Se acerca un calor extremo. Suba el termostato unos grados y use los aparatos grandes temprano o tarde para bajar su factura.'],
+        'freeze' => ['Freeze', 'A hard freeze is on the way', 'A hard freeze is coming. Space heaters use a lot of power. Keep the thermostat steady and let faucets drip to protect pipes.',
+            'Se acerca una helada fuerte', 'Se acerca una helada fuerte. Los calentadores portátiles gastan mucha energía. Mantenga el termostato estable y deje gotear las llaves.'],
+        'storm' => ['Storm', 'Severe weather is on the way', 'Severe storms are coming. If your power goes out, report it to your utility and check our outage page for updates.',
+            'Se acercan tormentas fuertes', 'Se acercan tormentas fuertes. Si se va la luz, repórtelo a su compañía de servicios públicos y revise nuestra página de apagones.'],
     ],
     'weather_statuses' => ['Good - On Flow'],
 
@@ -153,6 +160,7 @@ return [
             'reset-login' => ['MyAccount - Reset Login', []],
             'text-hours' => ['MyAccount - Text Hours', ['start' => ['Texts from', 'hour'], 'end' => ['Texts until', 'hour']]],
             'add-authorized-user' => ['MyAccount - Add Authorized User', ['name' => ['Name', 'text'], 'phone' => ['Phone', 'text']]],
+            'language' => ['Contact - Language', ['language' => ['Language for emails and texts', 'language']]],
             'send-email' => ['Contact - Send Email', ['template' => ['Template', 'template'], 'message' => ['Message', 'textarea']]],
             'schedule-callback' => ['Contact - Schedule Call Back', ['day' => ['Day', 'cbday'], 'time' => ['Time (Central)', 'slot'], 'reason' => ['Reason', 'cbreason']]],
             'send-text' => ['Contact - Send Text', ['message' => ['Message', 'textarea'], 'urgency' => ['When', 'urgency']]],

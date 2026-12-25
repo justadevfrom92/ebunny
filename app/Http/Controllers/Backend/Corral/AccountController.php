@@ -106,6 +106,7 @@ class AccountController extends Controller
                 'slot' => ['required', 'date_format:H:i'],
                 'cbreason' => ['required', Rule::in(config('corral.callbacks.reasons'))],
                 'leave' => ['required', Rule::in(array_keys(config('corral.leave_reasons')))],
+                'language' => ['required', Rule::in(['English', 'Spanish'])],
                 default => ['required', 'string', 'max:200'],
             };
         }

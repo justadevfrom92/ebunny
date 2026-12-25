@@ -20,6 +20,11 @@
                     </select><div class="help"><a href="{{ route('rodeo.parts') }}">Edit headers &amp; footers</a></div></div>
                 @endforeach
                 <label for="b-html">Body (HTML)</label><textarea id="b-html" name="body" spellcheck="false">{{ old('body', $template->body) }}</textarea>
+                <details class="es-version" @if (old('body_es', $template->body_es)) open @endif><summary>Spanish version</summary>
+                    <div class="help">Customers whose language is Spanish get this subject and body. Left blank, they get the English ones.</div>
+                    <label for="subject_es">Subject, Spanish</label><input id="subject_es" name="subject_es" maxlength="150" value="{{ old('subject_es', $template->subject_es) }}">
+                    <label for="b-html-es">Body (HTML), Spanish</label><textarea id="b-html-es" name="body_es" spellcheck="false" rows="10">{{ old('body_es', $template->body_es) }}</textarea>
+                </details>
             </div>
             <div class="panel-body"><button class="btn cyan">Save Template</button></div>
         </form>

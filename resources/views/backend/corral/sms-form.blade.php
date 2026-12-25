@@ -17,6 +17,7 @@
                 <label for="saved-reply">Saved Reply</label><select id="saved-reply" data-fill="message"><option value="">-- Pick a saved reply --</option>
                     @foreach ($replies as $r)<option value="{{ $r->textFor($c) }}">{{ $r->name }}</option>@endforeach</select>
             @endif
+            @if ($c?->language === 'Spanish')<span></span><div class="alert info" style="margin:0">{{ $c->first_name ?: $c->name }}'s language is Spanish. Saved replies fill in their Spanish text when they have one.</div>@endif
             <label for="message">Message</label><textarea id="message" name="message" required maxlength="480" style="min-height:110px;font-family:inherit">{{ old('message') }}</textarea>
             <label for="urgency">When</label><select id="urgency" name="urgency">
                 <option value="">Routine: 9 AM – 8 PM the customer's time (held until 9 AM otherwise)</option>

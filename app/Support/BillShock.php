@@ -58,8 +58,7 @@ class BillShock
 
     public static function message(Customer $c, array $p): string
     {
-        return 'Heads up, '.($c->first_name ?: 'there').': at the rate you\'re using electricity since '.$p['since']->format('M j').' ('.number_format($p['per_day'], 1).' kWh a day, compared with your usual '
-            .number_format($p['usual_per_day'], 1).'), your next bill is on pace for about $'.number_format($p['projected']).', around $'.number_format($p['projected'] - $p['usual']).' more than usual. '
-            .'See your daily usage in My Account → Energy Insights.';
+        return CustomerText::get($c, 'bill_shock', ['since' => $p['since']->format('n/j'), 'per_day' => number_format($p['per_day'], 1), 'usual_per_day' => number_format($p['usual_per_day'], 1),
+            'projected' => number_format($p['projected']), 'over' => number_format($p['projected'] - $p['usual'])]);
     }
 }

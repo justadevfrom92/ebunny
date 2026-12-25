@@ -1,0 +1,31 @@
+<?php
+
+/* Mensajes automáticos a clientes (textos y correos), en español. Mismas claves que lang/en/customer.php. */
+return [
+    'hi' => 'Hola :name,',
+    'there' => '',
+
+    'payment_receipt' => 'Hola :name, recibimos su pago de $:amount el :date para la cuenta :account. ¡Gracias!',
+
+    'autopay_failed' => 'Hola :name, su pago automático (AutoPay) no se pudo procesar las últimas :count veces que lo intentamos. Su saldo es de $:balance. Pague o actualice su método de pago en Mi Cuenta: :url',
+
+    'renewal' => 'Hola :name, su contrato :plan termina el :date (en :days días).:offer Renueve en Mi Cuenta → Plan y Servicios: :url',
+    'renewal_offer' => ' Renueve con :plan a :price¢/kWh (promedio a 1,000 kWh).',
+
+    'move_confirm' => 'Hola :name, recibimos su solicitud. :summary ¿Preguntas? Responda a este correo o llámenos.',
+    'move_summary_move' => 'El servicio en :old termina el :stop y empieza en :new el :start.',
+    'move_summary_stop' => 'El servicio en :old termina el :stop. Su factura final llegará después.',
+    'move_start_soon' => 'Hola :name, su servicio de electricidad en :address empieza el :date (:days). ¿Preguntas? Llame al :phone.',
+    'move_end_soon' => 'Hola :name, su servicio de electricidad en :address termina el :date (:days). Su factura final llegará después. ¿Preguntas? Llame al :phone.',
+    'in_days' => 'en :days días',
+    'tomorrow' => 'mañana',
+
+    'card_expiring' => 'Hola :name, la tarjeta que termina en :last4 con la que paga su factura por AutoPay vence el :expires. Actualícela en Mi Cuenta para que su próximo pago se procese: :url',
+
+    'bill_shock' => 'Aviso, :name: al ritmo en que usa electricidad desde el :since (:per_day kWh al día, comparado con sus :usual_per_day habituales), su próxima factura va en camino a unos $:projected, unos $:over más de lo normal. Vea su consumo diario en Mi Cuenta → Energy Insights.',
+
+    'usage_alert' => 'Aviso, :name: lleva :used kWh este mes y va en camino a unos :projected kWh (su alerta es de :limit kWh). Vea su consumo en Mi Cuenta → Energy Insights; cambie sus alertas en Perfil y Preferencias.',
+
+    'win_back' => 'Hola :name, le extrañamos. :offer:code Vuelva cuando quiera: :url',
+    'win_back_code' => ' Use el código :code al inscribirse.',
+];

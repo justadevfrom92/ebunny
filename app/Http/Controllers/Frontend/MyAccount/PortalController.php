@@ -22,6 +22,7 @@ use App\Services\Rewards;
 use App\Support\BillExplainer;
 use App\Support\BillingChoices;
 use App\Support\BillPdf;
+use App\Support\CustomerText;
 use App\Support\Renewals;
 use App\Support\TextHours;
 use Illuminate\Http\RedirectResponse;
@@ -440,7 +441,11 @@ class PortalController extends Controller
         $summary = $move['kind'] === 'move'
             ? 'Service at '.$c->address.' stops '.Carbon::parse($move['stop_date'])->format('n/j/Y').' and starts at '.$move['street'].', '.$move['city'].' '.$move['zip'].' on '.Carbon::parse($move['start_date'])->format('n/j/Y').'.'
             : 'Service at '.$c->address.' stops '.Carbon::parse($move['stop_date'])->format('n/j/Y').'. Your final bill comes after that.';
-        $actions->alert('Email', 'Move confirmation', 'Hi '.($c->first_name ?: 'there').', we got your request. '.$summary.' Questions? Reply to this email or call us.');
+        // The email in the customer's language
+        $said = $move['kind'] === 'move'
+            ? CustomerText::get($c, 'move_summary_move', ['old' => $c->address, 'stop' => Carbon::parse($move['stop_date'])->format('n/j/Y'), 'new' => $move['street'].', '.$move['city'].' '.$move['zip'], 'start' => Carbon::parse($move['start_date'])->format('n/j/Y')])
+            : CustomerText::get($c, 'move_summary_stop', ['old' => $c->address, 'stop' => Carbon::parse($move['stop_date'])->format('n/j/Y')]);
+        $actions->alert('Email', 'Move confirmation', CustomerText::get($c, 'move_confirm', ['summary' => $said]));
         $request->session()->forget('move');
 
         return redirect()->route('myaccount.dashboard')->with('status', $summary.' We emailed you a confirmation.');

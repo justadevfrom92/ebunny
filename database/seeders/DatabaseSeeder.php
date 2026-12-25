@@ -45,12 +45,13 @@ class DatabaseSeeder extends Seeder
             PdfTemplateSeeder::class,
             RateImportSeeder::class,    // sample rate uploads: live, waiting to confirm, failed   // sample letters and notices, and PDFs made from them   // what each sample API call sent and got back
             MeterReadSeeder::class,     // sample daily smart-meter readings and usage alert settings
-            UserSignInSeeder::class,
-            LeadApprovalSeeder::class,
-            OptOutSeeder::class,
-            CustomerCareSeeder::class,  // holidays, call backs, leaving reasons, sign-ups, referrals …        // sample unsubscribe reasons  // sample Lead Approvals on Friends & Family accounts    // sample sign-in history (My Profile → Signed In On)
-            AccountToolsSeeder::class,
-            BillChargesSeeder::class,   // the charges on every bill (energy, base, delivery, credits, taxes)  // pinned notes, tags, saved searches, payment plans, saved SMS replies
+            UserSignInSeeder::class,    // sample sign-in history (My Profile → Signed In On)
+            LeadApprovalSeeder::class,  // sample Lead Approvals on Friends & Family accounts
+            OptOutSeeder::class,        // sample unsubscribe reasons
+            CustomerCareSeeder::class,  // holidays, call backs, leaving reasons, sign-ups, referrals …
+            AccountToolsSeeder::class,  // pinned notes, tags, saved searches, payment plans, saved SMS replies
+            BillChargesSeeder::class,   // the charges on every bill (energy, base, delivery, credits, taxes)
+            CustomerMessagesSeeder::class,   // receipts already sent, Spanish versions, a card and a move date coming up
             AdminNotificationSeeder::class,   // last: points at tickets, reports, files, emails and campaigns
         ]);
     }

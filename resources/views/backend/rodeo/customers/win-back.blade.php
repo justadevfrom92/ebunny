@@ -11,6 +11,7 @@
         <div class="panel-head"><h2>{{ $o->days }} Days After Leaving</h2>@include('backend.partials.pill', ['text' => $o->active ? 'On' : 'Off', 'tone' => $o->active ? 'ok' : ''])</div>
         <div class="panel-body form-stack">
             <div class="field"><label for="offer-{{ $o->id }}">Offer</label><textarea id="offer-{{ $o->id }}" name="offer" maxlength="500" rows="3" required>{{ old('offer', $o->offer) }}</textarea></div>
+            <div class="field"><label for="offer-es-{{ $o->id }}">Offer, Spanish</label><textarea id="offer-es-{{ $o->id }}" name="offer_es" maxlength="500" rows="3">{{ old('offer_es', $o->offer_es) }}</textarea><div class="help">Former customers whose language is Spanish get this version. Left blank, they get the English one.</div></div>
             <div class="field"><label for="code-{{ $o->id }}">Promo Code</label><select id="code-{{ $o->id }}" name="promo_code"><option value="">None</option>
                 @foreach ($codes as $code)<option value="{{ $code->code }}" @selected(old('promo_code', $o->promo_code) === $code->code)>{{ $code->code }}: {{ $code->description }}</option>@endforeach</select></div>
             <label class="check"><input type="checkbox" name="active" value="1" @checked($o->active)> Send this email</label>

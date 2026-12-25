@@ -1,0 +1,34 @@
+<?php
+
+/*
+| Automatic messages to customers (texts and emails), in English. lang/es/customer.php has the same keys in Spanish;
+| each customer gets the language set on their account (sign-up, My Account → Profile, or Corral → Change Language).
+*/
+return [
+    'hi' => 'Hi :name,',
+    'there' => 'there',
+
+    'payment_receipt' => 'Hi :name, we got your $:amount payment on :date for account :account. Thank you!',
+
+    'autopay_failed' => 'Hi :name, your AutoPay payment didn\'t go through the last :count times we tried. Your balance is $:balance. Pay or update your payment method in My Account: :url',
+
+    'renewal' => 'Hi :name, your :plan contract ends :date (:days days).:offer Renew in My Account → Plan & Services: :url',
+    'renewal_offer' => ' Renew on :plan at :price¢/kWh (avg. at 1,000 kWh).',
+
+    'move_confirm' => 'Hi :name, we got your request. :summary Questions? Reply to this email or call us.',
+    'move_summary_move' => 'Service at :old stops :stop and starts at :new on :start.',
+    'move_summary_stop' => 'Service at :old stops :stop. Your final bill comes after that.',
+    'move_start_soon' => 'Hi :name, your electricity service at :address starts :date (:days). Questions? Call :phone.',
+    'move_end_soon' => 'Hi :name, your electricity service at :address ends :date (:days). Your final bill comes after that. Questions? Call :phone.',
+    'in_days' => 'in :days days',
+    'tomorrow' => 'tomorrow',
+
+    'card_expiring' => 'Hi :name, the card ending :last4 that pays your bill with AutoPay expires :expires. Update it in My Account so your next payment goes through: :url',
+
+    'bill_shock' => 'Heads up, :name: at the rate you\'re using electricity since :since (:per_day kWh a day, compared with your usual :usual_per_day), your next bill is on pace for about $:projected, around $:over more than usual. See your daily usage in My Account → Energy Insights.',
+
+    'usage_alert' => 'Heads up, :name: you\'ve used :used kWh so far this month, on pace for about :projected kWh (your alert is :limit kWh). See your usage in My Account → Energy Insights; change alerts in Profile & Preferences.',
+
+    'win_back' => 'Hi :name, we miss having you with us. :offer:code Come back any time: :url',
+    'win_back_code' => ' Use code :code when you sign up.',
+];

@@ -17,7 +17,7 @@ class ServiceAddress extends Model
 
     protected function casts(): array
     {
-        return ['ordered_at' => 'datetime', 'service_start' => 'date', 'service_end' => 'date'];
+        return ['ordered_at' => 'datetime', 'service_start' => 'date', 'service_end' => 'date', 'start_reminded_at' => 'datetime', 'end_reminded_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo

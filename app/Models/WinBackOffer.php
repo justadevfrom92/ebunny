@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CustomerText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -23,8 +24,9 @@ class WinBackOffer extends Model
     /** The email they get */
     public function message(Customer $c): string
     {
-        return 'Hi '.($c->first_name ?: 'there').', we miss having you with us. '.$this->offer
-            .($this->promo_code ? ' Use code '.$this->promo_code.' when you sign up.' : '')
-            .' Come back any time: '.url('/plans.html');
+        $es = CustomerText::lang($c) === 'es' && $this->offer_es;
+
+        return CustomerText::get($c, 'win_back', ['offer' => $es ? $this->offer_es : $this->offer,
+            'code' => $this->promo_code ? CustomerText::get($c, 'win_back_code', ['code' => $this->promo_code]) : '', 'url' => url('/plans.html')]);
     }
 }

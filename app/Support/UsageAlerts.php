@@ -49,8 +49,6 @@ class UsageAlerts
     {
         $m = self::month($c, $today);
 
-        return 'Heads up, '.($c->first_name ?: 'there').': you\'ve used '.number_format($m['used']).' kWh so far this month, on pace for about '
-            .number_format($m['projected']).' kWh (your alert is '.number_format($c->usage_alert_kwh).' kWh). '
-            .'See your usage in My Account → Energy Insights; change alerts in Profile & Preferences.';
+        return CustomerText::get($c, 'usage_alert', ['used' => number_format($m['used']), 'projected' => number_format($m['projected']), 'limit' => number_format($c->usage_alert_kwh)]);
     }
 }

@@ -14,7 +14,7 @@ class Payment extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'float', 'paid_on' => 'date', 'reversed_at' => 'datetime'];
+        return ['amount' => 'float', 'paid_on' => 'date', 'reversed_at' => 'datetime', 'receipt_sent_at' => 'datetime'];
     }
 
     public function historyLabel(): string

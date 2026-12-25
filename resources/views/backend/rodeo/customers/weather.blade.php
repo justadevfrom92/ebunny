@@ -4,7 +4,7 @@
 
 {{-- Heads-ups before extreme weather, to customers whose service is on in the ZIP codes picked. Texts follow each customer's text window. --}}
 @section('content')
-    @php [$kLabel, $kSubject, $kMessage] = config('corral.weather_notices.'.$kind); @endphp
+    @php [$kLabel, $kSubject, $kMessage, $kSubjectEs, $kMessageEs] = config('corral.weather_notices.'.$kind) + [3 => '', 4 => '']; @endphp
     @include('backend.partials.page-head', ['title' => 'Weather Notices', 'sub' => 'A heads-up before extreme weather to customers whose service is on in the ZIP codes you pick. Texts go out inside each customer\'s text window.'])
 
     <form method="get" action="{{ route('rodeo.weather') }}" class="panel"><div class="panel-head"><h2>1. Who Gets It</h2></div><div class="panel-body form-stack">
@@ -20,6 +20,9 @@
             <div class="field"><label for="w-channel">Send By</label><select id="w-channel" name="channel"><option value="Both">Text and email</option><option value="SMS">Text only</option><option value="Email">Email only</option></select></div>
             <div class="field"><label for="w-subject">Email Subject</label><input id="w-subject" name="subject" maxlength="150" value="{{ old('subject', $kSubject) }}"></div>
             <div class="field"><label for="w-message">Message</label><textarea id="w-message" name="message" maxlength="640" rows="4" required>{{ old('message', $kMessage) }}</textarea></div>
+            <div class="field"><label for="w-subject-es">Email Subject, Spanish</label><input id="w-subject-es" name="subject_es" maxlength="150" value="{{ old('subject_es', $kSubjectEs) }}"></div>
+            <div class="field"><label for="w-message-es">Message, Spanish</label><textarea id="w-message-es" name="message_es" maxlength="640" rows="4">{{ old('message_es', $kMessageEs) }}</textarea>
+                <div class="help">Customers whose language is Spanish get this version. Left blank, they get the English one.</div></div>
             <button class="btn cyan">Send Weather Notice</button>
         </div>
     </form>

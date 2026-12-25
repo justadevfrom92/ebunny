@@ -45,6 +45,7 @@ class AccountTest extends TestCase
             'slot' => Callback::slots(array_key_first(Callback::days()))->keys()->first(),
             'cbreason' => 'Billing question',
             'leave' => 'moving',
+            'language' => 'Spanish',
             default => $name === 'account' ? $other->account : 'Test '.$name,
         })->all();
     }

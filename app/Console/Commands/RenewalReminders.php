@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Customer;
 use App\Models\PlanTerm;
 use App\Services\AccountActions;
+use App\Support\CustomerText;
 use App\Support\Renewals;
 use Illuminate\Support\Facades\DB;
 
@@ -47,9 +48,8 @@ class RenewalReminders extends TrackedCommand
     private function remind(Customer $c, PlanTerm $t, int $daysLeft, int $stage): void
     {
         $best = Renewals::offers($c)->sortBy('price')->first();
-        $offer = $best ? ' Renew on '.$best['plan']->name.' at '.number_format($best['price'], 1).'¢/kWh (avg. at 1,000 kWh).' : '';
-        $text = 'Hi '.($c->first_name ?: 'there').', your '.($t->plan?->name ?? 'electricity').' contract ends '.$t->contract_end->format('n/j/Y')
-            .' ('.$daysLeft.' '.str('day')->plural($daysLeft).').'.$offer.' Renew in My Account → Plan & Services: '.route('myaccount.plan');
+        $offer = $best ? CustomerText::get($c, 'renewal_offer', ['plan' => $best['plan']->name, 'price' => number_format($best['price'], 1)]) : '';
+        $text = CustomerText::get($c, 'renewal', ['plan' => $t->plan?->name ?? '', 'date' => $t->contract_end->format('n/j/Y'), 'days' => $daysLeft, 'offer' => $offer ? ' '.$offer : '', 'url' => route('myaccount.plan')]);
         $actions = new AccountActions($c, null, 'System');
         $actions->alert('Email', 'Renewal reminder ('.$stage.' days)', $text);
         $by = 'email';

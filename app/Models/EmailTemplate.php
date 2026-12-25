@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\RecordsHistory;
+use App\Support\CustomerText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -49,19 +50,30 @@ class EmailTemplate extends Model
     /** The whole email as the customer gets it: header, body, footer, with the fill-ins. */
     public function render(Customer $c): string
     {
-        return $this->fillIns(($this->headerPart()?->html ?? '').$this->body.($this->footerPart()?->html ?? ''), $c);
+        return $this->fillIns(($this->headerPart()?->html ?? '').$this->bodyFor($c).($this->footerPart()?->html ?? ''), $c);
+    }
+
+    /** Spanish-speaking customers get the Spanish body and subject when the template has them. */
+    private function spanish(Customer $c): bool
+    {
+        return CustomerText::lang($c) === 'es' && trim(strip_tags((string) $this->body_es)) !== '';
+    }
+
+    private function bodyFor(Customer $c): string
+    {
+        return $this->spanish($c) ? (string) $this->body_es : $this->body;
     }
 
     /** Just the body, with the fill-ins. */
     public function renderBody(Customer $c): string
     {
-        return $this->fillIns($this->body, $c);
+        return $this->fillIns($this->bodyFor($c), $c);
     }
 
     /** The subject with its fill-ins; plain text, so nothing is HTML-escaped. */
     public function renderSubject(Customer $c): string
     {
-        return html_entity_decode($this->fillIns($this->subject, $c), ENT_QUOTES);
+        return html_entity_decode($this->fillIns($this->spanish($c) && $this->subject_es ? $this->subject_es : $this->subject, $c), ENT_QUOTES);
     }
 
     public function testSends(): HasMany

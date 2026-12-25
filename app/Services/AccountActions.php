@@ -440,6 +440,14 @@ class AccountActions
     }
 
     /** Pick the day of the month the bill is due */
+    public function language(array $in): string
+    {
+        $old = $this->c->language ?: 'English';
+        $this->c->update(['language' => $in['language']]);
+
+        return 'Language for emails and texts: '.$in['language'].($old !== $in['language'] ? ' (was '.$old.')' : '').'.';
+    }
+
     public function dueDay(array $in): string
     {
         $old = $this->c->bill_due_day;

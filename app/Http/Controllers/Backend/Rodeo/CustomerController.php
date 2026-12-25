@@ -13,6 +13,7 @@ use App\Models\WeatherNotice;
 use App\Models\WinBackOffer;
 use App\Models\WinBackSend;
 use App\Services\AccountActions;
+use App\Support\CustomerText;
 use App\Support\History;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ class CustomerController extends Controller
 
     public function saveWinBack(Request $request, WinBackOffer $offer): RedirectResponse
     {
-        $data = $request->validate(['offer' => ['required', 'string', 'max:500'], 'promo_code' => ['nullable', Rule::exists('promo_codes', 'code')]]);
+        $data = $request->validate(['offer' => ['required', 'string', 'max:500'], 'offer_es' => ['nullable', 'string', 'max:500'], 'promo_code' => ['nullable', Rule::exists('promo_codes', 'code')]]);
         $offer->update($data + ['active' => $request->boolean('active'), 'updated_by' => $request->user()->id]);
         History::record(['model' => 'WinBackOffer_model', 'group' => 'Admin Changes', 'record_id' => $offer->id, 'action' => 'updated',
             'summary' => 'Win-back email ('.$offer->days.' days) '.($offer->active ? 'on' : 'off').': '.$offer->offer]);
@@ -102,6 +103,8 @@ class CustomerController extends Controller
             'channel' => ['required', Rule::in(['SMS', 'Email', 'Both'])],
             'subject' => ['nullable', 'required_unless:channel,SMS', 'string', 'max:150'],
             'message' => ['required', 'string', 'max:640'],
+            'subject_es' => ['nullable', 'string', 'max:150'],
+            'message_es' => ['nullable', 'string', 'max:640'],
         ]);
         $zips = WeatherNotice::parseZips($data['zips']);
         if (! $zips) {
@@ -112,18 +115,21 @@ class CustomerController extends Controller
             foreach ($customers as $c) {
                 $a = new AccountActions($c, null, 'System');
                 $n['customers']++;
+                $es = CustomerText::lang($c) === 'es' && ! empty($data['message_es']);
+                $message = $es ? $data['message_es'] : $data['message'];
+                $subject = $es && ! empty($data['subject_es']) ? $data['subject_es'] : ($data['subject'] ?? '');
                 if ($data['channel'] !== 'Email' && $c->phone) {
-                    $a->alert('SMS', 'Weather notice', $data['message']);   // routine: inside their text window
+                    $a->alert('SMS', 'Weather notice', $message);   // routine: inside their text window
                     $n['texts']++;
                 }
                 if ($data['channel'] !== 'SMS' && $c->email) {
-                    $a->alert('Email', 'Weather notice: '.$data['subject'], $data['message']);
+                    $a->alert('Email', 'Weather notice: '.$subject, $message);
                     $n['emails']++;
                 }
             }
         });
         $notice = WeatherNotice::create(['kind' => $data['kind'], 'zips' => implode(', ', $zips), 'channel' => $data['channel'], 'subject' => $data['subject'] ?? null,
-            'message' => $data['message'], 'user_id' => $request->user()->id] + $n);
+            'message' => $data['message'], 'subject_es' => $data['subject_es'] ?? null, 'message_es' => $data['message_es'] ?? null, 'user_id' => $request->user()->id] + $n);
         History::record(['model' => 'WeatherNotice_model', 'group' => 'Admin Changes', 'record_id' => $notice->id, 'action' => 'created',
             'summary' => 'Weather notice ('.$notice->kindLabel().') sent to '.$n['customers'].' customers in '.$notice->zips]);
 

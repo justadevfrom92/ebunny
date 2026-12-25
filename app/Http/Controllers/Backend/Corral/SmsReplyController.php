@@ -41,7 +41,7 @@ class SmsReplyController extends Controller
 
     private function data(Request $request): array
     {
-        return $request->validate(['name' => ['required', 'string', 'max:60'], 'body' => ['required', 'string', 'max:480']])
+        return $request->validate(['name' => ['required', 'string', 'max:60'], 'body' => ['required', 'string', 'max:480'], 'body_es' => ['nullable', 'string', 'max:480']])
             + ['active' => $request->boolean('active')];
     }
 }
