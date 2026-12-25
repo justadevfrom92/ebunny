@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Frontend\MyAccount;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\CustomerSignIn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -60,6 +61,7 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        CustomerSignIn::where('session_id', $request->session()->getId())->whereNull('signed_out_at')->update(['signed_out_at' => now(), 'signed_out_by' => 'themselves']);
         Auth::guard('customer')->logout();
         $request->session()->regenerateToken();
 

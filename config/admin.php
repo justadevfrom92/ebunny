@@ -451,6 +451,7 @@ return [
         'et:move-reminders' => ['Remind customers a few days before their service starts or ends at an address', '40 14 * * *'],
         'et:card-expiring' => ['Remind customers when the card that pays with AutoPay is about to expire', '50 14 * * *'],
         'et:past-due' => ['Past-due reminders, disconnect notices, and the review queue for accounts past their disconnect date', '5 15 * * *'],
+        'et:usage-spikes' => ['High-usage day alerts for customers who turned them on', '15 15 * * *'],
         'et:referral-payouts' => ['Refer-a-Friend bill credits once the friend\'s service is on', '35 15 * * *'],
         'et:shared-logins' => ['Warn when a staff account is active from two places at once', '*/15 * * * *'],
         'et:unused-staff' => ['Tell Sheriff about staff accounts nobody has signed in to lately', '20 14 * * 1'],

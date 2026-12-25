@@ -27,6 +27,7 @@ return [
 
     'bill_shock' => 'Heads up, :name: at the rate you\'re using electricity since :since (:per_day kWh a day, compared with your usual :usual_per_day), your next bill is on pace for about $:projected, around $:over more than usual. See your daily usage in My Account → Energy Insights.',
 
+    'usage_spike' => 'Heads up, :name: on :day you used :kwh kWh, about :times times your usual :usual kWh a day. Something running that shouldn\'t be? See your usage in My Account → Energy Insights.',
     'usage_alert' => 'Heads up, :name: you\'ve used :used kWh so far this month, on pace for about :projected kWh (your alert is :limit kWh). See your usage in My Account → Energy Insights; change alerts in Profile & Preferences.',
 
     'win_back' => 'Hi :name, we miss having you with us. :offer:code Come back any time: :url',

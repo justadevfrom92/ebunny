@@ -292,7 +292,7 @@ class PortalController extends Controller
     {
         $c = $this->c($request);
         $data = $request->validate(['usage_alert_kwh' => ['required', 'integer', 'min:100', 'max:20000'], 'usage_alert_channel' => ['required', Rule::in(['sms', 'email'])]]);
-        $c->update($data + ['usage_alert' => $request->boolean('usage_alert')]);
+        $c->update($data + ['usage_alert' => $request->boolean('usage_alert'), 'spike_alert' => $request->boolean('spike_alert')]);
 
         return redirect()->to(route('myaccount.profile').'#usage-alerts')->with('status', $c->usage_alert ? 'Usage alerts on: we\'ll '.($data['usage_alert_channel'] === 'sms' ? 'text' : 'email').' you if you\'re on pace for more than '.number_format($data['usage_alert_kwh']).' kWh.' : 'Usage alerts off.');
     }

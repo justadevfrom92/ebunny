@@ -14,6 +14,7 @@ use App\Http\Middleware\EnforceAccountSecurity;
 use App\Http\Middleware\EnforceUserBlocks;
 use App\Http\Middleware\LogExports;
 use App\Http\Middleware\PauseForMaintenance;
+use App\Http\Middleware\TrackCustomerSignIn;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -50,7 +51,7 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::get('reset-password/{token}', [MyAccount\AuthController::class, 'resetForm'])->name('reset');
         Route::post('reset-password', [MyAccount\AuthController::class, 'reset'])->middleware('throttle:10,1')->name('reset.store');
     });
-    Route::middleware('auth:customer')->group(function () {
+    Route::middleware(['auth:customer', TrackCustomerSignIn::class])->group(function () {
         Route::get('/', fn () => redirect()->route('myaccount.dashboard'));
         Route::post('logout', [MyAccount\AuthController::class, 'logout'])->name('logout');
         Route::get('dashboard', [MyAccount\PortalController::class, 'dashboard'])->name('dashboard');
@@ -99,6 +100,8 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::get('orders/{order}', [MyAccount\CheckoutController::class, 'order'])->name('order');
         Route::get('message-center/{message}', [MyAccount\PortalController::class, 'message'])->whereNumber('message')->name('message');
         Route::get('bill-and-payments/bills/{bill}/pdf', [MyAccount\PortalController::class, 'billPdf'])->whereNumber('bill')->name('bill.pdf');
+        Route::post('profile-and-preferences/sign-out-others', [MyAccount\SecurityController::class, 'signOutOthers'])->middleware('throttle:10,1')->name('sign-out-others');
+        Route::get('profile-and-preferences/my-data', [MyAccount\SecurityController::class, 'download'])->middleware('throttle:5,1')->name('data-download');
         Route::get('bill-and-payments/payment-arrangement', [MyAccount\ArrangementController::class, 'show'])->name('arrangement');
         Route::post('bill-and-payments/payment-arrangement', [MyAccount\ArrangementController::class, 'store'])->middleware('throttle:10,1')->name('arrangement.store');
         Route::get('documents', [MyAccount\DocumentController::class, 'index'])->name('documents');

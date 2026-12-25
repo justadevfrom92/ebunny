@@ -54,6 +54,16 @@
       <a href="{{ route('myaccount.products') }}">All products</a>
     </div>
   </div>
+  {{-- Next bill estimate: usage since the last bill, at this pace for a full period, run through the bill's own charges at today's rates --}}
+  @if ($est = \App\Support\BillShock::project($c))
+    <div class="co-card est-card" style="margin-top:20px"><h3>Next Bill Estimate</h3>
+      <div class="est-row"><strong>${{ number_format($est['projected'], 2) }}</strong>
+        <p>You've used <b>{{ number_format($est['used']) }} kWh</b> in {{ $est['days'] }} days since {{ $est['since']->format('M j') }} ({{ number_format($est['per_day'], 1) }} kWh a day).
+          At this pace that's about <b>{{ number_format($est['kwh']) }} kWh</b> for a {{ $est['cycle'] }}-day bill, at your plan's current price with delivery charges and taxes.
+          @if ($est['usual'] > 0)Your last {{ min(3, $c->bills()->count()) }} bills averaged ${{ number_format($est['usual'], 2) }}.@endif</p></div>
+      <p class="muted-text">An estimate: your bill depends on the usage your utility reports.</p>
+    </div>
+  @endif
   @if ($usage->count())
     <div class="co-card" style="margin-top:20px"><h3>Usage (kWh)</h3>
       @php $max = max(1, $usage->max('kwh')); @endphp

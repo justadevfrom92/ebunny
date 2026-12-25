@@ -22,6 +22,10 @@ class BillShock
             return null;
         }
         $from = ($last->period_end ?? $last->billed_on)->copy()->addDay();
+        // Only for the period running now: when the last bill is more than a period old, there's no fair estimate
+        if ($from->lt($today->copy()->subDays($last->days() + 10))) {
+            return null;
+        }
         $reads = MeterRead::where('customer_id', $c->id)->whereBetween('read_on', [$from->toDateString(), $today->toDateString()])->get();
         $days = $reads->count();
         if ($days < config('billing.shock_min_days')) {

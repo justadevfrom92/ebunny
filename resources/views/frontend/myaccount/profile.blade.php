@@ -64,6 +64,7 @@
         <option value="email" @selected(old('usage_alert_channel', $c->usage_alert_channel) === 'email')>Email to {{ $c->email }}</option>
       </select></div>
     </div>
+    <label class="check" style="margin-top:12px"><input type="checkbox" name="spike_alert" value="1" @checked(old('spike_alert', $c->spike_alert))> Also tell me when one day's use is much higher than usual (at most once a week)</label>
     @error('usage_alert_kwh')<p class="err">{{ $message }}</p>@enderror
     <button class="btn" style="margin-top:16px">Save Usage Alerts</button>
   </form>
@@ -88,6 +89,25 @@
       <div class="field"><label for="au-phone">Phone</label><input id="au-phone" name="phone" required></div>
       <div class="field" style="align-self:end"><button class="btn btn-outline btn-block">Add</button></div>
     </form>
+  </div>
+
+  {{-- Sign-in history: this login's recent sign-ins; sign out every other device --}}
+  @php $signIns = \App\Models\CustomerSignIn::where('customer_id', auth('customer')->id())->latest('created_at')->limit(10)->get(); $here = session()->getId(); @endphp
+  <div class="co-card" style="margin-top:20px" id="sign-ins"><h3>Sign-In History</h3>
+    <p class="muted-text">Where your login was used recently. Don't recognize one? Change your password, then sign out other devices.</p>
+    <table class="price-table signin-table"><thead><tr><th>Signed in</th><th>Device</th><th>Last used</th></tr></thead><tbody>
+    @forelse ($signIns as $s)
+      <tr><td>{{ $s->created_at->setTimezone('America/Chicago')->format('M j, Y g:i A') }}</td>
+        <td>{{ $s->device() }}<br><small class="muted-text">{{ $s->ip }}</small></td>
+        <td>@if ($s->session_id === $here)<b>This device</b>@elseif ($s->signed_out_at)Signed out {{ $s->signed_out_at->setTimezone('America/Chicago')->format('M j') }}@else{{ $s->last_seen_at?->diffForHumans() ?? '—' }}@endif</td></tr>
+    @empty <tr><td colspan="3">No sign-ins yet.</td></tr> @endforelse
+    </tbody></table>
+    <form method="post" action="{{ route('myaccount.sign-out-others') }}" style="margin-top:12px">@csrf<button class="btn btn-outline">Sign Out Other Devices</button></form>
+  </div>
+
+  <div class="co-card" style="margin-top:20px"><h3>Download My Data</h3>
+    <p class="muted-text">A .zip file with your account details, bills, payments, daily usage, plans, messages we sent you and your sign-ins, as spreadsheets.</p>
+    <a class="btn btn-outline" href="{{ route('myaccount.data-download') }}">Download My Data</a>
   </div>
 
   <div class="co-card" style="margin-top:20px"><h3>Linked Accounts</h3>

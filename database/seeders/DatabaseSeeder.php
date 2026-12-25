@@ -56,6 +56,7 @@ class DatabaseSeeder extends Seeder
             StaffToolsSeeder::class,    // scheduled exports, quiet hours, a shared sign-in alert, unused staff accounts
             MarketingToolsSeeder::class, // promo limits, referral credits, a customer upload, signed contracts, a year of survey answers
             MoneyToolsSeeder::class,     // a deposit that's earned its refund, closed accounts still owing, a deposit refund to approve
+            CustomerToolsSeeder::class,  // earlier My Account sign-ins, high-usage day alerts on
             AdminNotificationSeeder::class,   // last: points at tickets, reports, files, emails and campaigns
         ]);
     }

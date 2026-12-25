@@ -17,6 +17,14 @@ return [
     // Days into the billing cycle before a projection is trusted
     'shock_min_days' => 7,
 
+    // High-usage day alerts (et:usage-spikes): a day at least 2× the customer's average day over the 30 before, and 25+ kWh; once a week at most (defaults to confirm)
+    'usage_spike' => [
+        'factor' => (float) env('USAGE_SPIKE_FACTOR', 2),
+        'min_kwh' => (float) env('USAGE_SPIKE_MIN_KWH', 25),
+        'baseline_days' => 30,
+        'every_days' => 7,
+    ],
+
     /*
     | Past due: what happens after a bill's due date while it's unpaid (et:past-due, daily). Defaults to confirm with
     | the business and the PUC rules: a reminder the day after, the disconnect notice on day 10 (disconnection no sooner

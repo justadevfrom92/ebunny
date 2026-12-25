@@ -1044,3 +1044,6 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 .pd-card { border-left: 4px solid #d92d20; }
 .co-summary .promo-off { color: var(--bad); font-weight: 600; }
 .doc-table td a { word-break: break-all; } .sign-card .check { display: flex; gap: 8px; align-items: flex-start; }
+.est-card .est-row { display: flex; gap: 20px; align-items: flex-start; } .est-card .est-row strong { font-size: 2rem; color: var(--navy); white-space: nowrap; } .est-card .est-row p { margin: 0; }
+@media (max-width: 600px) { .est-card .est-row { flex-direction: column; gap: 6px; } }
+.signin-table td small { font-size: .8rem; }
