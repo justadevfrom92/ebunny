@@ -1127,3 +1127,8 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 .trend-chart .tc-col span { font-size: .78rem; display: grid; } .trend-chart .tc-col small { color: var(--muted, #6b7280); }
 .trend-up { color: var(--ok, #15803d); font-weight: 700; } .trend-down { color: var(--bad, #b91c1c); font-weight: 700; }
 @media (max-width: 600px) { .trend-chart { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.guide-summary { font-size: 1.02rem; margin: 0 0 16px; }
+.guide-steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.guide-steps li { counter-increment: step; position: relative; padding: 10px 12px 10px 48px; border: 1px solid var(--line); border-radius: 8px; line-height: 1.5; }
+.guide-steps li::before { content: counter(step); position: absolute; left: 12px; top: 9px; width: 26px; height: 26px; border-radius: 50%; background: var(--navy, #1d3557); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: .85rem; }
+.guide-tips { margin-top: 18px; padding: 12px 14px; background: #fff8e6; border-left: 4px solid #e0a800; border-radius: 6px; } .guide-tips h3 { margin: 0 0 6px; font-size: .95rem; }

@@ -377,6 +377,24 @@
       filter();
     });
 
+    // Account Notes: "Use a saved note" fills the category, action and text (with this account's details) from Corral → Saved Notes
+    $$('[data-saved-note]').forEach(function (pick) {
+      pick.addEventListener('change', function () {
+        if (!pick.value) return;
+        fetch(pick.value, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (!d) return;
+            var f = pick.form, cat = $('[data-note-category]', f), act = $('[data-note-action]', f), body = $('textarea[name="body"]', f);
+            if (cat) { cat.value = d.category || ''; cat.dispatchEvent(new Event('change')); }
+            if (act) act.value = d.action || '';
+            body.value = body.value.trim() ? body.value.replace(/\s+$/, '') + '\n' + d.body : d.body;
+            body.focus();
+            pick.value = '';
+          });
+      });
+    });
+
     // User menu (top right): click your name for My Files, Switch user and Logout
     var um = $('[data-user-menu]');
     if (um) {

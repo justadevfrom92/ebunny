@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /** A support ticket a customer opened from My Account (Ranger works them). */
@@ -25,7 +26,7 @@ class SupportTicket extends Model
 
     protected function casts(): array
     {
-        return ['first_response_at' => 'datetime', 'solved_at' => 'datetime', 'rated_at' => 'datetime', 'last_activity_at' => 'datetime', 'manager_requested_at' => 'datetime'];
+        return ['first_response_at' => 'datetime', 'solved_at' => 'datetime', 'rated_at' => 'datetime', 'rating_asked_at' => 'datetime', 'escalated_at' => 'datetime', 'last_activity_at' => 'datetime', 'manager_requested_at' => 'datetime'];
     }
 
     public function number(): string
@@ -143,6 +144,26 @@ class SupportTicket extends Model
     }
 
     /** Add a message and keep the ticket's times and status in step. */
+    /** When the customer started waiting on us: a new or open ticket whose newest customer/staff message is the customer's. Null when it's not waiting on staff. */
+    public function waitingSince(): ?Carbon
+    {
+        if (! in_array($this->status, ['new', 'open'], true)) {
+            return null;
+        }
+        $last = $this->messages()->reorder()->whereIn('author', ['customer', 'agent'])->orderByDesc('created_at')->orderByDesc('id')->first();
+
+        return ! $last ? $this->created_at : ($last->author === 'customer' ? $last->created_at : null);
+    }
+
+    /** Hours waited when past the escalation time (config corral.tickets.escalate_after_hours), else null */
+    public function overdueHours(): ?int
+    {
+        $since = $this->waitingSince();
+        $h = $since ? (int) floor($since->diffInMinutes(now()) / 60) : null;
+
+        return $h !== null && $h >= config('corral.tickets.escalate_after_hours') ? $h : null;
+    }
+
     public function post(string $author, string $body, ?User $user = null, array $extra = []): SupportTicketMessage
     {
         $m = $this->messages()->create(['author' => $author, 'body' => $body, 'user_id' => $user?->id, 'created_at' => now()] + $extra);

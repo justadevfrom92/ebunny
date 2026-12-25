@@ -204,6 +204,18 @@ return [
     // Products that also switch a yes/no field on the account
     'product_fields' => ['AutoPay' => 'autopay', 'Paperless Billing' => 'paperless', 'Peak Perks' => 'peak_perks'],
 
+    // Support tickets (Ranger). Defaults to confirm:
+    // - rating_ask_after_hours: after a ticket is solved, wait this long (so it can be reopened) before texting or emailing "How did we do?"
+    // - escalate_after_hours: a new or open ticket whose customer has waited this long (clock hours) for a staff reply turns red and Ranger managers are told once
+    'tickets' => [
+        'rating_ask_after_hours' => (int) env('TICKET_RATING_ASK_AFTER_HOURS', 1),
+        'escalate_after_hours' => (int) env('TICKET_ESCALATE_AFTER_HOURS', 4),
+    ],
+
+    // Call reasons: required when staff log a phone call (New Contact), and counted in Corral → Call Reasons
+    'call_reasons' => ['Balance Inquiry', 'Billing Question', 'High Bill', 'Payment Made', 'Payment Arrangement', 'Status Inquiry', 'Enrollment Status',
+        'Change Plan', 'Renewal', 'Move In', 'Move Out', 'Outage', 'AutoPay / Paperless', 'Account Update', 'Cancel Service', 'Complaint', 'Other'],
+
     'note_categories' => [
         'Agent Issue' => ['Audio Issue', 'Customer Disconnect/Hang up', 'Customer Not Authorized', 'Internal Transfer', 'Problem with System', 'Test', 'Wrong Number'],
         'Billing' => ['Balance Inquiry', 'Balanced Billing Inquiry', 'Balanced Billing Set up', 'Bill Not Received', 'Billing Dispute', 'DNP/RNP', 'Fees', 'PYDD/Due Date Change', 'Rate', 'Resend Bill', 'Usage', 'Waive Deposit/Fee'],

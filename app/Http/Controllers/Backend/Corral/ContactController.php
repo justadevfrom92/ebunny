@@ -26,8 +26,7 @@ class ContactController extends Controller
         $c = $request->query('account') ? Customer::where('account', $request->query('account'))->first() : null;
         $channel = array_key_exists((string) $request->query('channel'), config('corral.contact_channels')) ? $request->query('channel') : 'call';
 
-        return view('backend.corral.contact-form', ['c' => $c, 'channel' => $channel,
-            'issues' => Phonecall::whereNotNull('disposition')->distinct()->orderBy('disposition')->pluck('disposition')]);
+        return view('backend.corral.contact-form', ['c' => $c, 'channel' => $channel]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -36,11 +35,11 @@ class ContactController extends Controller
             'account' => ['required', 'string', 'exists:customers,account'],
             'channel' => ['required', Rule::in(array_keys(config('corral.contact_channels')))],
             'direction' => ['required', 'in:in,out'],
-            'issue' => ['nullable', 'string', 'max:60'],
+            'issue' => ['nullable', 'required_if:channel,call', Rule::in(config('corral.call_reasons'))],
             'resolution' => ['required', Rule::in(array_keys(config('corral.resolutions')))],
             'minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
             'body' => ['required', 'string', 'max:5000'],
-        ]);
+        ], ['issue.required_if' => 'Pick a call reason.', 'issue.in' => 'Pick a call reason from the list.']);
         $c = Customer::where('account', $data['account'])->firstOrFail();
         $u = $request->user();
         $resolved = ['resolution' => $data['resolution'], 'resolved_by' => $u->id, 'resolved_at' => now()];

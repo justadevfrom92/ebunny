@@ -9,6 +9,7 @@ use App\Http\Controllers\Frontend\SignupController;
 use App\Http\Controllers\Frontend\SiteController;
 use App\Http\Controllers\Frontend\SitePageController;
 use App\Http\Controllers\Frontend\SurveyController;
+use App\Http\Controllers\Frontend\TicketRatingController;
 use App\Http\Middleware\CacheAdminTables;
 use App\Http\Middleware\EnforceAccountSecurity;
 use App\Http\Middleware\EnforceUserBlocks;
@@ -127,6 +128,10 @@ Route::delete('shop/cart/{sku}', [CartController::class, 'remove'])->name('shop.
 Route::get('shop/{slug}', [ShopController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('shop.show');
 
 // Website sign-up (the original /checkout flow)
+// "How did we do?" link texted or emailed after a ticket is solved (signed, no sign-in)
+Route::get('rate-ticket/{ticket}', [TicketRatingController::class, 'show'])->middleware('signed')->name('ticket.rate');
+Route::post('rate-ticket/{ticket}', [TicketRatingController::class, 'store'])->middleware(['signed', 'throttle:10,1'])->name('ticket.rate.store');
+
 // Customer surveys (built in Rodeo → Surveys)
 Route::get('survey/{survey:slug}', [SurveyController::class, 'show'])->name('survey.show');
 Route::post('survey/{survey:slug}', [SurveyController::class, 'store'])->middleware('throttle:10,1')->name('survey.store');
@@ -191,6 +196,16 @@ Route::prefix('admin')->group(function () {
             Route::get('my/settings', 'settings')->name('admin.settings');
             Route::put('my/settings', 'saveSettings')->name('admin.settings.save');
         });
+        // Staff Guide: how-tos written by staff
+        Route::controller(Backend\GuideController::class)->prefix('guide')->name('admin.guide')->group(function () {
+            Route::get('/', 'index');
+            Route::get('new', 'create')->name('.create');
+            Route::post('/', 'store')->name('.store');
+            Route::get('{article}', 'show')->whereNumber('article')->name('.show');
+            Route::get('{article}/edit', 'edit')->whereNumber('article')->name('.edit');
+            Route::put('{article}', 'update')->whereNumber('article')->name('.update');
+            Route::delete('{article}', 'destroy')->whereNumber('article')->name('.destroy');
+        });
         // Your quiet hours and scheduled exports
         Route::controller(Backend\StaffToolsController::class)->prefix('my')->group(function () {
             Route::put('settings/quiet', 'saveQuiet')->name('admin.settings.quiet');
@@ -252,6 +267,16 @@ Route::prefix('admin')->group(function () {
             Route::post('notes/{note}/pin', [Backend\Corral\CustomerToolsController::class, 'pin'])->name('notes.pin');
             Route::get('notes', [Backend\Corral\CorralToolsController::class, 'notes'])->name('notes.search');
             Route::get('plan-expiry', [Backend\Corral\CorralToolsController::class, 'expiry'])->name('plan-expiry');
+            Route::get('call-reasons', [Backend\Corral\DeskToolsController::class, 'callReasons'])->name('call-reasons');
+            Route::controller(Backend\Corral\DeskToolsController::class)->prefix('saved-notes')->name('saved-notes')->group(function () {
+                Route::get('/', 'notes');
+                Route::get('new', 'create')->name('.create');
+                Route::post('/', 'store')->name('.store');
+                Route::get('{note}/edit', 'edit')->name('.edit');
+                Route::put('{note}', 'update')->name('.update');
+                Route::delete('{note}', 'destroy')->name('.destroy');
+                Route::get('{note}/fill/{customer}', 'fill')->name('.fill');
+            });
             Route::get('scorecards', [Backend\StaffToolsController::class, 'scorecards'])->name('scorecards');
             Route::get('scorecards/{user}', [Backend\StaffToolsController::class, 'scorecard'])->name('scorecards.show');
             Route::get('customers/{customer}/timeline', [Backend\Corral\CorralToolsController::class, 'timeline'])->name('customers.timeline');

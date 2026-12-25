@@ -18,6 +18,7 @@ class AdminNotification extends Model
     /** kind => [label in Settings, who gets it, icon] */
     public const KINDS = [
         'ticket_new' => ['New support tickets', 'Ranger team: a customer opened a ticket', '🎫'],
+        'ticket_late' => ['Tickets waiting too long', 'Ranger managers: a customer has waited longer than the set hours for a staff reply', '⏱'],
         'ticket_reply' => ['Support ticket chats', 'Your tickets: the customer wrote back (My Account or email)', '💬'],
         'email' => ['Emails', 'New Web Messages from the website contact form', '✉'],
         'report' => ['Reports done', 'Your Walker reports finished running', '📊'],

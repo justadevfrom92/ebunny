@@ -302,6 +302,10 @@
                 </select>
                 <select name="priority" aria-label="Priority"><option value="">-- Priority --</option>@foreach (config('corral.priorities') as $p)<option>{{ $p }}</option>@endforeach</select>
             </div>
+            @php $savedNotes = \App\Models\NoteTemplate::availableTo(auth()->user())->orderBy('name')->get(['id', 'name']); @endphp
+            @if ($savedNotes->isNotEmpty())
+                <select aria-label="Use a saved note" data-saved-note>@foreach ($savedNotes as $sn)@if ($loop->first)<option value="">-- Use a saved note --</option>@endif<option value="{{ route('corral.saved-notes.fill', [$sn->id, $c]) }}">{{ $sn->name }}</option>@endforeach</select>
+            @endif
             <textarea name="body" required placeholder="New note" aria-label="New note" style="min-height:70px"></textarea>
             <div><button class="btn">Add Note</button></div>
         </form>
