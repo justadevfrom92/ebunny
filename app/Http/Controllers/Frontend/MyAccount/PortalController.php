@@ -19,6 +19,7 @@ use App\Services\AccountActions;
 use App\Services\Catalog;
 use App\Services\Products;
 use App\Services\Rewards;
+use App\Support\BillExplainer;
 use App\Support\BillingChoices;
 use App\Support\BillPdf;
 use App\Support\Renewals;
@@ -508,6 +509,15 @@ class PortalController extends Controller
     }
 
     /** View PDF on View Bills: the bill as a PDF statement, opened in a new tab. */
+    /** Why is my bill higher (or lower)? The real differences between this bill's charges and the last one's. */
+    public function billWhy(Request $request, Bill $bill): View
+    {
+        abort_unless($bill->customer_id === $this->c($request)->id, 404);
+
+        return view('frontend.myaccount.bill-why', ['c' => $this->c($request), 'x' => BillExplainer::explain($bill->load('customer.market', 'customer.plan')),
+            'next' => Bill::where('customer_id', $bill->customer_id)->where('billed_on', '>', $bill->billed_on)->orderBy('billed_on')->first()]);
+    }
+
     public function billPdf(Request $request, Bill $bill): Response
     {
         abort_unless($bill->customer_id === $this->c($request)->id, 404);

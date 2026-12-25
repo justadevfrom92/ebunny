@@ -49,7 +49,8 @@ class DatabaseSeeder extends Seeder
             LeadApprovalSeeder::class,
             OptOutSeeder::class,
             CustomerCareSeeder::class,  // holidays, call backs, leaving reasons, sign-ups, referrals …        // sample unsubscribe reasons  // sample Lead Approvals on Friends & Family accounts    // sample sign-in history (My Profile → Signed In On)
-            AccountToolsSeeder::class,  // pinned notes, tags, saved searches, payment plans, saved SMS replies
+            AccountToolsSeeder::class,
+            BillChargesSeeder::class,   // the charges on every bill (energy, base, delivery, credits, taxes)  // pinned notes, tags, saved searches, payment plans, saved SMS replies
             AdminNotificationSeeder::class,   // last: points at tickets, reports, files, emails and campaigns
         ]);
     }

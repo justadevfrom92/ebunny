@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Backend\Corral;
 use App\Http\Controllers\Backend\HistoryController;
 use App\Http\Controllers\Controller;
 use App\Models\AccountView;
+use App\Models\Bill;
 use App\Models\Customer;
 use App\Models\CustomerTag;
 use App\Models\LedgerEntry;
 use App\Models\Payment;
 use App\Models\SavedSearch;
+use App\Support\BillExplainer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -138,6 +140,15 @@ class CustomerController extends Controller
             'warehouse' => AccountController::warehouse($customer),
             'logs' => HistoryController::logsFor($customer),
         ]);
+    }
+
+    /** Why a bill differs from the one before it (the same explanation the customer sees in My Account). */
+    public function billWhy(Customer $customer, Bill $bill): View
+    {
+        abort_unless($bill->customer_id === $customer->id, 404);
+
+        return view('backend.corral.customers.bill-why', ['c' => $customer, 'x' => BillExplainer::explain($bill->load('customer.market', 'customer.plan')),
+            'next' => Bill::where('customer_id', $customer->id)->where('billed_on', '>', $bill->billed_on)->orderBy('billed_on')->first()]);
     }
 
     public function updateStatus(Request $request, Customer $customer): RedirectResponse

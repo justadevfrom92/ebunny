@@ -99,6 +99,7 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::get('orders/{order}', [MyAccount\CheckoutController::class, 'order'])->name('order');
         Route::get('message-center/{message}', [MyAccount\PortalController::class, 'message'])->whereNumber('message')->name('message');
         Route::get('bill-and-payments/bills/{bill}/pdf', [MyAccount\PortalController::class, 'billPdf'])->whereNumber('bill')->name('bill.pdf');
+        Route::get('bill-and-payments/bills/{bill}/why', [MyAccount\PortalController::class, 'billWhy'])->whereNumber('bill')->name('bill.why');
         // The chat bubble (bottom right): the bot answers until a person takes over
         Route::get('chat', [MyAccount\ChatController::class, 'show'])->middleware('throttle:120,1')->name('chat');
         Route::post('chat', [MyAccount\ChatController::class, 'send'])->middleware('throttle:20,1')->name('chat.send');
@@ -248,6 +249,7 @@ Route::prefix('admin')->group(function () {
             Route::get('customers/{customer}/ticket', [Backend\HistoryController::class, 'ticket'])->name('customers.ticket');
             Route::get('customers/{customer}/logs/{log}', [Backend\HistoryController::class, 'log'])->name('customers.log');
             Route::get('customers/{customer}/bills/{bill}/ticket', [Backend\HistoryController::class, 'billTicket'])->name('customers.bill-ticket');
+            Route::get('customers/{customer}/bills/{bill}/why', [Backend\Corral\CustomerController::class, 'billWhy'])->name('customers.bill-why');
 
             // Account page sections
             Route::get('customers/{customer}/actions/{action}', [Backend\Corral\AccountController::class, 'actionForm'])->name('customers.action');

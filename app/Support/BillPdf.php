@@ -7,7 +7,7 @@ use App\Models\Bill;
 /**
  * A customer's bill as a one-page PDF statement: account and service address, amount due,
  * charges (energy, delivery, taxes and fees), payments since the last bill and 12 months of usage.
- * Charges are split from the bill total with typical Texas proportions (the bill rows store the total).
+ * Charges are the bill's own lines (BillCharges): energy, base, delivery, credits and fees, taxes.
  */
 class BillPdf
 {
@@ -31,9 +31,6 @@ class BillPdf
         $pdf = new Pdf;
         $money = fn ($v) => '$'.number_format((float) $v, 2);
         $amount = (float) $b->amount;
-        $energy = round($amount * 0.64, 2);
-        $delivery = round($amount * 0.29, 2);
-        $taxes = round($amount - $energy - $delivery, 2);
         $prev = $c->bills()->where('billed_on', '<', $b->billed_on)->orderByDesc('billed_on')->first();
         $paid = $prev ? (float) $c->payments()->whereBetween('paid_on', [$prev->billed_on, $b->billed_on])->where('status', '!=', 'Failed')->sum('amount') : 0;
         // Balance carried from the last bill (a credit when more was paid), then this bill's charges
@@ -79,17 +76,24 @@ class BillPdf
         $period = ($b->period_start?->format('M j') ?? '').' - '.($b->period_end?->format('M j, Y') ?? '');
         $pdf->text(40, $y, 'CHARGES FOR '.strtoupper($period), 10, true, self::CYAN)->line(40, $y + 8, 572, $y + 8, self::NAVY, 1.2);
         $kwh = max(1, (int) $b->kwh);
-        $charges = [
-            ['Energy charge', number_format($b->kwh).' kWh x '.number_format($energy / $kwh * 100, 2).'¢', $energy],
-            ['Delivery charges ('.($c->market?->short ?? 'TDSP').')', 'Set by your utility and passed through', $delivery],
-            ['Taxes and fees', 'Gross receipts, PUC assessment and sales tax', $taxes],
-        ];
-        foreach ($charges as $i => [$label, $note, $v]) {
-            $ry = $y + 28 + $i * 30;
-            $pdf->text(40, $ry, $label, 10, true)->text(40, $ry + 12, $note, 8.5, false, self::GREY)->text(572, $ry, $money($v), 10, false, self::NAVY, 'right');
+        // This bill's own charges (BillCharges), taxes on one line
+        $lines = BillCharges::lines($b);
+        $taxes = $lines->where('kind', 'tax');
+        $rows = $lines->where('kind', '!=', 'tax')->map(fn ($l) => [$l['label'], match (true) {
+            $l['quantity'] !== null && $l['rate'] !== null => number_format($l['quantity']).' kWh x '.rtrim(rtrim(number_format($l['rate'] * 100, 4), '0'), '.').'¢',
+            in_array($l['kind'], ['delivery_kwh', 'delivery_fixed'], true) => 'Set by your utility and passed through',
+            default => '',
+        }, $l['amount']])->values();
+        if ($taxes->isNotEmpty()) {
+            $rows->push(['Taxes and fees', $taxes->pluck('label')->implode(', '), round($taxes->sum('amount'), 2)]);
         }
-        $pdf->line(40, $y + 112, 572, $y + 112)->text(40, $y + 128, 'Total new charges', 11, true)->text(572, $y + 128, $money($amount), 11, true, self::NAVY, 'right')
-            ->text(40, $y + 146, 'Average price this period: '.number_format($amount / $kwh * 100, 1).'¢ per kWh', 9, false, self::GREY);
+        foreach ($rows->take(8) as $i => [$label, $note, $v]) {
+            $ry = $y + 26 + $i * 13.5;
+            $pdf->text(40, $ry, $label, 9.5, true)->text(250, $ry, $note, 8.5, false, self::GREY)->text(572, $ry, ($v < 0 ? '-' : '').$money(abs($v)), 9.5, false, self::NAVY, 'right');
+        }
+        $ty = $y + 26 + min(8, $rows->count()) * 13.5;
+        $pdf->line(40, $ty - 6, 572, $ty - 6)->text(40, $ty + 8, 'Total new charges', 11, true)->text(572, $ty + 8, $money($amount), 11, true, self::NAVY, 'right')
+            ->text(40, $ty + 24, 'Average price this period: '.number_format($amount / $kwh * 100, 1).'¢ per kWh', 9, false, self::GREY);
 
         // Usage history
         $y = 556;

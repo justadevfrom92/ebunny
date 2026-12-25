@@ -989,3 +989,35 @@ body.compare-open { overflow: hidden; }
 .outage-result p { margin: 6px 0 0; }
 .outage-yes { background: #fde7e8; border: 2px solid #b3121b; }
 .outage-no { background: #e6f6ec; border: 2px solid #15703a; }
+
+/* Why is my bill higher/lower: the parts of the difference, the charges side by side */
+.bill-why { display: flex; flex-direction: column; gap: 14px; }
+.bill-why h3 { margin: 10px 0 0; font-size: 1.05rem; }
+.bw-summary { font-size: 1.15rem; font-weight: 700; margin: 0; }
+.bw-nav { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 12px; font-size: .9rem; }
+.bw-totals { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.bw-totals > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid #d8dee6; border-radius: 10px; }
+.bw-totals > .bw-arrow { border: 0; justify-content: center; font-size: 1.4rem; color: #6b7280; padding: 0; }
+.bw-totals span, .bw-totals small { font-size: .8rem; color: #6b7280; }
+.bw-totals b { font-size: 1.35rem; }
+.bw-change.up b { color: #b42318; } .bw-change.down b { color: #067647; }
+.bw-reasons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.bw-reasons li { padding: 12px 14px; border: 1px solid #d8dee6; border-left-width: 4px; border-radius: 8px; }
+.bw-reasons li.up { border-left-color: #d92d20; } .bw-reasons li.down { border-left-color: #12b76a; }
+.bw-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.bw-amt { font-weight: 700; white-space: nowrap; }
+li.up .bw-amt { color: #b42318; } li.down .bw-amt { color: #067647; }
+.bw-bar { height: 6px; background: #eef1f5; border-radius: 99px; margin: 8px 0; overflow: hidden; }
+.bw-bar i { display: block; height: 100%; border-radius: 99px; background: #98a2b3; }
+li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583; }
+.bw-reasons p { margin: 0; font-size: .92rem; overflow-wrap: anywhere; }
+.bw-check { font-size: .85rem; color: #6b7280; margin: 0; overflow-wrap: anywhere; }
+.bw-table { overflow-x: auto; }
+.bw-table table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.bw-table th, .bw-table td { padding: 8px 10px; border-bottom: 1px solid #e4e7ec; text-align: left; vertical-align: top; }
+.bw-table .num { text-align: right; white-space: nowrap; }
+.bw-table small { display: block; color: #6b7280; font-size: .78rem; }
+.bw-table tfoot th { border-top: 2px solid #98a2b3; }
+.bw-facts { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.why-link { font-size: .82rem; }
+@media (max-width: 700px) { .bw-totals { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .bw-totals > .bw-arrow { display: none; } }

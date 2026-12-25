@@ -350,7 +350,8 @@
         <div class="panel"><div class="panel-head"><h2>Bill Details</h2></div><div class="table-wrap"><table data-page="10">
             <thead><tr><th>Item</th><th>Type</th><th>Period</th><th class="num">Usage</th><th>Invoice Date</th><th>Due Date</th><th>Paid Date</th><th class="num">Amount Billed</th><th class="num">Amount Paid</th><th class="num">Balance</th><th>Invoice</th><th>Ontime</th></tr></thead>
             <tbody>@forelse ($c->bills as $b)
-                <tr><td class="mono">{{ $b->reference }}</td><td>{{ $b->bill_type }}</td><td>{{ $b->period_start?->format('n/j/Y') }} - {{ $b->period_end?->format('n/j/Y') }}</td><td class="num">{{ number_format($b->kwh) }}</td>
+                @php $bw = route('corral.customers.bill-why', [$c, $b]); @endphp
+                <tr class="click" data-href="{{ $bw }}"><td class="mono"><a href="{{ $bw }}"><b>{{ $b->reference }}</b></a><div class="help">why it changed</div></td><td>{{ $b->bill_type }}</td><td>{{ $b->period_start?->format('n/j/Y') }} - {{ $b->period_end?->format('n/j/Y') }}</td><td class="num">{{ number_format($b->kwh) }}</td>
                     <td>{{ $b->billed_on->format('n/j/Y') }}</td><td>{{ $b->due_on?->format('n/j/Y') }}</td><td>{{ $b->paid_on?->format('n/j/Y') ?? '—' }}</td>
                     <td class="num">{{ $money($b->amount) }}</td><td class="num">{{ $money($b->amount_paid) }}</td><td class="num">{{ $money($b->balance_after) }}</td><td class="mono">{{ $b->invoice }}</td><td>{{ $b->ontime ? 'Yes' : 'No' }}</td></tr>
             @empty <tr><td colspan="12" class="empty">No bills yet{{ $c->bills->isEmpty() ? ': service hasn\'t started' : '' }}.</td></tr> @endforelse</tbody>

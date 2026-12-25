@@ -28,7 +28,9 @@
   @endif
   <div class="ma-row">
     <div class="co-card"><h3>Last Bill</h3>
-      @if ($lastBill)<p>{{ $lastBill->billed_on->format('M j, Y') }} · {{ number_format($lastBill->kwh) }} kWh · <b>${{ number_format($lastBill->amount, 2) }}</b></p><a href="{{ route('myaccount.bills') }}">View all bills</a>
+      @if ($lastBill)<p>{{ $lastBill->billed_on->format('M j, Y') }} · {{ number_format($lastBill->kwh) }} kWh · <b>${{ number_format($lastBill->amount, 2) }}</b></p>@php $lbPrev = $lastBill->previous(); $lbDiff = $lbPrev ? round($lastBill->amount - $lbPrev->amount, 2) : 0; @endphp
+        @if ($lbPrev && abs($lbDiff) >= 0.01)<a href="{{ route('myaccount.bill.why', $lastBill) }}">Why is it ${{ number_format(abs($lbDiff), 2) }} {{ $lbDiff > 0 ? 'higher' : 'lower' }} than last month?</a><br>@endif
+        <a href="{{ route('myaccount.bills') }}">View all bills</a>
       @else<p>Your first bill will show here.</p>@endif
     </div>
     <div class="co-card"><h3>Services</h3>
