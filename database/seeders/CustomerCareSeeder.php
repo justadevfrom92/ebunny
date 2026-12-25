@@ -30,13 +30,9 @@ class CustomerCareSeeder extends Seeder
         $admin = User::where('email', 'admin@example.com')->first();
         $main = Customer::where('account', '1219000000')->first();
 
-        // Holidays (Sheriff → Holidays)
-        foreach ([
-            ['2026-11-26', 'Thanksgiving Day', true, true], ['2026-11-27', 'Day after Thanksgiving', true, false], ['2026-12-24', 'Christmas Eve', true, false],
-            ['2026-12-25', 'Christmas Day', true, true], ['2027-01-01', 'New Year\'s Day', true, true], ['2027-01-18', 'Martin Luther King Jr. Day', false, true],
-            ['2027-05-31', 'Memorial Day', true, true], ['2027-07-05', 'Independence Day (observed)', true, true], ['2027-09-06', 'Labor Day', true, true],
-        ] as [$date, $name, $texts, $due]) {
-            Holiday::create(['date' => $date, 'name' => $name, 'hold_texts' => $texts, 'move_due_dates' => $due]);
+        // Holidays (Sheriff → Holidays): the rest of 2026 here; the 2027 federal holidays come from their migration
+        foreach ([['2026-11-26', 'Thanksgiving Day'], ['2026-12-25', 'Christmas Day']] as [$date, $name]) {
+            Holiday::firstOrCreate(['date' => $date], ['name' => $name, 'hold_texts' => true, 'move_due_dates' => true]);
         }
 
         // Who opened the main sample account

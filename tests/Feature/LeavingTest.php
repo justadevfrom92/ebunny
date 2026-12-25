@@ -48,6 +48,7 @@ class LeavingTest extends TestCase
         $c->forceFill(['status' => 'Moved Out', 'marketing_opt_in' => true])->save();
         $c->forceFill(['updated_at' => now()->subDays(62)])->saveQuietly();
         $offer = WinBackOffer::where('days', 60)->firstOrFail();
+        WinBackOffer::query()->update(['active' => false]);
 
         $this->artisan('et:win-back')->assertSuccessful();
         $this->assertSame(0, WinBackSend::count(), 'off: nothing goes');

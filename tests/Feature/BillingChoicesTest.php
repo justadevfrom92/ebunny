@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Customer;
 use App\Models\Holiday;
 use App\Models\User;
+use App\Models\WinBackOffer;
 use App\Support\BillingChoices;
 use App\Support\TextHours;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,11 +58,11 @@ class BillingChoicesTest extends TestCase
 
         $admin = User::where('email', 'admin@example.com')->first();
         $this->actingAs($admin, 'web')->get(route('sheriff.holidays'))->assertOk()->assertSee('Christmas Day');
-        $this->post(route('sheriff.holidays.store'), ['date' => '2027-10-11', 'name' => 'Staff Training Day', 'hold_texts' => 1])->assertRedirect();
+        $this->post(route('sheriff.holidays.store'), ['date' => '2027-10-12', 'name' => 'Staff Training Day', 'hold_texts' => 1])->assertRedirect();
         $h = Holiday::where('name', 'Staff Training Day')->firstOrFail();
         $this->assertTrue($h->hold_texts);
         $this->assertFalse($h->move_due_dates);
-        $this->post(route('sheriff.holidays.store'), ['date' => '2027-10-11', 'name' => 'Again'])->assertSessionHasErrors('date');
+        $this->post(route('sheriff.holidays.store'), ['date' => '2027-10-12', 'name' => 'Again'])->assertSessionHasErrors('date');
         $this->put(route('sheriff.holidays.update', $h), ['move_due_dates' => 1])->assertRedirect();
         $this->assertFalse($h->fresh()->hold_texts);
         $this->delete(route('sheriff.holidays.destroy', $h))->assertRedirect();
@@ -84,6 +85,17 @@ class BillingChoicesTest extends TestCase
         $new = Customer::whereHas('bills', null, '<', BillingChoices::MIN_BILLS)->whereNotNull('password')->first();
         if ($new) {
             $this->actingAs($new, 'customer')->post(route('myaccount.product.toggle', 'balanced-billing'), ['enroll' => 1])->assertSessionHasErrors('enroll');
+        }
+    }
+
+    public function test_the_2027_federal_holidays_are_on_the_list(): void
+    {
+        $this->assertSame(11, Holiday::whereYear('date', 2027)->count());
+        $this->assertSame('Independence Day (observed)', Holiday::whereDate('date', '2027-07-05')->value('name'));
+        $this->assertSame('Christmas Day (observed)', Holiday::whereDate('date', '2027-12-24')->value('name'));
+        $this->assertSame(0, WinBackOffer::where('active', false)->count(), 'both win-back emails are on');
+        foreach (config('corral.weather_notices') as [$label, $subject, $text]) {
+            $this->assertLessThanOrEqual(130, strlen($text), $label.' fits one text');
         }
     }
 }
