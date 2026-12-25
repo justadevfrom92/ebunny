@@ -46,6 +46,9 @@ return [
                     ['Plan Expiry', 'corral.plan-expiry'],
                     ['Call Reasons', 'corral.call-reasons'],
                     ['Saved Notes', 'corral.saved-notes'],
+                    ['Closing Accounts', 'corral.closing'],
+                    ['Contract Letters', 'corral.contract-letters'],
+                    ['Critical Care', 'corral.critical-care'],
                     ['Staff Scorecards', 'corral.scorecards', null, [], 'leads'],
                 ],
                 'CRM' => [
@@ -53,6 +56,7 @@ return [
                     ['Leads', 'corral.crm.leads'],
                     ['Follow-ups', 'corral.crm.tasks', 'crm_due'],
                     ['Partners & Brokers', 'corral.crm.partners'],
+                    ['Commissions', 'corral.crm.commissions'],
                 ],
                 'Products' => [
                     ['Products', 'corral.shop.index'],
@@ -95,6 +99,7 @@ return [
                 'Site' => [
                     ['Dashboard', 'lando.dashboard'],
                     ['Outage Banner', 'lando.notice', 'site_notice_on'],
+                    ['Outage History', 'lando.outages'],
                     ['Maintenance Mode', 'lando.maintenance', 'maintenance_on'],
                     ['Site Health', 'lando.health'],
                     ['Visitors', 'lando.visitors'],
@@ -185,6 +190,7 @@ return [
                     ['Refunds', 'caboose.refunds', 'refunds_pending'],
                     ['Deposits', 'caboose.deposits'],
                     ['Bad Debt', 'caboose.bad-debt'],
+                    ['Low-Income Program', 'caboose.low-income'],
                 ],
                 'Accounting' => [
                     ['Receivables Aging', 'caboose.aging'],
@@ -457,6 +463,8 @@ return [
         'et:usage-spikes' => ['High-usage day alerts for customers who turned them on', '15 15 * * *'],
         'et:ticket-ratings' => ['Text or email customers a rating link after their ticket is solved', '*/10 * * * *'],
         'et:ticket-escalations' => ['Tell Ranger managers about tickets waiting too long for a reply', '*/15 * * * *'],
+        'et:low-income-renewals' => ['Remind customers to re-certify for the low-income discount', '50 15 * * *'],
+        'et:critical-care-renewals' => ['Remind critical care customers to renew; tell Leads when one ends', '55 14 * * *'],
         'et:referral-payouts' => ['Refer-a-Friend bill credits once the friend\'s service is on', '35 15 * * *'],
         'et:shared-logins' => ['Warn when a staff account is active from two places at once', '*/15 * * * *'],
         'et:unused-staff' => ['Tell Sheriff about staff accounts nobody has signed in to lately', '20 14 * * 1'],

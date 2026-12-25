@@ -268,6 +268,17 @@ Route::prefix('admin')->group(function () {
             Route::get('notes', [Backend\Corral\CorralToolsController::class, 'notes'])->name('notes.search');
             Route::get('plan-expiry', [Backend\Corral\CorralToolsController::class, 'expiry'])->name('plan-expiry');
             Route::get('call-reasons', [Backend\Corral\DeskToolsController::class, 'callReasons'])->name('call-reasons');
+            Route::controller(Backend\Corral\ProgramsController::class)->group(function () {
+                Route::get('closing-accounts', 'closing')->name('closing');
+                Route::post('customers/{customer}/closing', 'closingMark')->name('customers.closing');
+                Route::get('contract-letters', 'letters')->name('contract-letters');
+                Route::post('contract-letters/print', 'printLetters')->name('contract-letters.print');
+                Route::post('contract-letters/mailed', 'mailLetters')->name('contract-letters.mailed');
+                Route::get('critical-care', 'criticalCare')->name('critical-care');
+                Route::post('critical-care/{flag}', 'renewCriticalCare')->name('critical-care.renew');
+                Route::get('crm/commissions', 'commissions')->name('crm.commissions');
+                Route::post('crm/commissions/{partner}/paid', 'payCommission')->name('crm.commissions.pay');
+            });
             Route::controller(Backend\Corral\DeskToolsController::class)->prefix('saved-notes')->name('saved-notes')->group(function () {
                 Route::get('/', 'notes');
                 Route::get('new', 'create')->name('.create');
@@ -433,6 +444,7 @@ Route::prefix('admin')->group(function () {
             Route::post('maintenance', [Backend\Lando\SiteNoticeController::class, 'maintenanceOn'])->name('maintenance.on');
             Route::post('maintenance/{window}/off', [Backend\Lando\SiteNoticeController::class, 'maintenanceOff'])->name('maintenance.off');
             Route::get('outage-banner', [Backend\Lando\SiteNoticeController::class, 'index'])->name('notice');
+            Route::get('outage-history', [Backend\Lando\SiteNoticeController::class, 'history'])->name('outages');
             Route::post('outage-banner', [Backend\Lando\SiteNoticeController::class, 'store'])->name('notice.store');
             Route::post('outage-banner/{notice}/off', [Backend\Lando\SiteNoticeController::class, 'end'])->name('notice.end');
             Route::get('cookie-consents', [Backend\Lando\ConsentController::class, 'index'])->name('consents');
@@ -587,6 +599,7 @@ Route::prefix('admin')->group(function () {
             Route::get('deposits', 'deposits')->name('deposits');
             Route::post('deposits/{customer}/refund', [Backend\Caboose\BadDebtController::class, 'depositRefund'])->name('deposits.refund');
             Route::get('bad-debt', [Backend\Caboose\BadDebtController::class, 'index'])->name('bad-debt');
+            Route::get('low-income', [Backend\Caboose\LowIncomeController::class, 'index'])->name('low-income');
             Route::post('bad-debt', [Backend\Caboose\BadDebtController::class, 'decide'])->name('bad-debt.decide');
             Route::get('bad-debt/collections-file', [Backend\Caboose\BadDebtController::class, 'file'])->name('bad-debt.file');
             Route::get('aging', 'aging')->name('aging');

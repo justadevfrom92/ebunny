@@ -8,6 +8,7 @@ use App\Models\SiteNotice;
 use App\Support\History;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -18,6 +19,22 @@ class SiteNoticeController extends Controller
     {
         return view('backend.lando.notice', ['current' => SiteNotice::current(),
             'past' => SiteNotice::with(['creator', 'ender'])->latest('id')->paginate(10)->withQueryString()]);
+    }
+
+    /** Lando → Outage History: past outage banners with when they started and ended, by ZIP */
+    public function history(Request $request): View
+    {
+        $f = $request->validate(['zip' => ['nullable', 'digits_between:3,5'], 'days' => ['nullable', Rule::in([90, 365, 730])]]);
+        $days = (int) ($f['days'] ?? 365);
+        $all = SiteNotice::with(['creator', 'ender'])->where('tone', 'outage')->where('created_at', '>=', now()->subDays($days))->latest('id')->get()
+            ->when($f['zip'] ?? null, fn ($c, $z) => $c->filter(fn ($n) => ! $n->zipList() || collect($n->zipList())->contains(fn ($p) => str_starts_with($z, $p) || str_starts_with($p, $z))))->values();
+        $ended = $all->filter(fn ($n) => $n->endedAt());
+        $minutes = $ended->map(fn ($n) => $n->created_at->diffInMinutes($n->endedAt()));
+        $page = max(1, (int) $request->query('page', 1));
+
+        return view('backend.lando.outage-history', ['f' => $f, 'days' => $days,
+            'outages' => new LengthAwarePaginator($all->forPage($page, 10)->values(), $all->count(), 10, $page, ['path' => $request->url(), 'query' => $request->query()]),
+            'stats' => ['count' => $all->count(), 'avg' => $minutes->count() ? (int) round($minutes->avg()) : null, 'longest' => $minutes->max()]]);
     }
 
     /** Turn one on (it replaces any that's on). */

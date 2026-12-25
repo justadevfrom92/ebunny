@@ -15,7 +15,7 @@ class CustomerFlag extends Model
 
     protected function casts(): array
     {
-        return ['removed_at' => 'datetime'];
+        return ['removed_at' => 'datetime', 'expires_on' => 'date', 'reminded_on' => 'date', 'expiry_noticed_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo

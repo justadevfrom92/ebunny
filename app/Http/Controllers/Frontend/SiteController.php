@@ -43,7 +43,8 @@ class SiteController extends Controller
         $market = $zip ? ZipRange::with('market')->where('zip_from', '<=', (int) $zip)->where('zip_to', '>=', (int) $zip)->first()?->market : null;
 
         return view('frontend.outages', ['zip' => $zip, 'asked' => $request->has('zip'), 'market' => $market,
-            'outage' => $zip && $notice && $notice->tone === 'outage' && $notice->covers($zip) ? $notice : null]);
+            'outage' => $zip && $notice && $notice->tone === 'outage' && $notice->covers($zip) ? $notice : null,
+            'recent' => $zip ? SiteNotice::outagesFor($zip)->filter(fn ($n) => $n->endedAt()) : collect()]);
     }
 
     /** A built-in page as it is, plus the outage banner under the header while one is on (Lando → Outage Banner). */

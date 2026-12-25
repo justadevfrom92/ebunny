@@ -58,6 +58,7 @@ class DatabaseSeeder extends Seeder
             MoneyToolsSeeder::class,     // a deposit that's earned its refund, closed accounts still owing, a deposit refund to approve
             CustomerToolsSeeder::class,  // earlier My Account sign-ins, high-usage day alerts on
             StaffDeskSeeder::class,      // Staff Guide how-tos, saved notes, call reasons, a ticket to rate and one waiting too long
+            ProgramsSeeder::class,       // closing checklists, low-income discount, critical care dates, contract letters, commissions, past outages
             AdminNotificationSeeder::class,   // last: points at tickets, reports, files, emails and campaigns
         ]);
     }

@@ -77,6 +77,7 @@ class AccountTest extends TestCase
             // A fresh account for each so one action (cancel, delete…) can't affect the next
             $c = Customer::has('paymentMethods')->has('payments')->has('bills', '>=', 3)->whereNotIn('status', ['Cancelled'])->inRandomOrder()->firstOrFail();
             $key === 'refund-request' && $c->update(['balance' => -50]);   // a credit balance to refund
+            $key === 'low-income-end' && $c->update(['low_income_certified_on' => today()->subMonth(), 'low_income_expires_on' => today()->addMonths(11)]);   // on the discount
             $this->get(route('corral.customers.action', [$c, $key]))->assertOk()->assertSee($def[0]);
             $res = $this->post(route('corral.customers.action.run', [$c, $key]), $this->input($c, $def[1]));
             $this->assertTrue($res->isRedirect(), $key.': '.$res->exception?->getMessage());

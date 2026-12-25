@@ -60,25 +60,46 @@
         <div class="alert info"><b>Generic Protection</b> {{ config('brand.name') }} has partnered with AIG to help customers avoid costly home repairs: heating and cooling, electrical system and surge protection. Ask if they're interested.</div>
     @endif
 
+    {{-- Closing checklist: once the account closes, what's left to do (Corral → Closing Accounts) --}}
+    @if ($c->closed_on)
+        @php $closing = \App\Support\ClosingChecklist::check($c); $cDone = collect($closing)->where('done', true)->count(); @endphp
+        <div class="panel" id="closing"><div class="panel-head"><h2>Closing Checklist</h2>@include('backend.partials.pill', ['text' => $cDone.' of '.count($closing).' done', 'tone' => $cDone === count($closing) ? 'ok' : 'warn'])<span class="muted">closed {{ $c->closed_on->format('n/j/Y') }}</span></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Item</th><th>Done</th><th>What We See</th><th></th></tr></thead>
+                <tbody>@foreach ($closing as $key => $it)
+                    @php $marked = isset(($c->closing_checks ?? [])[$key]); @endphp
+                    <tr><td><b>{{ $it['label'] }}</b></td><td>@include('backend.partials.pill', ['text' => $it['done'] ? 'Done' : 'To do', 'tone' => $it['done'] ? 'ok' : 'warn'])</td><td>{{ $it['how'] }}</td>
+                        <td class="nowrap">@if (! $it['done'] || $marked)<form method="post" action="{{ route('corral.customers.closing', $c) }}" class="inline">@csrf<input type="hidden" name="item" value="{{ $key }}">@if ($marked)<input type="hidden" name="undo" value="1"><button class="link-btn">[ undo ]</button>@else<button class="btn sm ghost">Mark Done</button>@endif</form>@endif</td></tr>
+                @endforeach</tbody>
+            </table></div>
+        </div>
+    @endif
+
     {{-- Flags · Balances · Actions --}}
     <div class="grid-3" id="actions">
         <div class="panel" id="flags"><div class="panel-head"><h2>Flags</h2><a class="btn sm ghost" href="{{ route('corral.customers.panel-log', [$c, 'flags']) }}">Log</a></div><div class="panel-body">
             <div class="mini-scroll">
             @forelse ($c->flags as $f)
-                <div class="row-line"><span><b>{{ $f->flag }}</b><br><span class="help">{{ $f->created_at->format('Y-m-d H:i:s') }} · {{ $f->author ?? 'System' }}</span></span>
+                <div class="row-line"><span><b>{{ $f->flag }}</b><br><span class="help">{{ $f->created_at->format('Y-m-d H:i:s') }} · {{ $f->author ?? 'System' }}</span>
+                    @if ($f->expires_on)<br>@include('backend.partials.pill', ['text' => ($f->expires_on->isPast() ? 'Expired ' : 'Certified until ').$f->expires_on->format('n/j/Y'), 'tone' => $f->expires_on->isPast() ? 'bad' : ($f->expires_on->lte(today()->addDays(config('corral.critical_care.remind_days'))) ? 'warn' : 'ok')])@endif</span>
                     <form method="post" action="{{ route('corral.flags.remove', $f) }}" class="inline">@csrf @method('delete')<button class="link-btn">[ remove ]</button></form></div>
             @empty <p class="muted">No flags.</p> @endforelse
             </div>
             <form method="post" action="{{ route('corral.customers.flags.add', $c) }}" class="form-row" style="margin-top:12px">@csrf
-                <select name="flag" aria-label="Add flag" required><option value="">-- New Flag --</option>@foreach (config('corral.flags') as $flag)<option>{{ $flag }}</option>@endforeach</select>
+                <select name="flag" aria-label="Add flag" required data-show-for><option value="">-- New Flag --</option>@foreach (config('corral.flags') as $flag)<option value="{{ $flag }}">{{ $flag }}</option>@endforeach</select>
+                <input type="date" name="expires_on" aria-label="Certified until" title="Certified until" data-for="{{ config('corral.critical_care.flag') }}" hidden>
                 <button class="btn sm">Add</button>
             </form>
+            @error('expires_on')<div class="help" style="color:var(--red)">{{ $message }}</div>@enderror
         </div></div>
 
         <div class="panel" id="balances"><div class="panel-head"><h2>Balances</h2><a class="btn sm ghost" href="{{ route('corral.customers.panel-log', [$c, 'balances']) }}">Log</a></div><div class="panel-body">
             @php $dueOn = $c->due_date ? \App\Models\Holiday::nextBusinessDay($c->due_date) : null; @endphp
             <dl class="kv"><dt>Current Balance</dt><dd><b>{{ $money($c->balance) }}</b></dd><dt>Due Date</dt><dd>{{ $dueOn?->format('n/j/Y') ?? '—' }}@if ($dueOn && ! $dueOn->isSameDay($c->due_date))<div class="help">Moved from {{ $c->due_date->format('D n/j') }} ({{ \App\Models\Holiday::whereDate('date', $c->due_date->toDateString())->value('name') ?? 'weekend' }})</div>@endif</dd>
                 <dt>Due Day</dt><dd>{{ $c->bill_due_day ? \App\Support\BillingChoices::dayLabel($c->bill_due_day).' of each month' : 'Usual date' }} <a class="link-btn" href="{{ route('corral.customers.action', [$c, 'due-day']) }}">[ change ]</a>@if ($c->bill_due_day)<div class="help">Next: {{ \App\Support\BillingChoices::nextDue($c)?->format('D n/j/Y') }}@if ($moved = \App\Support\BillingChoices::movedNote($c)) · {{ $moved }}@endif</div>@endif</dd>
+                @if ($c->low_income_certified_on)
+                    <dt>Low-Income</dt><dd>@if ($c->lowIncomeOn())@include('backend.partials.pill', ['text' => 'On until '.$c->low_income_expires_on->format('n/j/Y'), 'tone' => $c->low_income_expires_on->lte(today()->addDays(config('billing.low_income.remind_days'))) ? 'warn' : 'ok'])<div class="help">{{ \App\Support\LowIncome::label() }}</div>@else<span class="muted">Ended {{ $c->low_income_expires_on?->format('n/j/Y') }}</span>@endif</dd>
+                @endif
                 @foreach ($c->paymentPlans->whereIn('status', ['active', 'missed']) as $pp)
                     @php $ppNext = $pp->nextDue(); @endphp
                     <dt>{{ $pp->kind }}</dt><dd><a href="{{ route('corral.payment-plans.show', $pp) }}">#{{ $pp->id }}</a> ${{ number_format($pp->paid(), 2) }} of ${{ number_format((float) $pp->total, 2) }} paid

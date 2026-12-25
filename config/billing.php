@@ -17,6 +17,16 @@ return [
     // Days into the billing cycle before a projection is trusted
     'shock_min_days' => 7,
 
+    // Low-income discount program (Caboose → Low-Income Program). Defaults to confirm:
+    // - kind: flat (a credit of `amount` dollars on each bill) or per_kwh (`amount` dollars off each kWh)
+    // - certification lasts `months` months; customers are reminded `remind_days` days before it ends
+    'low_income' => [
+        'kind' => env('LOW_INCOME_KIND', 'flat'),
+        'amount' => (float) env('LOW_INCOME_AMOUNT', 10),
+        'months' => (int) env('LOW_INCOME_MONTHS', 12),
+        'remind_days' => 30,
+    ],
+
     // High-usage day alerts (et:usage-spikes): a day at least 2× the customer's average day over the 30 before, and 25+ kWh; once a week at most (defaults to confirm)
     'usage_spike' => [
         'factor' => (float) env('USAGE_SPIKE_FACTOR', 2),

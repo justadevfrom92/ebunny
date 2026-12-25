@@ -63,6 +63,12 @@ class BillCharges
             $kind = $e->kind === 'credit' ? 'credit' : (preg_match('/fee/i', $e->description) ? 'fee' : 'charge');
             $lines->push(['kind' => $kind, 'label' => $e->description, 'quantity' => null, 'rate' => null, 'amount' => round($e->kind === 'credit' ? -$e->amount : $e->amount, 2), 'ledger_entry_id' => $e->id]);
         }
+        // Low-income discount (config billing.low_income) while certified on the bill's last day
+        if ($c->lowIncomeOn($b->period_end ?? $b->billed_on)) {
+            $off = config('billing.low_income.kind') === 'per_kwh' ? round($kwh * config('billing.low_income.amount'), 2) : round(config('billing.low_income.amount'), 2);
+            $lines->push(['kind' => 'credit', 'label' => 'Low-income discount', 'quantity' => config('billing.low_income.kind') === 'per_kwh' ? $kwh : null,
+                'rate' => config('billing.low_income.kind') === 'per_kwh' ? config('billing.low_income.amount') : null, 'amount' => -$off, 'ledger_entry_id' => null]);
+        }
         $taxable = max(0, $lines->sum('amount'));
         foreach (config('billing.taxes') as $label => $pct) {
             $lines->push(['kind' => 'tax', 'label' => $label, 'quantity' => null, 'rate' => $pct, 'amount' => round($taxable * $pct, 2), 'ledger_entry_id' => null]);

@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /** A banner across the top of the website and My Account (Lando → Outage Banner). At most one is on. */
 class SiteNotice extends Model
@@ -45,6 +47,26 @@ class SiteNotice extends Model
         $list = $this->zipList();
 
         return ! $list || collect($list)->contains(fn ($z) => str_starts_with($zip, $z));
+    }
+
+    /** When it stopped: turned off, or its end time passed. Null while it's on. */
+    public function endedAt(): ?Carbon
+    {
+        return $this->ended_at ?? ($this->ends_at && $this->ends_at->isPast() ? $this->ends_at : null);
+    }
+
+    /** "3 hr 20 min" from start to end (or to now while on) */
+    public function lengthLabel(): string
+    {
+        $min = (int) $this->created_at->diffInMinutes($this->endedAt() ?? now());
+
+        return ($min >= 60 ? intdiv($min, 60).' hr ' : '').($min % 60).' min';
+    }
+
+    /** Past and current outages (red banners) that covered this ZIP, newest first */
+    public static function outagesFor(string $zip, int $days = 90): Collection
+    {
+        return self::where('tone', 'outage')->where('created_at', '>=', now()->subDays($days))->latest('id')->get()->filter(fn ($n) => $n->covers($zip))->values();
     }
 
     /** The banner showing on the website now, if any. */

@@ -24,6 +24,7 @@ use App\Services\Rewards;
 use App\Support\TextHours;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -121,10 +122,13 @@ class AccountController extends Controller
 
     public function addFlag(Request $request, Customer $customer): RedirectResponse
     {
-        $data = $request->validate(['flag' => ['required', Rule::in(config('corral.flags'))]]);
-        CustomerFlag::create(['customer_id' => $customer->id, 'flag' => $data['flag'], 'user_id' => $request->user()->id, 'author' => $request->user()->name]);
+        $cc = config('corral.critical_care.flag');
+        $data = $request->validate(['flag' => ['required', Rule::in(config('corral.flags'))],
+            'expires_on' => ['nullable', 'required_if:flag,'.$cc, 'date', 'after:today']], ['expires_on.required_if' => 'Enter the date the critical care certification ends.']);
+        CustomerFlag::create(['customer_id' => $customer->id, 'flag' => $data['flag'], 'user_id' => $request->user()->id, 'author' => $request->user()->name,
+            'expires_on' => $data['flag'] === $cc ? $data['expires_on'] : null]);
 
-        return $this->back($customer, 'flags', 'Flag added: '.$data['flag']);
+        return $this->back($customer, 'flags', 'Flag added: '.$data['flag'].($data['flag'] === $cc ? ' (certified until '.Carbon::parse($data['expires_on'])->format('n/j/Y').')' : ''));
     }
 
     public function removeFlag(CustomerFlag $flag): RedirectResponse

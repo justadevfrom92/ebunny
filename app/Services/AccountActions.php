@@ -25,6 +25,7 @@ use App\Models\ServiceAddress;
 use App\Models\StarEntry;
 use App\Models\User;
 use App\Support\BillingChoices;
+use App\Support\LowIncome;
 use App\Support\TextHours;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -374,6 +375,24 @@ class AccountActions
         $refund->notifyApprovers();
 
         return 'Refund #'.$refund->id.' of $'.number_format((float) $in['amount'], 2).' requested. It waits for approval in Caboose → Refunds.';
+    }
+
+    /** Low-income discount: certified for config billing.low_income.months from the date given */
+    public function lowIncome(array $in): string
+    {
+        $from = Carbon::parse($in['certified']);
+        $until = $from->copy()->addMonths(config('billing.low_income.months'))->subDay();
+        $this->c->update(['low_income_certified_on' => $from, 'low_income_expires_on' => $until, 'low_income_reminded_on' => null]);
+
+        return 'Low-income discount on: certified '.$from->format('n/j/Y').' until '.$until->format('n/j/Y').' ('.LowIncome::label().'). Proof: '.$in['proof'];
+    }
+
+    public function lowIncomeEnd(array $in): string
+    {
+        abort_unless($this->c->low_income_certified_on, 422, 'This account isn\'t on the low-income discount.');
+        $this->c->update(['low_income_expires_on' => today()->subDay()->lt($this->c->low_income_certified_on) ? $this->c->low_income_certified_on : today()->subDay()]);
+
+        return 'Low-income discount ended. Reason: '.$in['reason'];
     }
 
     public function balanceAdjustment(array $in): string

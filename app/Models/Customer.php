@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Models\Concerns\RecordsHistory;
+use App\Support\SurveyEmails;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /** A customer account. Customers sign in to My Account with this model (guard "customer"). */
@@ -17,9 +19,28 @@ class Customer extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
+    /** The day an account's status becomes a leaving one (dropped, moved out, cancelled, disconnected) starts its closing checklist */
+    protected static function booted(): void
+    {
+        static::saving(function (Customer $c) {
+            if ($c->isDirty('status')) {
+                $leaving = in_array($c->status, SurveyEmails::LEAVING, true);
+                $c->closed_on = $leaving ? ($c->closed_on ?? today()) : null;
+            }
+        });
+    }
+
+    /** On the low-income discount on this day: certified and not expired */
+    public function lowIncomeOn(?Carbon $day = null): bool
+    {
+        $day ??= today();
+
+        return $this->low_income_certified_on && $this->low_income_certified_on->lte($day) && (! $this->low_income_expires_on || $this->low_income_expires_on->gte($day));
+    }
+
     protected function casts(): array
     {
-        return ['bill_shock_on' => 'date', 'spike_alert' => 'boolean', 'spike_alerted_on' => 'date', 'written_off_at' => 'datetime', 'collections_at' => 'datetime', 'collections_exported_at' => 'datetime',
+        return ['closed_on' => 'date', 'closing_checks' => 'array', 'low_income_certified_on' => 'date', 'low_income_expires_on' => 'date', 'low_income_reminded_on' => 'date', 'bill_shock_on' => 'date', 'spike_alert' => 'boolean', 'spike_alerted_on' => 'date', 'written_off_at' => 'datetime', 'collections_at' => 'datetime', 'collections_exported_at' => 'datetime',
             'autopay' => 'boolean', 'paperless' => 'boolean', 'peak_perks' => 'boolean',
             'balance' => 'float', 'stars' => 'integer', 'start_date' => 'date',
             'requested_start' => 'date', 'actual_start' => 'date', 'due_date' => 'date', 'marketing_opt_in' => 'boolean',

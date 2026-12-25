@@ -157,6 +157,8 @@ return [
             'refund-request' => ['Billing - Request Refund', ['kind' => ['Refund of', 'choice', ['Credit balance', 'Deposit']], 'amount' => ['Amount ($)', 'money'],
                 'method' => ['Send by', 'choice', ['Check', 'Card', 'ACH']], 'reason' => ['Reason', 'text']]],
             'balanced-billing' => ['Billing - Balanced Billing', []],
+            'low-income' => ['Billing - Low-Income Discount', ['certified' => ['Certified on', 'date'], 'proof' => ['Proof seen (program letter, benefit card…)', 'text']]],
+            'low-income-end' => ['Billing - End Low-Income Discount', ['reason' => ['Reason', 'text']]],
             'due-day' => ['Billing - Due Date', ['day' => ['Due on day', 'day']]],
             'transfer-service' => ['Plan - Transfer Service', ['street' => ['New street', 'text'], 'city' => ['City', 'text'], 'zip' => ['Zip', 'text'], 'esiid' => ['New ESIID', 'text'], 'date' => ['Move-in date', 'date']]],
             'change-plan' => ['Plan - Change Plan', []],
@@ -211,6 +213,17 @@ return [
         'rating_ask_after_hours' => (int) env('TICKET_RATING_ASK_AFTER_HOURS', 1),
         'escalate_after_hours' => (int) env('TICKET_ESCALATE_AFTER_HOURS', 4),
     ],
+
+    // Closing checklist (account page and Corral → Closing Accounts): items checked by hand on top of the automatic ones
+    'closing_manual' => ['utility' => 'Drop confirmed with the utility'],
+
+    // Critical care: the flag needs an end date (the certification's), customers are reminded this many days before,
+    // and Leads are told when it passes. The flag is never removed on its own. Defaults to confirm.
+    'critical_care' => ['flag' => 'VIP - Critical Care', 'remind_days' => 30],
+
+    // Contract end letters (Corral → Contract Letters): printed for customers with no email or paper billing, this many
+    // days before the contract ends. Confirm the number of days your rules require.
+    'contract_letter_days' => (int) env('CONTRACT_LETTER_DAYS', 45),
 
     // Call reasons: required when staff log a phone call (New Contact), and counted in Corral → Call Reasons
     'call_reasons' => ['Balance Inquiry', 'Billing Question', 'High Bill', 'Payment Made', 'Payment Arrangement', 'Status Inquiry', 'Enrollment Status',

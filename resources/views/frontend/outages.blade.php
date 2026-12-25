@@ -30,5 +30,14 @@
       @endif
     </div>
   @endif
+  @if ($zip && $recent->isNotEmpty())
+    <div class="outage-recent"><h3>Recent outages in {{ $zip }}</h3>
+      <ul>@foreach ($recent as $r)
+        <li><b>{{ $r->created_at->setTimezone(config('corral.text_hours.timezone'))->format('M j, g:i A') }}</b> to {{ $r->endedAt()->setTimezone(config('corral.text_hours.timezone'))->format($r->endedAt()->isSameDay($r->created_at) ? 'g:i A' : 'M j, g:i A') }} ({{ $r->lengthLabel() }}): {{ $r->title }}</li>
+      @endforeach</ul>
+      <p class="muted">Outages we posted in the last 90 days.</p></div>
+  @elseif ($zip)
+    <p class="muted" style="margin-top:16px">No outages posted for {{ $zip }} in the last 90 days.</p>
+  @endif
 </div>
 @endsection

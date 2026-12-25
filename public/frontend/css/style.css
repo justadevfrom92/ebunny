@@ -1052,3 +1052,5 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 .rate-pick span { display: block; text-align: center; padding: 16px; border: 2px solid #d7dde6; border-radius: 10px; cursor: pointer; font-weight: 600; }
 .rate-pick input:checked + span { border-color: var(--navy); background: #eef3fa; } .rate-pick input:focus-visible + span { outline: 3px solid var(--navy); outline-offset: 2px; }
 @media (max-width: 480px) { .rate-pick { grid-template-columns: 1fr; } }
+.outage-recent { margin-top: 20px; border-top: 1px solid #e3e7ee; padding-top: 16px; } .outage-recent h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.outage-recent ul { margin: 0 0 8px; padding-left: 18px; } .outage-recent li { margin: 4px 0; }

@@ -24,6 +24,8 @@ return [
 
     'bill_shock' => 'Aviso, :name: al ritmo en que usa electricidad desde el :since (:per_day kWh al día, comparado con sus :usual_per_day habituales), su próxima factura va en camino a unos $:projected, unos $:over más de lo normal. Vea su consumo diario en Mi Cuenta → Energy Insights.',
 
+    'low_income_renewal' => 'Hola :name, su descuento para bajos ingresos termina el :date. Para mantenerlo, envíenos prueba de que aún califica (la carta del programa o su tarjeta de beneficios) antes de esa fecha, o llame al :phone.',
+    'critical_care_renewal' => 'Hola :name, su certificación de cuidado crítico vence el :date. Para mantenerla, pida a su médico que llene un nuevo formulario de cuidado crítico y envíenoslo antes de esa fecha, o llame al :phone.',
     'ticket_rating' => 'Hola :name, su caso de soporte :number está resuelto. ¿Cómo lo hicimos? Califíquenos aquí: :link',
     'usage_spike' => 'Aviso, :name: el :day usó :kwh kWh, unas :times veces su consumo normal de :usual kWh al día. ¿Algo encendido que no debería? Vea su consumo en Mi Cuenta → Energy Insights.',
     'usage_alert' => 'Aviso, :name: lleva :used kWh este mes y va en camino a unos :projected kWh (su alerta es de :limit kWh). Vea su consumo en Mi Cuenta → Energy Insights; cambie sus alertas en Perfil y Preferencias.',
