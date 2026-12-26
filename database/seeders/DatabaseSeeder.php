@@ -60,6 +60,7 @@ class DatabaseSeeder extends Seeder
             StaffDeskSeeder::class,      // Staff Guide how-tos, saved notes, call reasons, a ticket to rate and one waiting too long
             ProgramsSeeder::class,       // closing checklists, low-income discount, critical care dates, contract letters, commissions, past outages
             NewToolsSeeder::class,       // true-up, prepaid, disputes, holds, paperless, training, call reviews, ESIID conflicts, meter photos, source spend
+            FloorOpsSeeder::class,       // budgets, peak days, bounced bills, bill messages, shifts and swaps, save offers, quizzes, call backs taken
             AdminNotificationSeeder::class,   // last: points at tickets, reports, files, emails and campaigns
         ]);
     }

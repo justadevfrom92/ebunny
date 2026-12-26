@@ -74,6 +74,9 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::post('enroll/{product}', [MyAccount\PortalController::class, 'toggleProduct'])->name('product.toggle');
         Route::get('profile-and-preferences', [MyAccount\PortalController::class, 'profile'])->name('profile');
         Route::put('profile-and-preferences', [MyAccount\PortalController::class, 'updateProfile'])->name('profile.update');
+        Route::put('profile-and-preferences/budget', [MyAccount\PortalController::class, 'budget'])->name('budget');
+        Route::put('profile-and-preferences/contact', [MyAccount\PortalController::class, 'contactPrefs'])->name('contact-prefs');
+        Route::get('bill-and-payments/payment-history', [MyAccount\PortalController::class, 'paymentHistory'])->name('payment-history');
         Route::put('profile-and-preferences/usage-alerts', [MyAccount\PortalController::class, 'usageAlerts'])->name('usage-alerts');
         Route::put('profile-and-preferences/text-hours', [MyAccount\PortalController::class, 'textHours'])->name('text-hours');
         Route::put('change-password', [MyAccount\PortalController::class, 'password'])->name('password');
@@ -217,6 +220,23 @@ Route::prefix('admin')->group(function () {
             Route::delete('steps/{item}', 'destroy')->name('.destroy');
             Route::post('steps/{item}/done', 'toggle')->name('.toggle');
             Route::post('steps/{item}/sign-off/{user}', 'signOff')->name('.sign-off');
+        });
+        // Schedule: shifts and shift swaps
+        Route::controller(Backend\ScheduleController::class)->prefix('schedule')->name('admin.schedule')->group(function () {
+            Route::get('/', 'index');
+            Route::post('shifts', 'store')->name('.store');
+            Route::delete('shifts/{shift}', 'destroy')->name('.destroy');
+            Route::post('shifts/{shift}/swap', 'ask')->name('.ask');
+            Route::post('swaps/{swap}/answer', 'answer')->name('.answer');
+            Route::post('swaps/{swap}/decide', 'decide')->name('.decide');
+            Route::post('swaps/{swap}/cancel', 'cancel')->name('.cancel');
+        });
+        // Staff Guide quizzes
+        Route::controller(Backend\QuizController::class)->prefix('guide/{article}/quiz')->whereNumber('article')->name('admin.quiz')->group(function () {
+            Route::get('/', 'show');
+            Route::post('/', 'submit')->name('.submit');
+            Route::post('questions', 'store')->name('.store');
+            Route::delete('questions/{question}', 'destroy')->name('.destroy');
         });
         // Your quiet hours and scheduled exports
         Route::controller(Backend\StaffToolsController::class)->prefix('my')->group(function () {
@@ -422,6 +442,17 @@ Route::prefix('admin')->group(function () {
             Route::get('sms/new', [Backend\Corral\SmsController::class, 'create'])->name('sms.create');
             Route::get('sms/{message}', [Backend\Corral\SmsController::class, 'show'])->whereNumber('message')->name('sms.show');
             Route::get('calls', [Backend\Corral\CallController::class, 'index'])->name('calls');
+            Route::get('bounced-bills', [Backend\Corral\OpsToolsController::class, 'bouncedBills'])->name('bounced-bills');
+            Route::post('customers/{customer}/bills/{bill}/resend', [Backend\Corral\OpsToolsController::class, 'resendBill'])->name('customers.bill-resend');
+            Route::get('service-orders', [Backend\Corral\OpsToolsController::class, 'serviceOrders'])->name('service-orders');
+            Route::get('rising-bills', [Backend\Corral\OpsToolsController::class, 'risingBills'])->name('rising-bills');
+            Route::get('bulk-notes', [Backend\Corral\FloorToolsController::class, 'bulkNotes'])->name('bulk-notes');
+            Route::post('bulk-notes', [Backend\Corral\FloorToolsController::class, 'storeBulkNotes'])->name('bulk-notes.store');
+            Route::get('live-board', [Backend\Corral\FloorToolsController::class, 'liveBoard'])->name('live-board');
+            Route::get('save-offers', [Backend\Corral\FloorToolsController::class, 'saveOffers'])->name('save-offers');
+            Route::post('save-offers', [Backend\Corral\FloorToolsController::class, 'storeSaveOffer'])->name('save-offers.store');
+            Route::put('save-offers/{offer}', [Backend\Corral\FloorToolsController::class, 'storeSaveOffer'])->name('save-offers.update');
+            Route::post('customers/{customer}/save-attempt', [Backend\Corral\FloorToolsController::class, 'attempt'])->name('customers.save-attempt');
             Route::get('call-reviews', [Backend\Corral\CallReviewController::class, 'index'])->name('call-reviews');
             Route::get('weekly-kpis', [Backend\Corral\CallReviewController::class, 'kpis'])->name('kpis');
             Route::post('calls/{call}/review', [Backend\Corral\CallReviewController::class, 'store'])->name('calls.review');
@@ -434,6 +465,7 @@ Route::prefix('admin')->group(function () {
             Route::delete('sms-replies/{reply}', [Backend\Corral\SmsReplyController::class, 'destroy'])->name('sms-replies.destroy');
             Route::get('call-backs', [Backend\Corral\CallbackController::class, 'index'])->name('callbacks');
             Route::put('call-backs/{callback}', [Backend\Corral\CallbackController::class, 'update'])->name('callbacks.update');
+            Route::post('call-backs/{callback}/claim', [Backend\Corral\CallbackController::class, 'claim'])->name('callbacks.claim');
             Route::get('contacts/new', [Backend\Corral\ContactController::class, 'create'])->name('contacts.create');
             Route::post('contacts', [Backend\Corral\ContactController::class, 'store'])->name('contacts.store');
             Route::post('contacts/{type}/{id}/resolution', [Backend\Corral\ContactController::class, 'resolution'])->whereIn('type', ['call', 'contact', 'message'])->whereNumber('id')->name('contacts.resolution');
@@ -739,6 +771,14 @@ Route::prefix('admin')->group(function () {
             Route::get('leaving-reasons', [Backend\Rodeo\CustomerController::class, 'leaveReasons'])->name('leave-reasons');
             Route::get('weather-notices', [Backend\Rodeo\CustomerController::class, 'weather'])->name('weather');
             Route::post('weather-notices', [Backend\Rodeo\CustomerController::class, 'sendWeather'])->middleware('throttle:5,1')->name('weather.send');
+            Route::get('bill-messages', [Backend\Rodeo\BillMessageController::class, 'index'])->name('bill-messages');
+            Route::post('bill-messages', [Backend\Rodeo\BillMessageController::class, 'store'])->name('bill-messages.store');
+            Route::put('bill-messages/{message}', [Backend\Rodeo\BillMessageController::class, 'store'])->name('bill-messages.update');
+            Route::delete('bill-messages/{message}', [Backend\Rodeo\BillMessageController::class, 'destroy'])->name('bill-messages.destroy');
+            Route::get('peak-days', [Backend\Rodeo\PeakDayController::class, 'index'])->name('peak-days');
+            Route::post('peak-days', [Backend\Rodeo\PeakDayController::class, 'store'])->name('peak-days.store');
+            Route::post('peak-days/{peakDay}/send', [Backend\Rodeo\PeakDayController::class, 'send'])->middleware('throttle:5,1')->name('peak-days.send');
+            Route::delete('peak-days/{peakDay}', [Backend\Rodeo\PeakDayController::class, 'destroy'])->name('peak-days.destroy');
             Route::get('referrals', [Backend\Rodeo\CustomerController::class, 'referrals'])->name('referrals');
             Route::get('unfinished-sign-ups', [Backend\Rodeo\CustomerController::class, 'signups'])->name('signups');
             Route::get('win-back-emails', [Backend\Rodeo\CustomerController::class, 'winBack'])->name('win-back');

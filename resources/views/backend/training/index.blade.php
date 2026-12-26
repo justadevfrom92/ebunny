@@ -34,6 +34,27 @@
             @empty <tr><td colspan="5" class="empty">No training steps yet.</td></tr> @endforelse</tbody>
         </table></div>
     </div>
+    {{-- Quiz scores: best try on each Staff Guide quiz --}}
+    @if ($quizzes->isNotEmpty())
+    <div class="panel" id="quizzes"><div class="panel-head"><h2>Quizzes{{ $person->is($me) ? '' : ': '.$person->name }}</h2></div><div class="table-wrap"><table>
+        <thead><tr><th>How-To #</th><th>Quiz</th><th class="num">Questions</th><th class="num">Best Score</th><th>Last Try</th></tr></thead>
+        <tbody>@foreach ($quizzes as $qa)
+            @php $b = $best->get($qa->id); $qu = route('admin.quiz', $qa); @endphp
+            <tr class="click" data-href="{{ $qu }}"><td class="nowrap"><a href="{{ $qu }}"><b>#{{ $qa->id }}</b></a></td><td>{{ $qa->title }}</td><td class="num">{{ $qa->quiz_questions_count }}</td>
+                <td class="num">@if ($b)@include('backend.partials.pill', ['text' => $b->score.' / '.$b->total.' ('.$b->percent().'%)', 'tone' => $b->percent() >= 80 ? 'ok' : 'warn'])@else Not taken @endif</td>
+                <td class="nowrap">{{ $b?->created_at->format('n/j/Y') ?? '—' }}</td></tr>
+        @endforeach</tbody>
+    </table></div></div>
+    @endif
+    @if ($me->isLead() && $quizTeam->isNotEmpty())
+    <div class="panel"><div class="panel-head"><h2>Quiz Scores by Person</h2></div><div class="table-wrap"><table>
+        <thead><tr><th>Staff</th><th class="num">Quizzes Taken</th><th class="num">Average Best Score</th></tr></thead>
+        <tbody>@foreach ($quizTeam as $r)
+            @php $u = route('admin.training', ['person' => $r['user']->id]).'#quizzes'; @endphp
+            <tr class="click" data-href="{{ $u }}"><td><a href="{{ $u }}"><b>{{ $r['user']->name }}</b></a></td><td class="num">{{ $r['quizzes'] }} / {{ $quizzes->count() }}</td><td class="num">{{ $r['avg'] }}%</td></tr>
+        @endforeach</tbody>
+    </table></div></div>
+    @endif
     @if ($me->isLead())
         @if ($team->isNotEmpty())
         <div class="panel"><div class="panel-head"><h2>Where Everyone Is</h2></div><div class="table-wrap"><table>

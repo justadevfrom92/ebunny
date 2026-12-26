@@ -395,13 +395,17 @@
         </div>
 
         <div class="panel"><div class="panel-head"><h2>Bill Details</h2></div><div class="table-wrap"><table data-page="10">
-            <thead><tr><th>Item</th><th>Type</th><th>Period</th><th class="num">Usage</th><th>Invoice Date</th><th>Due Date</th><th>Paid Date</th><th class="num">Amount Billed</th><th class="num">Amount Paid</th><th class="num">Balance</th><th>Invoice</th><th>Ontime</th></tr></thead>
+            <thead><tr><th>Item</th><th>Type</th><th>Period</th><th class="num">Usage</th><th>Invoice Date</th><th>Due Date</th><th>Paid Date</th><th class="num">Amount Billed</th><th class="num">Amount Paid</th><th class="num">Balance</th><th>Invoice</th><th>Ontime</th><th>Delivery</th></tr></thead>
+            @php $billEmails = \App\Models\ContactLog::whereIn('bill_id', $c->bills->pluck('id'))->where('channel', 'Email')->where('template', \App\Support\BillDelivery::TEMPLATE)->orderByDesc('id')->get()->groupBy('bill_id'); @endphp
             <tbody>@forelse ($c->bills as $b)
                 @php $bw = route('corral.customers.bill-why', [$c, $b]); @endphp
                 <tr class="click" data-href="{{ $bw }}"><td class="mono"><a href="{{ $bw }}"><b>{{ $b->reference }}</b></a><div class="help">why it changed</div></td><td>{{ $b->bill_type }}</td><td>{{ $b->period_start?->format('n/j/Y') }} - {{ $b->period_end?->format('n/j/Y') }}</td><td class="num">{{ number_format($b->kwh) }}</td>
                     <td>{{ $b->billed_on->format('n/j/Y') }}</td><td>{{ $b->due_on?->format('n/j/Y') }}</td><td>{{ $b->paid_on?->format('n/j/Y') ?? '—' }}</td>
-                    <td class="num">{{ $money($b->amount) }}</td><td class="num">{{ $money($b->amount_paid) }}</td><td class="num">{{ $money($b->balance_after) }}</td><td class="mono">{{ $b->invoice }}</td><td>{{ $b->ontime ? 'Yes' : 'No' }}</td></tr>
-            @empty <tr><td colspan="12" class="empty">No bills yet{{ $c->bills->isEmpty() ? ': service hasn\'t started' : '' }}.</td></tr> @endforelse</tbody>
+                    <td class="num">{{ $money($b->amount) }}</td><td class="num">{{ $money($b->amount_paid) }}</td><td class="num">{{ $money($b->balance_after) }}</td><td class="mono">{{ $b->invoice }}</td><td>{{ $b->ontime ? 'Yes' : 'No' }}</td>
+                    @php $sent = $billEmails->get($b->id, collect()); [$dLabel, $dTone] = \App\Support\BillDelivery::status($b, $sent->first()); @endphp
+                    <td class="nowrap">@include('backend.partials.pill', ['text' => $dLabel, 'tone' => $dTone])@if ($sent->count() > 1)<div class="help">sent {{ $sent->count() }} times</div>@endif
+                        <form method="post" action="{{ route('corral.customers.bill-resend', [$c, $b]) }}" style="margin-top:4px">@csrf<button class="link-btn" title="Send the Bill Ready email again to {{ $c->email }}">Resend</button></form></td></tr>
+            @empty <tr><td colspan="13" class="empty">No bills yet{{ $c->bills->isEmpty() ? ': service hasn\'t started' : '' }}.</td></tr> @endforelse</tbody>
         </table></div></div>
 
         <div class="panel" id="payments"><div class="panel-head"><h2>Payment Details</h2>
@@ -471,6 +475,11 @@
     </table></div></div>
 
     {{-- ERCOT --}}
+    @if ($order = \App\Support\ServiceOrder::for($c))
+    <div class="panel" id="service-order"><div class="panel-head"><h2>Service Order{{ $order['kind'] ? ': '.$order['kind'] : '' }}</h2>
+        @if ($order['rejected'])@include('backend.partials.pill', ['text' => 'Rejected', 'tone' => 'bad'])@elseif ($order['stuck'])@include('backend.partials.pill', ['text' => 'Stuck: '.$order['stuck'], 'tone' => 'bad'])@elseif ($order['complete'])@include('backend.partials.pill', ['text' => 'Service on', 'tone' => 'ok'])@else @include('backend.partials.pill', ['text' => 'On track', 'tone' => 'ok'])@endif</div>
+        <div class="panel-body">@include('backend.partials.order-steps', ['o' => $order])</div></div>
+    @endif
     <div class="panel" id="ercot"><div class="panel-head"><h2>ERCOT Transactions</h2><span class="mono muted">{{ strtoupper($c->address) }}, {{ strtoupper($c->city) }} {{ $c->zip }} · {{ $c->esiid }}</span></div><div class="table-wrap"><table data-page="10">
         <thead><tr><th>ID</th><th>Date Saved</th><th>Trans Date</th><th>Purpose</th><th>Scheduled</th><th>Trans Type</th><th>Tracking</th><th>Status</th><th></th></tr></thead>
         <tbody>@forelse ($c->ercotTransactions as $t)

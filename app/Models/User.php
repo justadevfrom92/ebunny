@@ -209,7 +209,19 @@ class User extends Authenticatable
         return count($this->two_factor_recovery_codes ?? []);
     }
 
-    public const AVAILABILITY = ['available' => ['Available', 'ok'], 'busy' => ['Busy', 'warn'], 'out' => ['Out of Office', 'bad']];
+    public const AVAILABILITY = ['available' => ['Available', 'ok'], 'busy' => ['Busy', 'warn'], 'away' => ['Away', 'warn'], 'out' => ['Out of Office', 'bad']];
+
+    /** The key to show (an "out" past its return date shows as available). */
+    public function availabilityKey(): string
+    {
+        return $this->isOut() ? 'out' : (in_array($this->availability, ['busy', 'away'], true) ? $this->availability : 'available');
+    }
+
+    /** Ticket auto-assign passes over them right now (config corral.tickets.auto_assign_skip). */
+    public function skipsAutoAssign(): bool
+    {
+        return in_array($this->availabilityKey(), config('corral.tickets.auto_assign_skip', ['away', 'out']), true);
+    }
 
     /** Out of office now (an "out" that has passed its return date counts as back). */
     public function isOut(): bool

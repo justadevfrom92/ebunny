@@ -69,6 +69,37 @@
     <button class="btn" style="margin-top:16px">Save Usage Alerts</button>
   </form>
 
+  {{-- Monthly budget: one heads-up a billing cycle when the next bill is on pace to go over it --}}
+  @php $bud = \App\Support\Budget::status($c); @endphp
+  <form method="post" action="{{ route('myaccount.budget') }}" class="co-card" style="margin-top:20px" id="budget">@csrf @method('put')
+    <h3>Monthly Budget</h3>
+    <p class="muted" style="margin:0 0 12px">Set the most you'd like a bill to be. We'll let you know once a billing cycle if your next bill is on pace to go over it.@if ($bud) Right now your next bill is on pace for about <b>${{ number_format($bud['projected'], 2) }}</b>.@endif</p>
+    <div class="form-3">
+      <div class="field"><label for="budget_amount">Budget ($ a month)</label><input id="budget_amount" name="budget_amount" type="number" inputmode="numeric" min="{{ config('billing.budget.min') }}" max="{{ config('billing.budget.max') }}" step="1" value="{{ old('budget_amount', $c->budget_amount ? (int) $c->budget_amount : '') }}" placeholder="No budget"></div>
+    </div>
+    @error('budget_amount')<p class="err">{{ $message }}</p>@enderror
+    <button class="btn" style="margin-top:16px">Save Budget</button>
+    <p class="muted" style="margin:12px 0 0">Leave it blank and save to turn budget alerts off.</p>
+  </form>
+
+  {{-- How We Contact You: text, email or both for each kind of message --}}
+  <form method="post" action="{{ route('myaccount.contact-prefs') }}" class="co-card" style="margin-top:20px" id="contact-prefs">@csrf @method('put')
+    <h3>How We Contact You</h3>
+    <p class="muted" style="margin:0 0 12px">Pick how you'd like to hear from us about each of these. Texts go to {{ $c->phone ?: 'your phone' }} and emails to {{ $c->email ?: 'your email' }}.</p>
+    <div class="form-2">
+      @foreach (config('myaccount.contact_topics') as $k => [$tLabel])
+        <div class="field"><label for="cp-{{ $k }}">{{ $tLabel }}</label><select id="cp-{{ $k }}" name="prefs[{{ $k }}]">
+          @foreach (\App\Support\ContactPrefs::CHOICES as $v => $vl)<option value="{{ $v }}" @selected(old('prefs.'.$k, ($c->contact_prefs ?? [])[$k] ?? '') === $v)>{{ $vl }}</option>@endforeach
+        </select></div>
+      @endforeach
+    </div>
+    <label class="check" style="margin-top:16px"><input type="checkbox" name="peak_alerts" value="1" @checked(old('peak_alerts', $c->peak_alerts) || $c->hasProduct('Peak Perks') || $c->hasProduct('Peak Perks+')) @disabled($c->hasProduct('Peak Perks') || $c->hasProduct('Peak Perks+'))> Text me the day before a peak day, when using less helps keep prices down</label>
+    @if ($c->hasProduct('Peak Perks') || $c->hasProduct('Peak Perks+'))<p class="muted" style="margin:6px 0 0">You get these with Peak Perks.</p>@endif
+    @error('prefs')<p class="err">{{ $message }}</p>@enderror
+    <button class="btn" style="margin-top:16px">Save Contact Choices</button>
+    <p class="muted" style="margin:12px 0 0">Usage alerts follow the choice on the Usage Alerts card. Urgent messages, like outages, disconnect notices and security alerts, still come the fastest way.</p>
+  </form>
+
   <form method="post" action="{{ route('myaccount.password') }}" class="co-card" style="margin-top:20px">@csrf @method('put')
     <h3>Change Password</h3>
     <div class="form-3">

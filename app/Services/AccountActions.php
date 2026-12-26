@@ -26,6 +26,7 @@ use App\Models\ServiceAddress;
 use App\Models\StarEntry;
 use App\Models\User;
 use App\Support\BillingChoices;
+use App\Support\ContactPrefs;
 use App\Support\LowIncome;
 use App\Support\PaymentExtensions;
 use App\Support\Prepaid;
@@ -126,7 +127,20 @@ class AccountActions
     /** A system message to the customer (usage alerts …): same rules as staff messages (suppression list, text hours). */
     public function alert(string $channel, string $template, string $body): string
     {
-        return $this->contact($channel, $template, $body);
+        // How We Contact You: the customer's text / email / both choice for this topic, when they made one and it can be followed
+        $choice = ContactPrefs::for($this->c, $template);
+        $channels = $choice ? ContactPrefs::channels($this->c, $choice) : [];
+        if (! $channels) {
+            return $this->contact($channel, $template, $body);
+        }
+        $said = [];
+        foreach ($channels as $ch) {
+            if (! ContactPrefs::justSent($this->c, $template, $ch)) {
+                $said[] = $this->contact($ch, $template, $body);
+            }
+        }
+
+        return $said ? implode(' ', $said) : $channel.' "'.$template.'" already sent the way the customer asked ('.ContactPrefs::CHOICES[$choice].').';
     }
 
     private function contact(string $channel, string $template, ?string $body = null, ?string $urgency = null): string
@@ -313,6 +327,30 @@ class AccountActions
      * Merge a duplicate account into this one: its notes, bills, payments, credits, files, texts, calls, stars, payment
      * methods, tags and payment plans move here, its balance is added to this one, and it's marked as merged.
      */
+    /** What a merge moves from the duplicate onto the account kept: table => label */
+    public const MERGE_TABLES = ['notes' => 'notes', 'bills' => 'bills', 'payments' => 'payments', 'ledger_entries' => 'credits and charges', 'refunds' => 'refunds',
+        'customer_files' => 'files', 'contact_logs' => 'texts and emails', 'phonecalls' => 'calls', 'star_entries' => 'star entries',
+        'payment_methods' => 'payment methods', 'payment_plans' => 'payment plans', 'scheduled_payments' => 'scheduled payments',
+        'support_tickets' => 'tickets', 'callbacks' => 'call backs', 'bill_disputes' => 'bill disputes', 'payment_extensions' => 'payment extensions',
+        'meter_photos' => 'meter photos', 'meter_reads' => 'meter reads', 'contact_messages' => 'contact form messages', 'ai_conversations' => 'chats',
+        'survey_responses' => 'survey answers', 'paperless_changes' => 'paperless changes', 'save_attempts' => 'save offers', 'work_items' => 'work items'];
+
+    /** Before a merge: how many of each thing would move from the duplicate. [label => count], only the ones with any */
+    public static function mergePreview(Customer $dup): array
+    {
+        $out = [];
+        foreach (self::MERGE_TABLES as $table => $label) {
+            if (Schema::hasTable($table) && ($n = DB::table($table)->where('customer_id', $dup->id)->count())) {
+                $out[$label] = $n;
+            }
+        }
+        if ($t = $dup->tags()->count()) {
+            $out['tags'] = $t;
+        }
+
+        return $out;
+    }
+
     public function mergeAccount(array $in): string
     {
         $dup = $this->findAccount($in['account']);
@@ -322,10 +360,12 @@ class AccountActions
         if (PaymentMethod::where('customer_id', $this->c->id)->where('autopay', true)->whereNull('removed_at')->exists()) {
             PaymentMethod::where('customer_id', $dup->id)->update(['autopay' => false]);
         }
-        foreach (['notes' => 'notes', 'bills' => 'bills', 'payments' => 'payments', 'ledger_entries' => 'credits and charges', 'refunds' => 'refunds',
-            'customer_files' => 'files', 'contact_logs' => 'texts and emails', 'phonecalls' => 'calls', 'star_entries' => 'star entries',
-            'payment_methods' => 'payment methods', 'payment_plans' => 'payment plans', 'scheduled_payments' => 'scheduled payments'] as $table => $label) {
-            if (Schema::hasTable($table) && ($n = DB::table($table)->where('customer_id', $dup->id)->update(['customer_id' => $this->c->id]))) {
+        foreach (self::MERGE_TABLES as $table => $label) {
+            $q = DB::table($table)->where('customer_id', $dup->id);
+            if ($table === 'meter_reads') {   // one read per day per account: a day both have keeps this account's read
+                $q->whereNotIn('read_on', DB::table('meter_reads')->where('customer_id', $this->c->id)->pluck('read_on'));
+            }
+            if (Schema::hasTable($table) && ($n = $q->update(['customer_id' => $this->c->id]))) {
                 $moved[] = $n.' '.$label;
             }
         }

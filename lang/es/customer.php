@@ -37,4 +37,8 @@ return [
     'past_due_reminder' => 'Hola :name, su factura de $:amount venció el :due. Su saldo es de $:balance. Pague en Mi Cuenta: :url',
     'past_due_notice' => 'AVISO DE DESCONEXIÓN: :name, la cuenta :account tiene un saldo vencido de $:balance (factura con vencimiento el :due). Pague antes del :date para mantener su servicio. Su servicio puede ser desconectado a partir del :date. Pague: :url o llame al :phone si necesita ayuda, como un arreglo de pago.',
     'past_due_final' => 'Último aviso, :name: su servicio puede ser desconectado a partir del :date si no se paga el saldo vencido de $:balance. Pague ahora: :url o llame al :phone.',
+    'budget_alert' => 'Hola :name, su próxima factura va en camino de unos $:projected, más que el presupuesto mensual de $:budget que fijó. Vea su consumo: :url',
+    'autopay_nudge' => 'Hola :name, ¡gracias por pagar a tiempo sus últimas :n facturas! Active el pago automático y su factura se paga sola en la fecha de vencimiento: :url',
+    'peak_day' => 'Día pico :date, de :from a :until: se espera mucha demanda en la red. Usar menos en ese horario (enfríe antes, use los aparatos grandes después) ayuda a mantener bajos los precios.:extra',
+    'peak_day_perks' => ' Los miembros de Peak Perks ganan créditos por reducir su consumo.',
 ];

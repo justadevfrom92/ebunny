@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** A Staff Guide how-to (Account → Staff Guide): numbered steps written by staff, for staff. */
 class GuideArticle extends Model
@@ -31,5 +32,10 @@ class GuideArticle extends Model
     public function editableBy(User $u): bool
     {
         return $this->author_id === $u->id || $u->isLead();
+    }
+
+    public function quizQuestions(): HasMany
+    {
+        return $this->hasMany(QuizQuestion::class);
     }
 }

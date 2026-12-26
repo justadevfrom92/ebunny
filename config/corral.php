@@ -44,9 +44,17 @@ return [
     ],
 
     // Call backs: times customers (My Account) and staff (Corral) can book, inside customer service hours (brand.hours)
+    // Service orders (switch or move-in): flagged as stuck when the utility hasn't answered in this many days,
+    // or the start date passed this many days ago with no first meter read. Defaults to confirm.
+    'service_orders' => ['no_answer_days' => 3, 'late_read_days' => 2],
+
+    // Rising bills: the last 3 bills each higher than the one before, and the newest at least this % over the oldest of the 3
+    'rising_bills' => ['min_growth' => 25, 'choices' => [15, 25, 40, 60]],
+
     'callbacks' => [
         'timezone' => 'America/Chicago', 'days' => [1, 2, 3, 4, 5], 'start' => 8, 'end' => 18, 'step' => 30, 'ahead' => 14,
         'reasons' => ['Billing question', 'Payment help', 'Plan or renewal', 'Moving', 'Service problem', 'Something else'],
+        'overdue_minutes' => 15,   // still open this long after the promised time: whoever took it (else the Leads) is told once
     ],
 
     // Unfinished website sign-ups: one email with a link to finish, this many hours after they stopped (up to 7 days)
@@ -223,6 +231,7 @@ return [
         // Waiting on the customer this many days with no reply: the customer is told and the ticket is solved
         // (a reply reopens it). 0 = never. Default to confirm.
         'auto_close_days' => (int) env('TICKET_AUTO_CLOSE_DAYS', 7),
+        'auto_assign_skip' => ['away', 'out'],   // availability that pauses auto-assign (Account → Availability)
     ],
 
     // Call quality reviews (on a call's page; Leads score): each item scored 0 – 2 (no, partly, yes)

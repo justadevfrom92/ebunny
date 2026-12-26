@@ -19,6 +19,13 @@
       <h2 class="ma-title">{{ $title }}</h2>
       @if (session('status'))<div class="site-alert ok" role="status">{{ session('status') }}</div>@endif
       @if ($errors->any())<div class="site-alert error" role="alert">{{ $errors->first() }}</div>@endif
+      {{-- Plan ending: a countdown in the last N days of a fixed-price plan (config billing.renewal_banner_days), gone once they renew --}}
+      @php $endingTerm = $c->planTerms()->where('status', 'current')->whereNotNull('contract_end')->whereDate('contract_end', '>=', today())->whereDate('contract_end', '<=', today()->addDays((int) config('billing.renewal_banner_days')))->first(); @endphp
+      @if ($endingTerm && ! $c->planTerms()->where('status', 'pending')->exists() && url()->current() !== route('myaccount.plan'))
+        @php $daysLeft = (int) today()->diffInDays($endingTerm->contract_end); @endphp
+        <div class="ma-banner" role="status"><p>Your plan ends {{ $daysLeft === 0 ? 'today' : 'in '.$daysLeft.' '.str('day')->plural($daysLeft) }} ({{ $endingTerm->contract_end->format('M j') }}). Renew now to lock in a new price.</p>
+          <a class="btn" href="{{ route('myaccount.plan') }}">See Renewal Plans</a></div>
+      @endif
       {{ $slot }}
     </div>
     <nav class="ma-nav" aria-label="My Account">

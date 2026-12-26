@@ -7,6 +7,15 @@
 |   slug => [product name, short description, price / terms, how: self | call | link route]
 */
 return [
+    // How We Contact You: per topic, text, email or both (blank = our usual way). Templates match by how they start.
+    // Usage alerts and high-usage day alerts have their own "By" choice on the Usage Alerts card, so they aren't here.
+    'contact_topics' => [
+        'bills' => ['Bills and due dates', ['Due date reminder', 'Bill shock alert', 'Prepaid funds low', 'Budget alert', 'Bill ready']],
+        'payments' => ['Payments and AutoPay', ['Payment receipt', 'AutoPay - Failed', 'AutoPay card expiring', 'AutoPay reminder']],
+        'peak' => ['Peak days and weather', ['Peak day alert', 'Weather notice']],
+        'plan' => ['Plan and moves', ['Renewal reminder', 'Move-in reminder', 'Move-out reminder', 'Move confirmation']],
+    ],
+
     // My Account → Documents: what a customer can say a document is
     'upload_types' => ['Proof of identity', 'Lease or deed', 'Medical certificate', 'Letter of credit', 'Proof of income', 'Utility bill', 'Other'],
 

@@ -31,6 +31,12 @@ return [
     'paperless_credit' => (float) env('PAPERLESS_CREDIT', 5),
     'dispute_days' => (int) env('DISPUTE_DAYS', 21),
     'fee_waivers' => ['free_per_year' => 1],
+    // AutoPay nudge: after this many bills in a row paid on time (not on AutoPay, with a saved card), once every N days
+    'autopay_nudge' => ['on_time' => 3, 'again_days' => 180],
+    // My Account banner in the last N days of a fixed-price plan (gone once they renew)
+    'renewal_banner_days' => 30,
+    // Monthly budget: the amounts a customer can set
+    'budget' => ['min' => 25, 'max' => 2000],
 
     // Low-income discount program (Caboose → Low-Income Program). Defaults to confirm:
     // - kind: flat (a credit of `amount` dollars on each bill) or per_kwh (`amount` dollars off each kWh)

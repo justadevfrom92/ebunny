@@ -17,7 +17,7 @@ class Callback extends Model
 
     protected function casts(): array
     {
-        return ['call_at' => 'datetime', 'done_at' => 'datetime'];
+        return ['claimed_at' => 'datetime', 'overdue_alerted_at' => 'datetime', 'call_at' => 'datetime', 'done_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo
@@ -28,6 +28,17 @@ class Callback extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function claimer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'claimed_by');
+    }
+
+    /** Open and past the promised time by more than config corral.callbacks.overdue_minutes */
+    public function scopeOverdue(Builder $q): Builder
+    {
+        return $q->open()->where('call_at', '<', now()->subMinutes((int) config('corral.callbacks.overdue_minutes')));
     }
 
     public function doneBy(): BelongsTo

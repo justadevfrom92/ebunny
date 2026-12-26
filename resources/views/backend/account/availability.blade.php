@@ -17,6 +17,7 @@
                 @error('out_until')<div class="help" style="color:var(--red)">{{ $message }}</div>@enderror</div>
             <div class="field" data-out><label for="out_note">Note for Coworkers</label><input id="out_note" name="out_note" maxlength="250" value="{{ old('out_note', $u->out_note) }}" placeholder="e.g. On vacation; ask Taylor for anything urgent"></div>
             <p class="help" data-out>While you're out, Ranger won't let anyone assign you tickets. You're Available again on the day you're back.</p>
+            <p class="help">While you're Away or Out of Office, new tickets aren't auto-assigned to you.</p>
             <button class="btn cyan">Save</button>
         </div>
     </form>

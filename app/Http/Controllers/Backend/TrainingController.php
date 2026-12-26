@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Models\GuideArticle;
+use App\Models\QuizAttempt;
 use App\Models\TrainingItem;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -35,7 +36,13 @@ class TrainingController extends Controller
                 ->map(fn ($u) => ['user' => $u, 'ticked' => (int) ($ticked[$u->id]->n ?? 0), 'signed' => (int) ($done[$u->id] ?? 0), 'last' => $ticked[$u->id]->last ?? null]);
         }
 
-        return view('backend.training.index', ['items' => $items, 'progress' => $progress, 'person' => $person, 'me' => $me, 'team' => $team,
+        // Quiz scores: this person's best try on each how-to; for Leads, everyone's average best score
+        $best = QuizAttempt::with('article')->where('user_id', $person->id)->get()->groupBy('guide_article_id')->map(fn ($g) => $g->sortByDesc(fn ($t) => [$t->percent(), $t->id])->first());
+        $quizTeam = $me->isLead() ? QuizAttempt::with('user')->get()->groupBy('user_id')->map(fn ($g) => ['user' => $g->first()->user,
+            'quizzes' => $g->pluck('guide_article_id')->unique()->count(), 'avg' => (int) round($g->groupBy('guide_article_id')->map(fn ($a) => $a->max(fn ($t) => $t->percent()))->avg())])->filter(fn ($r) => $r['user'])->sortBy(fn ($r) => $r['user']->name)->values() : collect();
+
+        return view('backend.training.index', ['best' => $best, 'quizTeam' => $quizTeam, 'quizzes' => GuideArticle::whereHas('quizQuestions')->withCount('quizQuestions')->orderBy('title')->get(),
+            'items' => $items, 'progress' => $progress, 'person' => $person, 'me' => $me, 'team' => $team,
             'everyone' => $me->isLead() ? User::where('active', true)->orderBy('name')->get(['id', 'name']) : collect(), 'articles' => GuideArticle::orderBy('title')->get(['id', 'title'])]);
     }
 

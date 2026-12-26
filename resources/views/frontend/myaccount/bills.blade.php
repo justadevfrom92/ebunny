@@ -45,6 +45,37 @@
     @error('more_time')<p class="err">{{ $message }}</p>@enderror
   </div>
   @endif
+  {{-- Deposit: how many on-time bills in a row so far, and about when it comes back if that keeps up --}}
+  @if ((float) $c->deposit_held > 0)
+    @php $dOn = \App\Support\DepositRefunds::onTime($c); $dNeed = \App\Support\DepositRefunds::needed(); $dOpen = \App\Support\DepositRefunds::open($c); $dNext = \App\Support\BillingChoices::nextDue($c) ?? $c->due_date; @endphp
+    <div class="co-card" style="margin-bottom:20px" id="deposit">
+      <h3>Your Deposit</h3>
+      <p style="margin:0 0 12px">We're holding a <b>${{ number_format((float) $c->deposit_held, 2) }}</b> deposit. It comes back after {{ $dNeed }} bills in a row paid by the due date.</p>
+      <div class="dep-meter" role="img" aria-label="{{ min($dOn, $dNeed) }} of {{ $dNeed }} on-time bills">@for ($i = 1; $i <= $dNeed; $i++)<span @class(['on' => $i <= $dOn])></span>@endfor</div>
+      <p class="muted" style="margin:8px 0 0">
+        @if ($dOpen)Your deposit refund is {{ $dOpen->status === 'approved' ? 'approved and on its way' : 'being reviewed' }}.
+        @elseif ($dOn >= $dNeed)You've paid {{ $dOn }} bills on time in a row, so your deposit qualifies to come back.
+        @else{{ $dOn }} of {{ $dNeed }} so far.@if ($dNext) Keep paying by the due date and it comes back after your bill due around <b>{{ $dNext->copy()->addMonthsNoOverflow($dNeed - $dOn - 1)->format('F Y') }}</b>.@endif
+        @endif</p>
+    </div>
+  @endif
+  {{-- Refunds: where each one is (requested, approved, sent) --}}
+  @php $refunds = \App\Models\Refund::where('customer_id', $c->id)->latest('id')->limit(5)->get(); @endphp
+  @if ($refunds->isNotEmpty())
+    <div class="co-card" style="margin-bottom:20px" id="refunds"><h3>Refunds</h3>
+      @foreach ($refunds as $r)
+        @php $steps = [['Requested', $r->created_at], ['Approved', $r->status === 'rejected' ? null : $r->decided_at], ['Sent', $r->paid_at]]; @endphp
+        <div class="refund-row">
+          <p style="margin:0 0 6px"><b>${{ number_format($r->amount, 2) }}</b> {{ $r->kind === 'deposit' ? 'deposit refund' : 'credit balance refund' }} by {{ strtolower($r->method) }}</p>
+          @if ($r->status === 'rejected')
+            <p class="muted" style="margin:0">Not approved{{ $r->decided_at ? ' on '.$r->decided_at->format('M j, Y') : '' }}. Questions? Call {{ config('brand.phone') }}.</p>
+          @else
+            <ol class="refund-steps">@foreach ($steps as [$sLabel, $sAt])<li @class(['done' => (bool) $sAt])><span>{{ $sLabel }}</span>{{ $sAt ? $sAt->format('M j, Y') : '' }}</li>@endforeach</ol>
+          @endif
+        </div>
+      @endforeach
+    </div>
+  @endif
   <div class="co-card"><h3>Bills</h3><div class="ma-table"><table class="price-table">
     <thead><tr><th>Bill Date</th><th>Period</th><th>Usage</th><th>Amount</th><th>Due</th><th>Status</th><th class="num">Bill</th></tr></thead>
     <tbody>@forelse ($bills as $i => $b)
@@ -52,8 +83,12 @@
       <tr><td>{{ $b->billed_on->format('M j, Y') }}</td><td>{{ $b->period_start?->format('n/j') }}–{{ $b->period_end?->format('n/j') }}</td><td>{{ number_format($b->kwh) }} kWh</td>
         <td>${{ number_format($b->amount, 2) }}@if ($before && abs($diff) >= 0.01)<br><a class="why-link" href="{{ route('myaccount.bill.why', $b) }}">Why is it ${{ number_format(abs($diff), 2) }} {{ $diff > 0 ? 'higher' : 'lower' }}?</a>@endif</td><td>{{ $b->due_on?->format('M j') }}</td><td>{{ $b->paid_on ? 'Paid '.$b->paid_on->format('n/j') : 'Open' }}</td>
         <td class="num"><a class="pdf-link" href="{{ route('myaccount.bill.pdf', $b) }}" target="_blank" rel="noopener" aria-label="View PDF of the {{ $b->billed_on->format('F j, Y') }} bill (opens in a new tab)">@include('frontend.myaccount._pdf-icon') View PDF</a></td></tr>
+      @if ($bm = \App\Models\BillMessage::forBill($b))<tr class="bill-msg-row"><td colspan="7"><span class="bill-msg">{{ $bm->body }}</span></td></tr>@endif
     @empty <tr><td colspan="7">No bills yet.</td></tr> @endforelse</tbody></table></div></div>
-  <div class="co-card" style="margin-top:20px"><h3>Payments</h3><div style="overflow-x:auto"><table class="price-table">
+  <div class="co-card" style="margin-top:20px"><div class="card-head-row"><h3>Payments</h3>
+    <span class="ma-actions"><a class="pdf-link" href="{{ route('myaccount.payment-history') }}" target="_blank" rel="noopener">@include('frontend.myaccount._pdf-icon') Payment History (12 months)</a>
+      <a class="pdf-link" href="{{ route('myaccount.payment-history', ['months' => 24]) }}" target="_blank" rel="noopener">24 months</a></span></div>
+    <p class="muted" style="margin:0 0 12px">A PDF of your bills and payments, showing which were paid on time, for a landlord or lender.</p><div style="overflow-x:auto"><table class="price-table">
     <thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Status</th><th>Confirmation</th></tr></thead>
     <tbody>@forelse ($payments as $p)
       <tr><td>{{ $p->paid_on?->format('M j, Y') }}</td><td>${{ number_format($p->amount, 2) }}</td><td>{{ $p->method }}</td><td>{{ $p->status }}</td><td>{{ $p->confirmation ?? $p->reference }}</td></tr>

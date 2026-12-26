@@ -33,6 +33,27 @@
         </div>
     </form>
     @else
+    {{-- Before a move-out or cancel: the save offers that fit, and a quick record of what the customer said --}}
+    @if (in_array($action, ['move-out', 'cancel-order'], true) && ($saveOffers = \App\Models\SaveOffer::for(null))->isNotEmpty())
+    <div class="panel save-panel"><div class="panel-head"><h2>Before You Do This: Save Offers</h2><a class="muted" href="{{ route('corral.save-offers') }}">All offers</a></div>
+        <div class="panel-body">
+            <p class="muted" style="margin:0 0 12px">Ask why they're leaving, then offer what fits. Record what they said; if they stay, nothing below needs to be done.</p>
+            @foreach ($saveOffers as $o)
+                <form method="post" action="{{ route('corral.customers.save-attempt', $c) }}" class="save-offer">@csrf
+                    <input type="hidden" name="save_offer_id" value="{{ $o->id }}"><input type="hidden" name="action" value="{{ $action }}">
+                    <div class="so-text"><b>{{ $o->name }}</b>@if ($o->credit) <span class="pill ok">${{ number_format($o->credit, 2) }} credit</span>@endif
+                        <div class="help">For: {{ collect($o->reasons)->map(fn ($r) => config('corral.leave_reasons.'.$r))->filter()->implode(', ') }}</div>
+                        <p>{{ $o->script }}</p></div>
+                    <div class="so-do">
+                        <select name="reason" aria-label="Why they're leaving (offer {{ $o->name }})"><option value="">Reason…</option>@foreach (collect(config('corral.leave_reasons'))->except('none') as $k => $l)<option value="{{ $k }}" @selected(count($o->reasons ?? []) === 1 && $o->reasons[0] === $k)>{{ $l }}</option>@endforeach</select>
+                        <button class="btn sm cyan" name="outcome" value="saved">They Stayed</button>
+                        <button class="btn sm ghost" name="outcome" value="declined">Said No</button>
+                    </div>
+                </form>
+            @endforeach
+        </div>
+    </div>
+    @endif
     <div class="panel"><div class="panel-body">
         <form method="post" action="{{ route($needsApproval ? 'corral.customers.action.request' : 'corral.customers.action.run', [$c, $action]) }}" class="form-grid">@csrf
             @forelse ($fields as $name => [$fLabel, $type])
@@ -122,6 +143,16 @@
             @endforelse
             @if ($needsApproval)
                 <label for="approval_note">Why (for the Lead)</label><input id="approval_note" name="approval_note" maxlength="500" value="{{ old('approval_note') }}">
+            @endif
+            {{-- Merge: what comes over from the duplicate, before it's done --}}
+            @if ($action === 'merge-account' && ($dupAcct = request('account', old('account'))) && ($dup = \App\Models\Customer::where('account', $dupAcct)->where('id', '!=', $c->id)->first()))
+                @php $willMove = \App\Services\AccountActions::mergePreview($dup); @endphp
+                <div class="alert info merge-preview" style="grid-column:1/-1">
+                    <b>Merging {{ $dup->account }} ({{ $dup->name }}, {{ $dup->status }}) into {{ $c->account }}.</b>
+                    @if ($dup->merged_into_id)<div style="color:var(--red)">{{ $dup->account }} was already merged into another account.</div>@endif
+                    <div>Comes over: {{ $willMove ? collect($willMove)->map(fn ($n, $l) => $n.' '.$l)->implode(', ') : 'nothing' }}{{ (float) $dup->balance ? '; balance $'.number_format((float) $dup->balance, 2).' is added to this account' : '' }}.</div>
+                    <div class="help">The duplicate keeps its plan, products, addresses and ERCOT history, and is marked as merged.</div>
+                </div>
             @endif
             @if ($action === 'make-payment' && $methods->isEmpty())
                 <p class="help" style="grid-column:1/-1">No payment methods on file. Add one through MyAccount or the customer's next payment.</p>

@@ -66,6 +66,19 @@
           <dt>After that</dt><dd>Your final bill comes after the stop date, to {{ $c->email }}.</dd>
         @endif
       </dl>
+      {{-- Final bill estimate: the days after the last bill up to the stop date, at recent daily use and today's price; plus what's owed, less a deposit held --}}
+      @if (! $isMove && ! empty($move['stop_date']) && ($fb = \App\Support\FinalBill::estimate($c, \Illuminate\Support\Carbon::parse($move['stop_date']))))
+        <div class="final-bill" id="final-bill">
+          <h4>Estimated Final Bill</h4>
+          <table class="price-table"><tbody>
+            <tr><td>Electricity {{ $fb['from']->format('M j') }}–{{ $fb['to']->format('M j') }} ({{ $fb['days'] }} {{ str('day')->plural($fb['days']) }}, about {{ number_format($fb['kwh']) }} kWh at {{ number_format($fb['per_day'], 1) }} kWh a day)</td><td class="num">${{ number_format($fb['charges'], 2) }}</td></tr>
+            @if (abs($fb['balance']) >= 0.01)<tr><td>{{ $fb['balance'] > 0 ? 'Balance owed now' : 'Credit on your account' }}</td><td class="num">{{ $fb['balance'] < 0 ? '−' : '' }}${{ number_format(abs($fb['balance']), 2) }}</td></tr>@endif
+            @if ($fb['deposit'] > 0)<tr><td>Your deposit, applied to the final bill</td><td class="num">−${{ number_format($fb['deposit'], 2) }}</td></tr>@endif
+            <tr class="total"><td><b>{{ $fb['total'] >= 0 ? 'About what you\'d owe' : 'About what we\'d refund you' }}</b></td><td class="num"><b>${{ number_format(abs($fb['total']), 2) }}</b></td></tr>
+          </tbody></table>
+          <p class="muted">An estimate at your plan's current price with delivery charges and taxes. Your final bill uses the meter read your utility reports for the stop date.</p>
+        </div>
+      @endif
       <label class="check"><input type="checkbox" name="agree" value="1"> {{ $isMove ? 'Stop and start my service on these days.' : 'Stop my service on this day.' }}</label>
       @error('agree')<p class="err">{{ $message }}</p>@enderror
     @endif

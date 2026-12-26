@@ -24,8 +24,11 @@ use App\Services\Rewards;
 use App\Support\BillExplainer;
 use App\Support\BillingChoices;
 use App\Support\BillPdf;
+use App\Support\ContactPrefs;
+use App\Support\CustomerReminders;
 use App\Support\CustomerText;
 use App\Support\PaymentExtensions;
+use App\Support\PaymentHistoryPdf;
 use App\Support\Renewals;
 use App\Support\TextHours;
 use Illuminate\Http\RedirectResponse;
@@ -187,23 +190,39 @@ class PortalController extends Controller
             'when' => ['required', 'in:now,later'],
             'pay_date' => ['nullable', 'required_if:when,later', 'date', 'after_or_equal:today', 'before_or_equal:'.today()->addDays(60)->toDateString()],
             'pay_time' => ['nullable', 'required_if:when,later', 'date_format:H:i'],
-        ], ['pay_date.before_or_equal' => 'Pick a date within the next 60 days.', 'amount.required_if' => 'Enter the amount to pay.']);
+            // Split between two payment methods: the second one and how much goes on the first
+            'split' => ['nullable', 'boolean'],
+            'method_2' => ['nullable', 'required_if:split,1', 'different:method', Rule::in($this->methodsFor($request, $c)->pluck('id')->all())],
+            'split_amount' => ['nullable', 'required_if:split,1', 'numeric', 'min:1'],
+        ], ['pay_date.before_or_equal' => 'Pick a date within the next 60 days.', 'amount.required_if' => 'Enter the amount to pay.',
+            'method_2.required_if' => 'Pick the second payment method.', 'method_2.different' => 'Pick two different payment methods to split between.', 'split_amount.required_if' => 'Enter how much goes on the first payment method.']);
         $amount = $data['choice'] === 'other' ? round((float) $data['amount'], 2) : $amounts[$data['choice']][1];
+        // [[method id, amount], …]: one payment, or two when split
+        $parts = [[(int) $data['method'], $amount]];
+        if ($request->boolean('split')) {
+            $first = round((float) $data['split_amount'], 2);
+            if ($first >= $amount) {
+                return back()->withInput()->withErrors(['split_amount' => 'The first payment method has to cover less than the $'.number_format($amount, 2).' total, so the rest goes on the second.']);
+            }
+            $parts = [[(int) $data['method'], $first], [(int) $data['method_2'], round($amount - $first, 2)]];
+        }
 
         if ($data['when'] === 'later') {
             $at = Carbon::parse($data['pay_date'].' '.$data['pay_time']);
             if ($at->lte(now()->addMinutes(5))) {
                 return back()->withInput()->withErrors(['pay_time' => 'Pick a time at least a few minutes from now, or choose Pay now.']);
             }
-            $c->scheduledPayments()->create(['payment_method_id' => $data['method'], 'amount' => $amount, 'pay_at' => $at]);
+            foreach ($parts as [$method, $part]) {
+                $c->scheduledPayments()->create(['payment_method_id' => $method, 'amount' => $part, 'pay_at' => $at]);
+            }
             $c->notes()->create(['author' => 'Customer (MyAccount)', 'category' => 'Payment', 'action' => 'Scheduled Payment', 'priority' => 'Low',
-                'body' => 'Scheduled a $'.number_format($amount, 2).' payment for '.$at->format('M j, Y g:i A').' in My Account.']);
+                'body' => 'Scheduled a $'.number_format($amount, 2).' payment for '.$at->format('M j, Y g:i A').' in My Account'.(count($parts) > 1 ? ', split $'.number_format($parts[0][1], 2).' + $'.number_format($parts[1][1], 2).' on two payment methods' : '').'.']);
 
-            return redirect()->route('myaccount.pay')->with('status', 'Payment of $'.number_format($amount, 2).' scheduled for '.$at->format('l, M j \a\t g:i A').'. You can cancel it here until then.');
+            return redirect()->route('myaccount.pay')->with('status', 'Payment of $'.number_format($amount, 2).(count($parts) > 1 ? ' (split on two payment methods)' : '').' scheduled for '.$at->format('l, M j \a\t g:i A').'. You can cancel it here until then.');
         }
-        [$message] = DB::transaction(fn () => $this->actions($request)->run('make-payment', ['amount' => $amount, 'method' => $data['method']]));
+        $messages = DB::transaction(fn () => collect($parts)->map(fn ($p) => $this->actions($request)->run('make-payment', ['amount' => $p[1], 'method' => $p[0]])[0])->all());
 
-        return redirect()->route('myaccount.bills')->with('status', $message);
+        return redirect()->route('myaccount.bills')->with('status', count($parts) > 1 ? 'Split payment: '.implode(' ', $messages) : $messages[0]);
     }
 
     public function cancelScheduled(Request $request, ScheduledPayment $scheduled): RedirectResponse
@@ -325,6 +344,47 @@ class PortalController extends Controller
         $c->update($data + ['usage_alert' => $request->boolean('usage_alert'), 'spike_alert' => $request->boolean('spike_alert')]);
 
         return redirect()->to(route('myaccount.profile').'#usage-alerts')->with('status', $c->usage_alert ? 'Usage alerts on: we\'ll '.($data['usage_alert_channel'] === 'sms' ? 'text' : 'email').' you if you\'re on pace for more than '.number_format($data['usage_alert_kwh']).' kWh.' : 'Usage alerts off.');
+    }
+
+    /** Monthly budget: a dollar amount (blank turns it off). We tell them once a billing cycle when the next bill is on pace to go over. */
+    public function budget(Request $request): RedirectResponse
+    {
+        $c = $this->c($request);
+        $amount = $request->validate(['budget_amount' => ['nullable', 'numeric', 'min:'.config('billing.budget.min'), 'max:'.config('billing.budget.max')]],
+            ['budget_amount.min' => 'Pick a budget of at least $'.config('billing.budget.min').'.', 'budget_amount.max' => 'Pick a budget of up to $'.number_format(config('billing.budget.max')).'.'])['budget_amount'] ?? null;
+        $c->update(['budget_amount' => $amount ? round((float) $amount) : null, 'budget_alerted_for' => null]);
+
+        return redirect()->to(route('myaccount.profile').'#budget')->with('status', $amount ? 'Saved: we\'ll let you know if a bill is on pace to go over $'.number_format((float) $amount).'.' : 'Budget alerts are off.');
+    }
+
+    /** How We Contact You: text, email or both for each kind of message, and peak day alerts. */
+    public function contactPrefs(Request $request): RedirectResponse
+    {
+        $c = $this->c($request);
+        $topics = array_keys(config('myaccount.contact_topics'));
+        $data = $request->validate(['prefs' => ['nullable', 'array'], 'prefs.*' => ['nullable', Rule::in(array_keys(ContactPrefs::CHOICES))]]);
+        $prefs = collect($data['prefs'] ?? [])->only($topics)->filter()->all();
+        if (collect($prefs)->contains(fn ($v) => in_array($v, ['text', 'both'], true)) && ! CustomerReminders::textable($c)) {
+            return redirect()->to(route('myaccount.profile').'#contact-prefs')->withErrors(['prefs' => 'We can\'t text '.($c->phone ?: 'you').': it\'s set as a landline. Change the phone type under Contact first, or pick Email.']);
+        }
+        $c->update(['contact_prefs' => $prefs ?: null, 'peak_alerts' => $request->boolean('peak_alerts')]);
+        $c->notes()->create(['author' => 'Customer (MyAccount)', 'category' => 'Account', 'action' => 'Contact Preferences', 'priority' => 'Low',
+            'body' => 'Contact preferences: '.(collect($prefs)->map(fn ($v, $k) => config('myaccount.contact_topics.'.$k.'.0').': '.ContactPrefs::CHOICES[$v])->implode('; ') ?: 'our usual way for everything').'. Peak day alerts '.($c->peak_alerts ? 'on' : 'off').'.']);
+
+        return redirect()->to(route('myaccount.profile').'#contact-prefs')->with('status', 'Saved: we\'ll contact you the way you picked.');
+    }
+
+    /** Payment history PDF: bills and payments for the last 12 or 24 months, with on-time status. */
+    public function paymentHistory(Request $request): Response
+    {
+        $c = $this->c($request);
+        $months = (int) $request->query('months', 12) === 24 ? 24 : 12;
+
+        return response(PaymentHistoryPdf::make($c, $months), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="payment-history-'.$c->account.'.pdf"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 
     public function password(Request $request): RedirectResponse

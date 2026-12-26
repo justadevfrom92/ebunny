@@ -20,6 +20,8 @@ class AdminNotification extends Model
         'ticket_new' => ['New support tickets', 'Ranger team: a customer opened a ticket', '🎫'],
         'ticket_late' => ['Tickets waiting too long', 'Ranger managers: a customer has waited longer than the set hours for a staff reply', '⏱'],
         'call_review' => ['Call reviews', 'A Lead scored one of your phone calls', '☎'],
+        'callback' => ['Overdue call backs', 'A call back you took (or, for Leads, one nobody took) is past its promised time', '📞'],
+        'shift_swap' => ['Shift swaps', 'A coworker asked you to take a shift, or answered your ask; and Leads: a swap waits for approval', '🔁'],
         'dispute' => ['Late bill disputes', 'Leads: a bill dispute is still open past its deadline', '⚖'],
         'critical-care' => ['Critical care ended', 'Leads: a customer\'s critical care certification passed its end date', '🩺'],
         'ticket_reply' => ['Support ticket chats', 'Your tickets: the customer wrote back (My Account or email)', '💬'],

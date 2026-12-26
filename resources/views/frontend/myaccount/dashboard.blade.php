@@ -24,6 +24,20 @@
       <div class="ma-actions" style="margin-top:12px"><a class="btn" href="{{ route('myaccount.pay') }}">Pay Now</a> <a class="btn btn-outline" href="{{ route('myaccount.arrangement') }}">Set up a payment arrangement</a></div>
     </div>
   @endif
+  {{-- Getting service started: where the switch or move-in is (App\Support\ServiceOrder) --}}
+  @php $order = \App\Support\ServiceOrder::for($c); @endphp
+  @if (\App\Support\ServiceOrder::showCustomer($order))
+    <div class="co-card" style="margin-bottom:20px" id="service-order"><h3>{{ $order['kind'] === 'Move-in' ? 'Your Move-in' : 'Your Switch to '.config('brand.name') }}</h3>
+      <p style="margin:0 0 12px">@if ($order['current'] === 'bill')Your service is on. Your first bill comes about 30 days after it started.
+        @elseif ($order['current'] === 'credit'){{ $c->status === 'Pending - Deposit Due' ? 'We need your deposit before your utility can start your service.' : 'We\'re finishing your credit check. Then we ask your utility to start your service.' }}
+        @elseif ($order['start'] && $order['start']->gte(today()))We've asked your utility to start your service on <b>{{ $order['start']->format('l, F j') }}</b>.{{ $order['kind'] === 'Switch' ? ' Your lights stay on the whole time.' : '' }}
+        @else We're getting your service ready.{{ $order['kind'] === 'Switch' ? ' Your lights stay on the whole time.' : '' }}@endif</p>
+      <ol class="order-track">@foreach ($order['steps'] as $st)
+        <li @class(['done' => $st['done'], 'now' => $order['current'] === $st['key']])><b>{{ $st['key'] === 'sent' ? 'Sent to your utility' : ($st['key'] === 'confirmed' ? 'Utility confirmed' : $st['label']) }}</b>
+          <span>@if ($st['key'] === 'credit' && ! $st['done']){{ $c->status === 'Pending - Deposit Due' ? 'Deposit needed' : 'Checking' }}@elseif ($st['date'] && ($st['done'] || $st['date']->gte(today()))){{ ($st['done'] ? '' : 'About ').$st['date']->format('M j') }}@endif</span></li>
+      @endforeach</ol>
+    </div>
+  @endif
   @php $properties = auth('customer')->user()->properties(); @endphp
   @if ($properties->count() > 1)
     <div class="co-card" style="margin-bottom:20px"><h3>Your {{ auth('customer')->user()->type === 'Residential' ? 'Accounts' : 'Properties' }}</h3>
@@ -54,6 +68,13 @@
       <a href="{{ route('myaccount.products') }}">All products</a>
     </div>
   </div>
+  {{-- AutoPay suggestion: paying on time by hand with a saved card (config billing.autopay_nudge) --}}
+  @if (\App\Support\AutoPayNudge::fits($c))
+    <div class="co-card" style="margin-top:20px" id="try-autopay"><h3>Thanks for Paying on Time</h3>
+      <p style="margin:0 0 12px">You've paid your last {{ \App\Support\DepositRefunds::onTime($c) }} bills by the due date. With AutoPay, your saved card pays each bill on its due date, so there's nothing to remember.</p>
+      <a class="btn btn-outline" href="{{ route('myaccount.products') }}#autopay">Turn On AutoPay</a>
+    </div>
+  @endif
   {{-- Prepaid: funds left and about how many days they last at recent use --}}
   @if ($c->prepaid)
     @php $pp = \App\Support\Prepaid::status($c); @endphp
@@ -76,7 +97,8 @@
       <div class="est-row"><strong>${{ number_format($est['projected'], 2) }}</strong>
         <p>You've used <b>{{ number_format($est['used']) }} kWh</b> in {{ $est['days'] }} days since {{ $est['since']->format('M j') }} ({{ number_format($est['per_day'], 1) }} kWh a day).
           At this pace that's about <b>{{ number_format($est['kwh']) }} kWh</b> for a {{ $est['cycle'] }}-day bill, at your plan's current price with delivery charges and taxes.
-          @if ($est['usual'] > 0)Your last {{ min(3, $c->bills()->count()) }} bills averaged ${{ number_format($est['usual'], 2) }}.@endif</p></div>
+          @if ($est['usual'] > 0)Your last {{ min(3, $c->bills()->count()) }} bills averaged ${{ number_format($est['usual'], 2) }}.@endif
+          @if ($c->budget_amount)<br>{!! $est['projected'] > $c->budget_amount ? 'That\'s <b>over</b> your $'.number_format($c->budget_amount).' budget.' : 'That\'s within your $'.number_format($c->budget_amount).' budget.' !!} <a href="{{ route('myaccount.profile') }}#budget">Change budget</a>@else<br><a href="{{ route('myaccount.profile') }}#budget">Set a monthly budget</a>@endif</p></div>
       <p class="muted-text">An estimate: your bill depends on the usage your utility reports.</p>
     </div>
   @endif

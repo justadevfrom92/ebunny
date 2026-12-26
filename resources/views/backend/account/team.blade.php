@@ -14,7 +14,7 @@
             <tbody>@forelse ($people as $p)
                 <tr><td><b>{{ $p->name }}</b><div class="help">{{ $p->role?->name }}</div></td><td>{{ $p->title ?? '—' }}</td><td class="mono">{{ $p->phone_ext ?? '—' }}</td>
                     <td><a href="mailto:{{ $p->email }}">{{ $p->email }}</a></td>
-                    <td class="nowrap">@include('backend.partials.pill', ['text' => $p->availabilityLabel(), 'tone' => \App\Models\User::AVAILABILITY[$p->isOut() ? 'out' : ($p->availability === 'busy' ? 'busy' : 'available')][1]])
+                    <td class="nowrap">@include('backend.partials.pill', ['text' => $p->availabilityLabel(), 'tone' => \App\Models\User::AVAILABILITY[$p->availabilityKey()][1]])
                         @if (isset($online[$p->id])) <span class="pill info">Signed in now</span>@endif
                         @if ($p->isOut() && $p->out_note)<div class="help">{{ $p->out_note }}</div>@endif</td></tr>
             @empty <tr><td colspan="5" class="empty">{{ $none }}</td></tr> @endforelse</tbody>

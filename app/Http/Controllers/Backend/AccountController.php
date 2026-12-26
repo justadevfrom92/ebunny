@@ -494,7 +494,7 @@ class AccountController extends Controller
     public function saveAvailability(Request $request): RedirectResponse
     {
         abort_if($request->session()->has('impersonator_id'), 403);
-        $data = $request->validate(['availability' => ['required', 'in:available,busy,out'], 'out_until' => ['nullable', 'required_if:availability,out', 'date', 'after_or_equal:today'],
+        $data = $request->validate(['availability' => ['required', 'in:'.implode(',', array_keys(User::AVAILABILITY))], 'out_until' => ['nullable', 'required_if:availability,out', 'date', 'after_or_equal:today'],
             'out_note' => ['nullable', 'string', 'max:250']], ['out_until.required_if' => 'Pick the day you\'re back.']);
         if ($data['availability'] !== 'out') {
             $data['out_until'] = $data['out_note'] = null;

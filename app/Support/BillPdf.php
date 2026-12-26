@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Bill;
+use App\Models\BillMessage;
 
 /**
  * A customer's bill as a one-page PDF statement: account and service address, amount due,
@@ -107,6 +108,11 @@ class BillPdf
             $pdf->rect($x, $y + 116 - $bh, $slot - 12, $bh, $h->is($b) ? self::CYAN : [0.75, 0.82, 0.9])
                 ->text($x + ($slot - 12) / 2, $y + 112 - $bh, number_format($h->kwh), 7, $h->is($b), self::NAVY, 'center')
                 ->text($x + ($slot - 12) / 2, $y + 130, $h->billed_on->format('M'), 7.5, false, self::GREY, 'center');
+        }
+
+        // Bill message (Rodeo → Bill Messages) for this bill date, ZIP and plan
+        if ($msg = BillMessage::forBill($b)) {
+            $pdf->rect(40, 692, 532, 16, self::SKY)->text(48, 703, $msg->body, 8.5, true, self::NAVY);
         }
 
         // Footer

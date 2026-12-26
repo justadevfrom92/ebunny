@@ -58,5 +58,20 @@
     </form>
     <p class="muted-text">Prices are averages at 1,000 kWh a month, including delivery charges. Your new plan starts when your current contract ends.</p>
   </div>
+  {{-- Plan history: every plan on this account, newest first, with its energy rate --}}
+  @php $history = $c->planTerms()->with('plan')->orderByDesc('ordered_at')->get(); @endphp
+  @if ($history->isNotEmpty())
+    <div class="co-card" style="margin-top:20px" id="plan-history"><h3>Your Plan History</h3>
+      <div class="ma-table"><table class="price-table">
+        <thead><tr><th>Plan</th><th>Ordered</th><th>Start</th><th>End</th><th class="num">Energy Rate</th><th>Status</th></tr></thead>
+        <tbody>@foreach ($history as $t)
+          <tr><td>{{ $t->plan?->name ?? '—' }}</td><td>{{ $t->ordered_at?->format('M j, Y') }}</td><td>{{ $t->contract_start?->format('M j, Y') ?? '—' }}</td><td>{{ $t->contract_end?->format('M j, Y') ?? 'Month to month' }}</td>
+            <td class="num">{{ (float) $t->energy_charge > 0 ? number_format($t->energy_charge * 100, 2).'¢/kWh' : '—' }}</td>
+            <td>{{ ['current' => 'Current', 'pending' => 'Starts soon', 'ended' => 'Ended', 'not started' => 'Not started'][$t->status] ?? ucfirst($t->status) }}</td></tr>
+        @endforeach</tbody>
+      </table></div>
+      <p class="muted-text">The energy rate is the per-kWh energy charge, before delivery charges and taxes.</p>
+    </div>
+  @endif
 </x-frontend.myaccount>
 @endsection

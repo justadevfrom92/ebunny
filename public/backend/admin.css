@@ -1009,7 +1009,7 @@ div.btn.disabled { display: inline-flex; align-items: center; user-select: none;
 
 /* Availability by your name in the user menu */
 .up-avail { font-size: .78rem; font-weight: 600; text-decoration: none; margin-top: 2px; }
-.up-avail-available { color: var(--ok); } .up-avail-busy { color: var(--warn); } .up-avail-out { color: var(--bad); }
+.up-avail-available { color: var(--ok); } .up-avail-busy, .up-avail-away { color: var(--warn); } .up-avail-out { color: var(--bad); }
 /* Account → Two-Step Sign-in */
 .two-step-key { font-size: 1.15rem; letter-spacing: .08em; background: var(--row); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; word-break: break-all; }
 .form-stack > p { margin: 0; }
@@ -1136,3 +1136,30 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 .review-form .review-item { border: 0; padding: 0; margin: 0 0 10px; } .review-form legend { font-size: .85rem; margin-bottom: 4px; } .review-list { list-style: none; margin: 0; padding: 0; } .review-list li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
 .kpi-grid small b.ok { color: #1c7c3c; } .kpi-grid small b.bad { color: #b42318; }
 .meter-img { max-width: 100%; max-height: 520px; border-radius: 8px; display: block; } tr.hl td { background: #fff7db; }
+/* Save offers on the Move Out / Cancel Order actions */
+.save-offer { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--line); }
+.save-offer:first-of-type { border-top: 0; padding-top: 0; }
+.save-offer .so-text p { margin: 4px 0 0; }
+.save-offer .so-do { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex-shrink: 0; }
+@media (max-width: 1180px) { .save-offer { flex-direction: column; } }
+/* Schedule: week grid */
+.schedule-grid th.today { color: var(--cyan); }
+.schedule-grid tr.me td:first-child b { color: var(--cyan); }
+.schedule-grid .shift { background: var(--row); border-radius: 6px; padding: 4px 8px; margin: 2px 0; font-size: .82rem; }
+.schedule-grid .shift form { display: inline; }
+/* Staff Guide quiz */
+.quiz-q { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 0 0 14px; }
+.quiz-q legend { padding: 0 6px; }
+.quiz-q .check { display: block; padding: 4px 6px; border-radius: 4px; }
+.quiz-q .check.right { background: var(--ok-bg); } .quiz-q .check.wrong { background: var(--bad-bg); }
+/* Service order steps */
+.order-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.order-steps li { border-top: 4px solid var(--line); padding-top: 8px; font-size: .82rem; }
+.order-steps li b { display: block; } .order-steps li span { color: var(--muted); font-size: .76rem; }
+.order-steps li.done { border-top-color: var(--ok); } .order-steps li.now { border-top-color: var(--cyan); } .order-steps li.bad { border-top-color: var(--bad); }
+@media (max-width: 1180px) { .order-steps { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px) { .order-steps { grid-template-columns: 1fr 1fr; } }
+.schedule-grid th, .schedule-grid td { padding-left: 8px; padding-right: 8px; }
+.schedule-grid .shift { white-space: nowrap; font-size: .78rem; padding: 3px 6px; }
+.schedule-grid .shift form { display: block; }
+.schedule-grid .shift .link-btn { font-size: .72rem; }

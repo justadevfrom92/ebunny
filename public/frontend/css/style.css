@@ -1055,3 +1055,21 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 @media (max-width: 480px) { .rate-pick { grid-template-columns: 1fr; } }
 .outage-recent { margin-top: 20px; border-top: 1px solid #e3e7ee; padding-top: 16px; } .outage-recent h3 { margin: 0 0 8px; font-size: 1.05rem; }
 .outage-recent ul { margin: 0 0 8px; padding-left: 18px; } .outage-recent li { margin: 4px 0; }
+/* My Account: card heading with links on the right, deposit progress, refund steps, final bill estimate, plan-ending banner */
+.card-head-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; } .card-head-row h3 { margin: 0 0 8px; }
+.dep-meter { display: flex; gap: 6px; } .dep-meter span { flex: 1; height: 10px; border-radius: 5px; background: #e4e7ec; } .dep-meter span.on { background: var(--cyan, #00aeef); }
+.refund-row + .refund-row { border-top: 1px solid #e4e7ec; margin-top: 12px; padding-top: 12px; }
+.refund-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.refund-steps li { flex: 1; min-width: 90px; border-top: 4px solid #e4e7ec; padding-top: 6px; font-size: .85rem; color: #667085; } .refund-steps li span { display: block; font-weight: 700; color: #344054; }
+.refund-steps li.done { border-color: var(--cyan, #00aeef); }
+.final-bill { background: #f3f7fb; border-radius: 8px; padding: 14px 16px; margin: 0 0 16px; } .final-bill h4 { margin: 0 0 8px; } .final-bill table { width: 100%; } .final-bill .total td { border-top: 2px solid #d0d5dd; } .final-bill p { margin: 8px 0 0; font-size: .9rem; }
+.ma-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff8e6; border: 1px solid #f5d78e; border-radius: 8px; padding: 12px 16px; margin: 0 0 20px; } .ma-banner p { margin: 0; }
+/* My Account: bill message under a bill; service order tracker */
+.bill-msg-row td { padding-top: 0 !important; border-top: 0 !important; }
+.bill-msg { display: block; background: #eef6fa; border-radius: 6px; padding: 6px 10px; font-size: .85rem; color: var(--navy, #0b2545); }
+.order-track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.order-track li { border-top: 4px solid #dfe6ec; padding-top: 8px; font-size: .85rem; }
+.order-track li b { display: block; } .order-track li span { color: #6b7a89; font-size: .8rem; }
+.order-track li.done { border-top-color: #2e9d5b; } .order-track li.now { border-top-color: #00a3e0; }
+@media (max-width: 1180px) { .order-track { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px) { .order-track { grid-template-columns: 1fr 1fr; } }

@@ -76,4 +76,9 @@ class ContactLog extends Model
     {
         return $this->belongsTo(User::class, 'resolved_by');
     }
+
+    public function bill(): BelongsTo
+    {
+        return $this->belongsTo(Bill::class);
+    }
 }

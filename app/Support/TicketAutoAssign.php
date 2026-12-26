@@ -7,7 +7,7 @@ use App\Models\SupportTicket;
 
 /**
  * Auto-assign (config corral.tickets.auto_assign): a new unassigned ticket goes to the active agent or manager who
- * takes its topic (Ranger → Team; no topics picked = all), with the fewest open tickets and under max_open.
+ * takes its topic (Ranger → Team; no topics picked = all), isn't Away or Out of Office, with the fewest open tickets and under max_open.
  * Ties go to whoever was given a ticket longest ago. Nobody free: it stays in Unassigned.
  */
 class TicketAutoAssign
@@ -18,7 +18,7 @@ class TicketAutoAssign
         $last = SupportTicket::whereNotNull('auto_assigned_at')->selectRaw('assigned_to, max(auto_assigned_at) at')->groupBy('assigned_to')->pluck('at', 'assigned_to');
 
         return RangerAgent::with('user')->where('active', true)->whereIn('level', ['agent', 'manager'])->get()
-            ->filter(fn ($a) => $a->user?->active && (! $a->topics || in_array($t->topic, $a->topics, true)))
+            ->filter(fn ($a) => $a->user?->active && ! $a->user->skipsAutoAssign() && (! $a->topics || in_array($t->topic, $a->topics, true)))
             ->filter(fn ($a) => ($open[$a->user_id] ?? 0) < config('corral.tickets.max_open'))
             ->sortBy(fn ($a) => [(int) ($open[$a->user_id] ?? 0), (string) ($last[$a->user_id] ?? '')])
             ->first();

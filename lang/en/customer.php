@@ -40,4 +40,8 @@ return [
     'past_due_reminder' => 'Hi :name, your $:amount bill was due :due. Your balance is $:balance. Pay in My Account: :url',
     'past_due_notice' => 'DISCONNECT NOTICE: :name, account :account is past due $:balance (bill due :due). Pay by :date to keep your service on. Your service may be disconnected on or after :date. Pay: :url or call :phone if you need help, such as a payment arrangement.',
     'past_due_final' => 'Final reminder, :name: your service may be disconnected on or after :date unless the past-due $:balance is paid. Pay now: :url or call :phone.',
+    'budget_alert' => 'Hi :name, your next bill is on pace for about $:projected, over the $:budget monthly budget you set. See where it\'s going: :url',
+    'autopay_nudge' => 'Hi :name, thanks for paying your last :n bills on time! Turn on AutoPay and your bill pays itself on the due date: :url',
+    'peak_day' => 'Peak day :date, :from to :until: the grid is expected to be busy. Using less then (pre-cool early, run big appliances later) helps keep prices down.:extra',
+    'peak_day_perks' => ' Peak Perks members earn credits for cutting back.',
 ];

@@ -39,6 +39,16 @@
           <div class="ma-table"><table class="price-table"><tbody>@foreach ($methods as $m)
             <tr><td style="width:36px"><input type="radio" id="m{{ $m->id }}" name="method" value="{{ $m->id }}" @checked((int) old('method', $methods->first()->id) === $m->id)></td><td><label for="m{{ $m->id }}">{{ $m->label() }}</label></td><td>{{ $m->autopay ? 'Default' : '' }}</td></tr>
           @endforeach</tbody></table></div>
+          @if ($methods->count() > 1)
+            {{-- Split between two payment methods --}}
+            <label class="check" style="margin-top:12px"><input type="checkbox" name="split" value="1" @checked(old('split')) data-split> Split this payment between two payment methods</label>
+            <div class="form-2 pay-split" @if (! old('split')) hidden @endif style="margin-top:12px">
+              <div class="field"><label for="split_amount">Amount on the one picked above</label><input id="split_amount" name="split_amount" type="number" step="0.01" min="1" inputmode="decimal" value="{{ old('split_amount') }}" placeholder="0.00"></div>
+              <div class="field"><label for="method_2">The rest on</label><select id="method_2" name="method_2">@foreach ($methods as $m)<option value="{{ $m->id }}" @selected((int) old('method_2', $methods->get(1)?->id) === $m->id)>{{ $m->label() }}</option>@endforeach</select></div>
+            </div>
+            @error('split_amount')<p class="err">{{ $message }}</p>@enderror
+            @error('method_2')<p class="err">{{ $message }}</p>@enderror
+          @endif
         </fieldset>
 
         <fieldset class="field"><legend class="pay-legend">When?</legend>
@@ -76,6 +86,8 @@
     later.hidden = !isLater; btn.textContent = isLater ? 'Schedule Payment' : 'Pay Now';
     var isOther = f.querySelector('input[name=choice]:checked').value === 'other';
     if (other) other.required = isOther;
+    var sp = f.querySelector('[data-split]'), box = f.querySelector('.pay-split');
+    if (sp && box) { box.hidden = !sp.checked; f.querySelector('#split_amount').required = sp.checked; }
   }
   f.addEventListener('change', sync);
   if (other) other.addEventListener('focus', function () { f.querySelector('input[name=choice][value=other]').checked = true; sync(); });
