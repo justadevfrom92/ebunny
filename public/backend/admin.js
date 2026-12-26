@@ -619,3 +619,36 @@
     s.addEventListener('change', show); show();
   });
 })();
+
+// Keyboard shortcuts: ? shows them. Ignored while typing in a box. "/" jumps to the page's search box.
+(function () {
+  var map = {};
+  try { map = JSON.parse(document.body.getAttribute('data-shortcuts') || '{}'); } catch (e) {}
+  var typing = function (el) { return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); };
+  var help = function () {
+    var box = document.getElementById('kb-help');
+    if (box) { box.remove(); return; }
+    box = document.createElement('div'); box.id = 'kb-help'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Keyboard shortcuts');
+    var rows = [['/', 'Jump to the search box on this page'], ['n', 'New note (on an account)'], ['?', 'Show or hide this list'], ['Esc', 'Close this list']];
+    Object.keys(map).forEach(function (k) { rows.splice(rows.length - 2, 0, [k, 'Go to ' + map[k][0]]); });
+    box.innerHTML = '<div class="kb-card"><h2>Keyboard Shortcuts</h2><table>' + rows.map(function (r) { return '<tr><td><kbd>' + r[0] + '</kbd></td><td>' + r[1] + '</td></tr>'; }).join('') + '</table><button type="button" class="btn sm ghost" data-kb-close>Close</button></div>';
+    box.addEventListener('click', function (e) { if (e.target === box || e.target.hasAttribute('data-kb-close')) box.remove(); });
+    document.body.appendChild(box);
+  };
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+    if (e.key === 'Escape') { var b = document.getElementById('kb-help'); if (b) b.remove(); return; }
+    if (e.key === '?') { e.preventDefault(); help(); return; }
+    if (e.key === '/') {
+      var s = document.querySelector('main input[type=search], main input[name=q], main input[name=search]');
+      if (s) { e.preventDefault(); s.focus(); s.select(); }
+      return;
+    }
+    if (e.key === 'n') {
+      var note = document.querySelector('#notes textarea[name=body], textarea[name=body]');
+      if (note) { e.preventDefault(); note.scrollIntoView({ block: 'center' }); note.focus(); }
+      return;
+    }
+    if (map[e.key]) { e.preventDefault(); location.href = map[e.key][1]; }
+  });
+})();

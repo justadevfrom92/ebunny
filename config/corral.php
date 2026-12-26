@@ -55,6 +55,36 @@ return [
     'health' => ['past_due' => 25, 'failed_each' => 10, 'failed_max' => 20, 'late_each' => 5, 'late_max' => 20, 'complaint_each' => 10, 'complaint_max' => 20,
         'ticket_each' => 5, 'ticket_max' => 10, 'usage_jump_pct' => 40, 'usage_jump' => 10, 'autopay' => 5, 'good' => 80, 'watch' => 60],
 
+    // New hire checklist (Account → Staff Coaching): key => [label, automatic check or null for a Lead to tick].
+    // Automatic checks: signed_in, two_step, phone_ext, shift, training (every Training item done), quiz (a Staff Guide quiz at new_hire_quiz_percent).
+    // Defaults to confirm.
+    'new_hire_steps' => [
+        'signed_in' => ['Signed in to the admin', 'signed_in'],
+        'two_step' => ['Two-step sign-in turned on', 'two_step'],
+        'phone_ext' => ['Phone extension set', 'phone_ext'],
+        'policies' => ['Read the billing and privacy policies', null],
+        'shadow' => ['Listened in on calls with a Lead', null],
+        'training' => ['Finished every Training item', 'training'],
+        'quiz' => ['Passed a Staff Guide quiz', 'quiz'],
+        'first_shift' => ['First shift on the schedule', 'shift'],
+        'first_solo' => ['First calls on their own, with a Lead checking in', null],
+    ],
+    'new_hire_quiz_percent' => 80,
+    // Who shows on Staff Coaching as a new hire: hired within this many days (or no hire date and created within it)
+    'new_hire_days' => 90,
+
+    // Coaching note kinds (Account → Staff Coaching; Leads only)
+    'coaching_kinds' => ['praise' => ['Praise', 'ok'], 'coaching' => ['Coaching', 'warn'], 'follow_up' => ['Follow-up', '']],
+
+    // Website pages that ask "Was this helpful?" (page paths starting with these); ratings in Lando → Article Ratings
+    'article_rating_prefixes' => ['get-to-learnin/'],
+
+    // Caboose → Early Cancels: an account that closes within this many days of signing up counts as an early cancel. Default to confirm.
+    'early_cancel_days' => (int) env('EARLY_CANCEL_DAYS', 30),
+
+    // Caboose → MSIDs & Promo Codes: live codes ending within this many days are listed at the top
+    'promo_ending_days' => (int) env('PROMO_ENDING_DAYS', 30),
+
     // Time off reasons (Account → Schedule)
     'time_off_reasons' => ['vacation' => 'Vacation', 'sick' => 'Sick', 'appointment' => 'Appointment', 'family' => 'Family', 'other' => 'Other'],
 
@@ -238,6 +268,8 @@ return [
     'tickets' => [
         'rating_ask_after_hours' => (int) env('TICKET_RATING_ASK_AFTER_HOURS', 1),
         'escalate_after_hours' => (int) env('TICKET_ESCALATE_AFTER_HOURS', 4),
+        // Reply time by topic (hours); topics not listed use escalate_after_hours. Defaults to confirm.
+        'reply_hours' => ['outage' => 1, 'service' => 4, 'billing' => 4, 'account' => 4, 'plan' => 4, 'rewards' => 4, 'other' => 4],
         // New unassigned tickets go to the active agent who takes that topic (Ranger → Team) with the fewest open
         // tickets, up to max_open each. Defaults to confirm.
         'auto_assign' => (bool) env('TICKET_AUTO_ASSIGN', true),

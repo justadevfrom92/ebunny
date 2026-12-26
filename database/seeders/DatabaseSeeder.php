@@ -62,6 +62,7 @@ class DatabaseSeeder extends Seeder
             NewToolsSeeder::class,       // true-up, prepaid, disputes, holds, paperless, training, call reviews, ESIID conflicts, meter photos, source spend
             FloorOpsSeeder::class,       // budgets, peak days, bounced bills, bill messages, shifts and swaps, save offers, quizzes, call backs taken
             NextToolsSeeder::class,      // fee answers, macros, time off, a hardship hold, failed payments, plan due days
+            DeskExtrasSeeder::class,     // watched accounts, coaching notes, article votes, read receipts, AutoPay timing, Spanish macros
             AdminNotificationSeeder::class,   // last: points at tickets, reports, files, emails and campaigns
         ]);
     }

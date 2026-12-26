@@ -39,4 +39,5 @@
     </section>
 
     @if ($zones['bottom'])<section class="section cms-zone" data-zone="bottom"><div class="wrap">{!! $zones['bottom'] !!}</div></section>@endif
+    @if (\App\Http\Controllers\Frontend\ArticleRatingController::rates($page))@include('frontend.partials.article-rating')@endif
 @endsection

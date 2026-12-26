@@ -155,13 +155,25 @@ class SupportTicket extends Model
         return ! $last ? $this->created_at : ($last->author === 'customer' ? $last->created_at : null);
     }
 
-    /** Hours waited when past the escalation time (config corral.tickets.escalate_after_hours), else null */
+    /** How long a customer may wait for a reply on this ticket: its topic's time (config corral.tickets.reply_hours), else escalate_after_hours */
+    public function replyHours(): int
+    {
+        return (int) (config('corral.tickets.reply_hours')[$this->topic] ?? config('corral.tickets.escalate_after_hours'));
+    }
+
+    /** When a staff reply is due, while the customer is waiting; else null */
+    public function replyDueAt(): ?Carbon
+    {
+        return $this->waitingSince()?->copy()->addHours($this->replyHours());
+    }
+
+    /** Hours waited when past the topic's reply time, else null */
     public function overdueHours(): ?int
     {
         $since = $this->waitingSince();
         $h = $since ? (int) floor($since->diffInMinutes(now()) / 60) : null;
 
-        return $h !== null && $h >= config('corral.tickets.escalate_after_hours') ? $h : null;
+        return $h !== null && $h >= $this->replyHours() ? $h : null;
     }
 
     public function post(string $author, string $body, ?User $user = null, array $extra = []): SupportTicketMessage

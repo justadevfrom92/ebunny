@@ -56,6 +56,7 @@ return [
                     ['Bounced Bills', 'corral.bounced-bills', 'bills_bounced'],
                     ['Failed Payments', 'corral.failed-payments', 'payments_failed'],
                     ['Fee Answers', 'corral.fee-answers'],
+                    ['Coworker Accounts', 'corral.coworker-views', null, [], 'leads'],
                     ['Rising Bills', 'corral.rising-bills'],
                     ['Meter Photos', 'corral.meter-photos', 'meter_photos_new'],
                     ['Staff Scorecards', 'corral.scorecards', null, [], 'leads'],
@@ -125,6 +126,7 @@ return [
                     ['List Pages', 'lando.pages.index'],
                     ['Add a Page', 'lando.pages.create'],
                     ['Page Templates', 'lando.templates.index'],
+                    ['Article Ratings', 'lando.ratings'],
                 ],
                 'Content' => [
                     ['Content Blocks', 'lando.blocks.index'],
@@ -209,6 +211,7 @@ return [
                     ['Paperless Sign-Ups', 'caboose.paperless'],
                 ],
                 'Accounting' => [
+                    ['Daily Cash', 'caboose.cash'],
                     ['Receivables Aging', 'caboose.aging'],
                     ['Journal', 'caboose.journal'],
                     ['Money Audit', 'caboose.money-audit'],
@@ -216,6 +219,7 @@ return [
                 'Tracking' => [
                     ['MSIDs & Promo Codes', 'caboose.channels'],
                     ['Source ROI', 'caboose.source-roi'],
+                    ['Early Cancels', 'caboose.early-cancels'],
                 ],
                 'Data' => 'reference_tables',    // pricing, deposits, taxes, fraud indicators and CIS note dispositions
             ],
@@ -352,6 +356,7 @@ return [
                 ['My Files', 'admin.files'],
                 ['My Bookmarks', 'admin.account.bookmarks'],
                 ['My Team', 'admin.account.team'],
+                ['Staff Coaching', 'admin.coaching', null, [], 'leads'],
                 ['Availability', 'admin.account.availability'],
                 ['Schedule', 'admin.schedule'],
                 ['Settings', 'admin.settings'],
@@ -496,6 +501,8 @@ return [
         'et:holiday-due-notices' => ['Tell customers when a holiday moves their due date', '20 15 * * *'],
         'et:outage-all-clear' => ['All-clear texts for outages whose banner turned itself off', '*/10 * * * *'],
         'et:phones-busy' => ['Tell Leads when everyone on shift is on a call', '*/5 * * * *'],
+        'et:coaching-follow-ups' => ['Tell Leads about coaching follow-ups due today', '45 13 * * *'],
+        'et:cash-report' => ['Email yesterday\'s daily cash report', '50 12 * * *'],
         'et:stuck-orders-weekly' => ['Weekly list of stuck service orders to Leads', '35 13 * * 1'],
         'et:contract-letter-reminders' => ['Remind Leads about contract letters not mailed', '40 14 * * 1-5'],
         'et:callback-overdue' => ['Alert staff about call backs past their promised time', '*/10 * * * *'],

@@ -11,7 +11,9 @@ use App\Models\CustomerTag;
 use App\Models\LedgerEntry;
 use App\Models\Payment;
 use App\Models\SavedSearch;
+use App\Support\AccountWatch;
 use App\Support\BillExplainer;
+use App\Support\Mentions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -124,6 +126,7 @@ class CustomerController extends Controller
             'calls' => $customer->phonecalls()->with('user')->latest('started_at')->get(),
             'texts' => $customer->contactLogs()->where('channel', 'SMS')->latest('created_at')->latest('id')->get(),
             'bookmarked' => $request->user()->bookmarks()->whereKey($customer->id)->exists(),
+            'watching' => AccountWatch::watching($request->user(), $customer),
             'canRefund' => Gate::allows('refunds'),
             'banners' => $banners,
             'crossSell' => ! $hasProtection && $customer->type === 'Residential',
@@ -162,6 +165,13 @@ class CustomerController extends Controller
         return redirect(route('corral.customers.show', $customer).'#service')->with('status', 'Status updated');
     }
 
+    public function watch(Request $request, Customer $customer): RedirectResponse
+    {
+        $on = AccountWatch::toggle($request->user(), $customer);
+
+        return back()->with('status', $on ? 'Watching: you\'ll be told when a payment, ticket, service order or status changes here.' : 'Stopped watching.');
+    }
+
     public function bookmark(Request $request, Customer $customer): RedirectResponse
     {
         $result = $request->user()->bookmarks()->toggle($customer->id);
@@ -183,8 +193,9 @@ class CustomerController extends Controller
             'category' => $data['category'] ?? null, 'action' => $data['action'] ?? null, 'priority' => $data['priority'] ?? null,
             'disposition' => $data['action'] ?? null,
         ]);
+        $told = Mentions::notify($data['body'], $customer, $request->user());
 
-        return redirect(route('corral.customers.show', $customer).'#notes')->with('status', 'Note added');
+        return redirect(route('corral.customers.show', $customer).'#notes')->with('status', 'Note added'.($told ? '; '.$told.' '.str('coworker')->plural($told).' told' : ''));
     }
 
     /** Needs the "refunds" right. Marks the payment reversed and puts the amount back on the balance. */

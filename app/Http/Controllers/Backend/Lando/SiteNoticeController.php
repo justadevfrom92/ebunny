@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Backend\Lando;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Frontend\ArticleRatingController;
 use App\Models\MaintenanceWindow;
+use App\Models\Page;
 use App\Models\SiteNotice;
 use App\Support\History;
 use App\Support\OutageTexts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -101,5 +104,18 @@ class SiteNoticeController extends Controller
         }
 
         return redirect()->route('lando.notice')->with('status', 'The banner is off.'.($cleared !== null ? ' All-clear text sent to '.number_format($cleared).' '.str('customer')->plural($cleared).'.' : ''));
+    }
+
+    /** Article Ratings: each help article's "Was this helpful?" votes, least helpful first, and what people said was missing */
+    public function ratings(Request $request): View
+    {
+        $pages = Page::get()->filter(fn ($p) => ArticleRatingController::rates($p))->keyBy('id');
+        $votes = DB::table('page_ratings')->whereIn('page_id', $pages->keys())->selectRaw('page_id, sum(helpful) yes, count(*) n')->groupBy('page_id')->get()->keyBy('page_id');
+        $rows = $pages->map(fn ($p) => ['page' => $p, 'yes' => (int) ($votes[$p->id]->yes ?? 0), 'n' => (int) ($votes[$p->id]->n ?? 0)])
+            ->map(fn ($r) => $r + ['pct' => $r['n'] ? (int) round($r['yes'] / $r['n'] * 100) : null])
+            ->sortBy(fn ($r) => [$r['pct'] === null ? 1 : 0, $r['pct'] ?? 0, -$r['n']])->values();
+
+        return view('backend.lando.ratings', ['rows' => $rows, 'comments' => DB::table('page_ratings')->join('pages', 'pages.id', '=', 'page_ratings.page_id')
+            ->where('helpful', false)->whereNotNull('comment')->orderByDesc('page_ratings.created_at')->select('page_ratings.*', 'pages.title')->paginate(10)]);
     }
 }

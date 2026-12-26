@@ -13,5 +13,17 @@
     @empty <p>No saved payment methods.</p> @endforelse
     <p class="site-alert" style="margin-top:16px">{{ $cards ? 'Adding cards online is being connected to our card processor.' : 'Adding a new card or bank account online isn\'t available yet.' }} Call {{ config('brand.phone') }} to add one.</p>
   </div>
+  @if ($methods->contains('autopay', true))
+  @php $daysBefore = (int) $c->autopay_days_before; $due = \App\Support\BillingChoices::nextDue($c); @endphp
+  <div class="co-card" id="autopay-day" style="margin-top:20px"><h3>When AutoPay Runs</h3>
+    <form method="post" action="{{ route('myaccount.autopay-days') }}">@csrf @method('put')
+      <div class="field"><label for="ap-days">Pay my bill</label><select id="ap-days" name="autopay_days_before">
+        @foreach (config('billing.autopay_days_before') as $d)<option value="{{ $d }}" @selected($daysBefore === $d)>{{ $d === 0 ? 'On the due date' : $d.' '.Str::plural('day', $d).' before the due date' }}</option>@endforeach
+      </select></div>
+      @if ($due)<p class="muted-text">Your next bill is due {{ $due->format('l, F j') }}{{ $daysBefore ? ', so AutoPay runs '.$due->copy()->subDays($daysBefore)->format('l, F j') : '' }}.</p>@endif
+      <button class="btn">Save</button>
+    </form>
+  </div>
+  @endif
 </x-frontend.myaccount>
 @endsection

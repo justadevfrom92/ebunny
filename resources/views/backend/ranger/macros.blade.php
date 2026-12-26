@@ -9,7 +9,7 @@
     <div class="panel"><div class="panel-head"><h2>Macros</h2><span class="muted">{{ $macros->total() }}</span></div><div class="table-wrap"><table>
         <thead><tr><th>Macro #</th><th>Name</th><th>Then Set To</th><th>Topic</th><th>Who Sees It</th><th class="num">Used</th><th></th></tr></thead>
         <tbody>@forelse ($macros as $m)
-            <tr><td class="nowrap"><b>#{{ $m->id }}</b></td><td><b>{{ $m->name }}</b><div class="help">{{ Str::limit($m->body, 110) }}</div></td>
+            <tr><td class="nowrap"><b>#{{ $m->id }}</b></td><td><b>{{ $m->name }}</b> @if ($m->body_es)@include('backend.partials.pill', ['text' => 'ES', 'tone' => ''])@endif<div class="help">{{ Str::limit($m->body, 110) }}</div></td>
                 <td class="nowrap">{{ ['waiting' => 'Waiting on Customer', 'solved' => 'Solved'][$m->status] ?? 'Leave as is' }}</td>
                 <td class="nowrap">{{ $m->topic ? \App\Models\SupportTicket::TOPICS[$m->topic] ?? $m->topic : '—' }}</td>
                 <td class="nowrap">{{ $m->shared ? 'Everyone' : 'Only '.($m->user_id === auth()->id() ? 'me' : $m->user?->name) }}</td>
@@ -24,6 +24,8 @@
         <div class="panel-body form-stack">
             <div class="field"><label for="m-name">Name</label><input id="m-name" name="name" maxlength="80" required value="{{ old('name', $edit?->name) }}" placeholder="e.g. Payment posted"></div>
             <div class="field"><label for="m-body">Message</label><textarea id="m-body" name="body" rows="5" maxlength="5000" required>{{ old('body', $edit?->body) }}</textarea></div>
+            <div class="field"><label for="m-body-es">Message in Spanish (optional)</label><textarea id="m-body-es" name="body_es" rows="5" maxlength="5000">{{ old('body_es', $edit?->body_es) }}</textarea>
+                <div class="help">Used instead when the customer's language is Spanish.</div></div>
             <div class="field"><label for="m-status">Then Set the Ticket To</label><select id="m-status" name="status"><option value="">Leave as is</option>
                 <option value="waiting" @selected(old('status', $edit?->status) === 'waiting')>Waiting on Customer</option><option value="solved" @selected(old('status', $edit?->status) === 'solved')>Solved</option></select></div>
             <div class="field"><label for="m-topic">Topic</label><select id="m-topic" name="topic"><option value="">Leave as is</option>

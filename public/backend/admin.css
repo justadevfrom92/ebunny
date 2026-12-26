@@ -1174,3 +1174,16 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 .health-reasons li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 1px solid var(--line); }
 .health-reasons b.ok { color: var(--ok); } .health-reasons b.bad { color: var(--bad); }
 .schedule-grid .shift.off { background: var(--warn-bg); color: var(--warn); }
+/* New hire checklist */
+.checklist { list-style: none; margin: 0; padding: 8px 20px 16px; }
+.checklist li { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.checklist li:first-child { border-top: 0; }
+.checklist li > div { flex: 1; min-width: 0; }
+.checklist .tick { width: 22px; height: 22px; flex: none; border: 2px solid var(--line); border-radius: 50%; display: grid; place-items: center; font-size: .75rem; color: #fff; }
+.checklist li.done .tick { background: var(--ok); border-color: var(--ok); }
+/* Keyboard shortcuts list (press ?) */
+#kb-help { position: fixed; inset: 0; background: rgba(10, 20, 40, .45); display: grid; place-items: center; z-index: 200; padding: 16px; }
+#kb-help .kb-card { background: #fff; border-radius: 12px; padding: 20px 24px; max-width: 420px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+#kb-help h2 { margin: 0 0 12px; font-size: 1.1rem; }
+#kb-help table { width: 100%; margin-bottom: 14px; } #kb-help td { padding: 5px 0; font-size: .9rem; }
+#kb-help kbd { display: inline-block; min-width: 26px; text-align: center; padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; font-family: inherit; font-size: .85rem; background: #f6f8fa; }

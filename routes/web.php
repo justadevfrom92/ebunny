@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Backend;
+use App\Http\Controllers\Frontend\ArticleRatingController;
 use App\Http\Controllers\Frontend\CartController;
 use App\Http\Controllers\Frontend\MyAccount;
 use App\Http\Controllers\Frontend\PlanController;
@@ -35,6 +36,7 @@ Route::post('/site/ping', [SiteController::class, 'ping'])->middleware('throttle
 Route::post('/site/consent', [SiteController::class, 'consent'])->middleware('throttle:20,1');
 Route::post('/contact', [SiteController::class, 'contact'])->middleware('throttle:10,1');
 Route::get('/site/components', [SitePageController::class, 'components']);
+Route::post('article-rating/{page}', [ArticleRatingController::class, 'store'])->whereNumber('page')->middleware('throttle:20,1')->name('article.rate');
 Route::get('/outages', [SiteController::class, 'outages'])->middleware('throttle:60,1')->name('outages');
 
 // My Account: the customer portal (guard "customer", separate from admin sign-in)
@@ -67,6 +69,8 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::post('property/{account}', [MyAccount\PortalController::class, 'switchProperty'])->name('property');
         Route::get('products', [MyAccount\PortalController::class, 'products'])->name('products');
         Route::get('bill-and-payments/payment-methods', [MyAccount\PortalController::class, 'methods'])->name('methods');
+        Route::put('bill-and-payments/autopay-day', [MyAccount\PortalController::class, 'autopayDays'])->name('autopay-days');
+        Route::put('dashboard/move-date', [MyAccount\PortalController::class, 'moveDate'])->name('move-date');
         Route::delete('payment-methods/{method}', [MyAccount\PortalController::class, 'removeMethod'])->name('methods.remove');
         Route::post('payment-methods/{method}/default', [MyAccount\PortalController::class, 'defaultMethod'])->name('methods.default');
         Route::get('energy-insights', [MyAccount\PortalController::class, 'insights'])->name('insights');
@@ -284,6 +288,13 @@ Route::prefix('admin')->group(function () {
             Route::put('access/{perm}', 'accessSave')->where('perm', '[a-z0-9_-]+')->name('access.save');
             Route::get('activity/{item}', 'activityShow')->whereNumber('item')->name('activity.show');
         });
+        Route::prefix('my/coaching')->name('admin.coaching')->controller(Backend\CoachingController::class)->group(function () {
+            Route::get('/', 'index');
+            Route::get('{user}', 'show')->whereNumber('user')->name('.show');
+            Route::post('{user}/notes', 'storeNote')->whereNumber('user')->name('.notes');
+            Route::delete('notes/{note}', 'destroyNote')->name('.notes.destroy');
+            Route::post('{user}/steps/{step}', 'step')->whereNumber('user')->where('step', '[a-z_]+')->name('.step');
+        });
         Route::get('/', Backend\LauncherController::class)->name('admin.launcher');
 
         // Admin apps created from the launcher's "New Admin App" button
@@ -300,6 +311,7 @@ Route::prefix('admin')->group(function () {
             Route::patch('customers/{customer}/status', [Backend\Corral\CustomerController::class, 'updateStatus'])->name('customers.status');
             Route::post('customers/{customer}/bookmark', [Backend\Corral\CustomerController::class, 'bookmark'])->name('customers.bookmark');
             Route::post('customers/{customer}/notes', [Backend\Corral\CustomerController::class, 'addNote'])->name('customers.notes');
+            Route::post('customers/{customer}/watch', [Backend\Corral\CustomerController::class, 'watch'])->name('customers.watch');
             Route::post('notes/{note}/pin', [Backend\Corral\CustomerToolsController::class, 'pin'])->name('notes.pin');
             Route::get('notes', [Backend\Corral\CorralToolsController::class, 'notes'])->name('notes.search');
             Route::get('plan-expiry', [Backend\Corral\CorralToolsController::class, 'expiry'])->name('plan-expiry');
@@ -456,6 +468,7 @@ Route::prefix('admin')->group(function () {
             Route::put('fee-answers/{answer}', [Backend\Corral\BillingDeskController::class, 'storeFeeAnswer'])->name('fee-answers.update');
             Route::delete('fee-answers/{answer}', [Backend\Corral\BillingDeskController::class, 'destroyFeeAnswer'])->name('fee-answers.destroy');
             Route::get('failed-payments', [Backend\Corral\BillingDeskController::class, 'failedPayments'])->name('failed-payments');
+            Route::get('coworker-accounts', [Backend\Corral\BillingDeskController::class, 'coworkerViews'])->name('coworker-views');
             Route::post('failed-payments/{payment}', [Backend\Corral\BillingDeskController::class, 'followUp'])->name('failed-payments.follow-up');
             Route::post('customers/{customer}/hardship/end', [Backend\Corral\BillingDeskController::class, 'endHardship'])->name('customers.hardship-end');
             Route::get('bulk-notes', [Backend\Corral\FloorToolsController::class, 'bulkNotes'])->name('bulk-notes');
@@ -514,6 +527,7 @@ Route::prefix('admin')->group(function () {
             Route::get('maintenance', [Backend\Lando\SiteNoticeController::class, 'maintenance'])->name('maintenance');
             Route::post('maintenance', [Backend\Lando\SiteNoticeController::class, 'maintenanceOn'])->name('maintenance.on');
             Route::post('maintenance/{window}/off', [Backend\Lando\SiteNoticeController::class, 'maintenanceOff'])->name('maintenance.off');
+            Route::get('article-ratings', [Backend\Lando\SiteNoticeController::class, 'ratings'])->name('ratings');
             Route::get('outage-banner', [Backend\Lando\SiteNoticeController::class, 'index'])->name('notice');
             Route::get('outage-history', [Backend\Lando\SiteNoticeController::class, 'history'])->name('outages');
             Route::post('outage-banner', [Backend\Lando\SiteNoticeController::class, 'store'])->name('notice.store');
@@ -677,6 +691,9 @@ Route::prefix('admin')->group(function () {
             Route::get('low-income', [Backend\Caboose\LowIncomeController::class, 'index'])->name('low-income');
             Route::get('paperless', [Backend\Caboose\DisconnectHoldController::class, 'paperless'])->name('paperless');
             Route::get('money-audit', [Backend\Caboose\MoneyAuditController::class, 'index'])->name('money-audit');
+            Route::get('daily-cash', [Backend\Caboose\CashReportController::class, 'index'])->name('cash');
+            Route::post('daily-cash/email', [Backend\Caboose\CashReportController::class, 'subscribe'])->name('cash.subscribe');
+            Route::get('early-cancels', [Backend\Caboose\SourceRoiController::class, 'earlyCancels'])->name('early-cancels');
             Route::get('source-roi', [Backend\Caboose\SourceRoiController::class, 'index'])->name('source-roi');
             Route::post('source-roi/spend', [Backend\Caboose\SourceRoiController::class, 'saveSpend'])->name('source-roi.spend');
             Route::controller(Backend\Caboose\DisconnectHoldController::class)->prefix('disconnect-holds')->name('holds')->group(function () {

@@ -21,6 +21,7 @@ use App\Services\AccountActions;
 use App\Services\Catalog;
 use App\Services\Products;
 use App\Services\Rewards;
+use App\Support\AccountWatch;
 use App\Support\BillExplainer;
 use App\Support\BillingChoices;
 use App\Support\BillPdf;
@@ -29,9 +30,11 @@ use App\Support\ContactPrefs;
 use App\Support\CustomerReminders;
 use App\Support\CustomerText;
 use App\Support\DuplicatePayment;
+use App\Support\MoveDate;
 use App\Support\PaymentExtensions;
 use App\Support\PaymentHistoryPdf;
 use App\Support\Renewals;
+use App\Support\ServiceOrder;
 use App\Support\TextHours;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -249,6 +252,35 @@ class PortalController extends Controller
 
         return view('frontend.myaccount.methods', ['c' => $c, 'methods' => $c->paymentMethods()->whereNull('removed_at')->get(),
             'cards' => collect(config('admin.integrations.stripe.env'))->every(fn ($v) => filled($v))]);
+    }
+
+    /** Change the move-in or start date, until the order goes to the utility (App\Support\MoveDate) */
+    public function moveDate(Request $request): RedirectResponse
+    {
+        $c = $this->c($request);
+        abort_unless(MoveDate::changeable($c, ServiceOrder::for($c)), 403);
+        $md = config('billing.move_date');
+        $data = $request->validate(['requested_start' => ['required', 'date', 'after_or_equal:'.today()->addDays($md['min_days'])->toDateString(), 'before_or_equal:'.today()->addDays($md['max_days'])->toDateString()]], [
+            'requested_start.after_or_equal' => 'Pick a date at least '.$md['min_days'].' days from today.', 'requested_start.before_or_equal' => 'Pick a date within '.$md['max_days'].' days.']);
+        $new = Carbon::parse($data['requested_start']);
+        $old = $c->requested_start;
+        $c->forceFill(['requested_start' => $new])->save();
+        $c->notes()->create(['author' => 'MyAccount', 'category' => 'Service', 'priority' => 'High',
+            'body' => 'Customer changed the requested start date from '.($old?->format('n/j/Y') ?? 'none').' to '.$new->format('n/j/Y').' in My Account (before the order went to the utility).']);
+        AccountWatch::tell($c->id, 'start date changed', ($old?->format('n/j/Y') ?? 'none').' → '.$new->format('n/j/Y'));
+
+        return redirect()->to(route('myaccount.dashboard').'#move-date')->with('status', 'Your date is now '.$new->format('l, F j').'.');
+    }
+
+    /** When AutoPay runs: on the due date or a few days before (config billing.autopay_days_before) */
+    public function autopayDays(Request $request): RedirectResponse
+    {
+        $c = $this->c($request);
+        $data = $request->validate(['autopay_days_before' => ['required', 'integer', Rule::in(config('billing.autopay_days_before'))]]);
+        $c->forceFill(['autopay_days_before' => (int) $data['autopay_days_before'] ?: null])->save();
+        $c->notes()->create(['author' => 'MyAccount', 'category' => 'Billing', 'body' => 'AutoPay set to run '.((int) $data['autopay_days_before'] ? $data['autopay_days_before'].' days before the due date' : 'on the due date').'.']);
+
+        return redirect()->to(route('myaccount.methods').'#autopay-day')->with('status', 'Saved. AutoPay runs '.((int) $data['autopay_days_before'] ? $data['autopay_days_before'].' days before your due date.' : 'on your due date.'));
     }
 
     public function removeMethod(Request $request, PaymentMethod $method): RedirectResponse

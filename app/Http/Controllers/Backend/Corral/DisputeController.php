@@ -16,14 +16,31 @@ class DisputeController extends Controller
     public function index(Request $request): View
     {
         $status = in_array($request->query('status'), ['open', 'credited', 'denied', 'all'], true) ? $request->query('status') : 'open';
-        $q = BillDispute::with(['customer', 'bill', 'opener'])->when($status !== 'all', fn ($q) => $q->where('status', $status));
-        $disputes = $q->orderByRaw("status = 'open' desc")->orderBy('due_by')->latest('id')->paginate(10)->withQueryString();
+        $age = array_key_exists((string) $request->query('age'), self::AGES) ? $request->query('age') : null;
+        $q = BillDispute::with(['customer', 'bill', 'opener'])->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when($age, fn ($q) => $q->where('status', 'open')->whereBetween('created_at', self::ageRange($age)));
+        $disputes = $q->when($request->query('sort') === 'oldest', fn ($q) => $q->oldest('created_at'), fn ($q) => $q->orderByRaw("status = 'open' desc")->orderBy('due_by')->latest('id'))
+            ->paginate(10)->withQueryString();
         $open = BillDispute::where('status', 'open');
+        $ages = collect(self::AGES)->map(fn ($l, $k) => (clone $open)->whereBetween('created_at', self::ageRange($k))->count());
 
-        return view('backend.corral.disputes.index', ['disputes' => $disputes, 'status' => $status, 'counts' => [
+        return view('backend.corral.disputes.index', ['disputes' => $disputes, 'status' => $status, 'age' => $age, 'ages' => $ages, 'counts' => [
             'open' => (clone $open)->count(), 'late' => (clone $open)->where('due_by', '<', today())->count(),
             'week' => (clone $open)->whereBetween('due_by', [today(), today()->addDays(7)])->count(),
             'credited' => BillDispute::where('status', 'credited')->where('resolved_at', '>=', now()->subDays(30))->sum('credit_amount')]]);
+    }
+
+    /** How long open disputes have been open */
+    public const AGES = ['0-7' => '0–7 days', '8-14' => '8–14 days', '15-30' => '15–30 days', '31+' => 'Over 30 days'];
+
+    /** [from, to] opened-at range for an age group */
+    public static function ageRange(string $age): array
+    {
+        [$min, $max] = match ($age) {
+            '0-7' => [0, 7], '8-14' => [8, 14], '15-30' => [15, 30], default => [31, 36500]
+        };
+
+        return [today()->subDays($max)->startOfDay(), today()->subDays($min)->endOfDay()];
     }
 
     public function show(BillDispute $dispute): View

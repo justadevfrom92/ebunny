@@ -104,7 +104,8 @@ class AppController extends Controller
 
     private function validated(Request $request, ?AdminApp $app = null): array
     {
-        $request->merge(['key' => $app?->key ?? Str::slug($request->input('key') ?: $request->input('name'))]);
+        $typed = collect([$request->input('key'), $request->input('name')])->first(fn ($v) => is_string($v) && $v !== '');
+        $request->merge(['key' => $app?->key ?? Str::slug((string) $typed)]);
         $taken = array_merge(array_keys(config('admin.apps')), AdminApps::RESERVED);
 
         $data = $request->validate([

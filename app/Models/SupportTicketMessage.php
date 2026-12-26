@@ -18,7 +18,7 @@ class SupportTicketMessage extends Model
 
     protected function casts(): array
     {
-        return ['created_at' => 'datetime'];
+        return ['created_at' => 'datetime', 'read_at' => 'datetime'];
     }
 
     /** How it came in or went out: label and icon. */
@@ -33,6 +33,16 @@ class SupportTicketMessage extends Model
     public function durationLabel(): string
     {
         return $this->duration ? intdiv($this->duration, 60).':'.str_pad((string) ($this->duration % 60), 2, '0', STR_PAD_LEFT) : '—';
+    }
+
+    public function ticket(): BelongsTo
+    {
+        return $this->belongsTo(SupportTicket::class, 'support_ticket_id');
+    }
+
+    public function reader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'read_by');
     }
 
     public function user(): BelongsTo

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Backend\Corral;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccountView;
 use App\Models\Customer;
 use App\Models\FeeAnswer;
 use App\Models\LedgerEntry;
 use App\Models\Payment;
+use App\Models\User;
 use App\Support\Hardship;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -83,6 +85,16 @@ class BillingDeskController extends Controller
             'body' => 'Followed up on the failed $'.number_format((float) $payment->amount, 2).' payment from '.$payment->paid_on->format('n/j/Y').'.'.(! empty($data['note']) ? ' '.$data['note'] : '')]);
 
         return back()->with('status', 'Marked as followed up; a note was added to account '.$payment->customer?->account.'.');
+    }
+
+    // ---------- Coworker account views (Leads) ----------
+
+    public function coworkerViews(Request $request): View
+    {
+        abort_unless($request->user()->isLead(), 403);
+
+        return view('backend.corral.coworker-views', ['views' => AccountView::with(['customer', 'user', 'coworker'])->whereNotNull('coworker_id')->latest('id')->paginate(10),
+            'linked' => User::where('active', true)->whereNotNull('customer_account')->orderBy('name')->get()]);
     }
 
     // ---------- Hardship hold ----------

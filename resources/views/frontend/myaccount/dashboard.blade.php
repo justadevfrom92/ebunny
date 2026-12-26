@@ -36,6 +36,16 @@
         <li @class(['done' => $st['done'], 'now' => $order['current'] === $st['key']])><b>{{ $st['key'] === 'sent' ? 'Sent to your utility' : ($st['key'] === 'confirmed' ? 'Utility confirmed' : $st['label']) }}</b>
           <span>@if ($st['key'] === 'credit' && ! $st['done']){{ $c->status === 'Pending - Deposit Due' ? 'Deposit needed' : 'Checking' }}@elseif ($st['date'] && ($st['done'] || $st['date']->gte(today()))){{ ($st['done'] ? '' : 'About ').$st['date']->format('M j') }}@endif</span></li>
       @endforeach</ol>
+      @if (\App\Support\MoveDate::changeable($c, $order))
+        @php $md = config('billing.move_date'); @endphp
+        <form method="post" action="{{ route('myaccount.move-date') }}" class="move-date" id="move-date">@csrf @method('put')
+          <p style="margin:12px 0 6px">{{ $c->requested_start ? 'Your '.($order['kind'] === 'Move-in' ? 'move-in' : 'start').' date: '.$c->requested_start->format('l, F j').'.' : 'Pick the date you want service to start.' }} It can still be changed until we send your order to your utility.</p>
+          <div class="field"><label for="md-date">{{ $order['kind'] === 'Move-in' ? 'Move-in date' : 'Start date' }}</label>
+            <input id="md-date" name="requested_start" type="date" required min="{{ today()->addDays($md['min_days'])->toDateString() }}" max="{{ today()->addDays($md['max_days'])->toDateString() }}" value="{{ old('requested_start', $c->requested_start?->toDateString()) }}"></div>
+          @error('requested_start')<p class="site-alert" role="alert">{{ $message }}</p>@enderror
+          <button class="btn">Change Date</button>
+        </form>
+      @endif
     </div>
   @endif
   @php $properties = auth('customer')->user()->properties(); @endphp

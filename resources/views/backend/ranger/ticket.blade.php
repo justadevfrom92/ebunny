@@ -35,6 +35,11 @@
         .' · '.e(\App\Models\SupportTicket::TOPICS[$t->topic] ?? $t->topic).' · opened '.$t->created_at->format('n/j/Y g:i A').' from '.(\App\Models\SupportTicket::CHANNELS[$t->channel] ?? '').' '.e($t->channel),
         'actions' => $actions ?: null])
 
+    @if ($due = $t->replyDueAt())
+        <div class="alert {{ $due->isPast() ? 'bad' : 'info' }}" id="reply-due"><b>{{ $due->isPast() ? 'Reply overdue' : 'Reply due' }}:</b> {{ $due->setTimezone('America/Chicago')->format('D n/j g:i A') }}
+            ({{ \App\Models\SupportTicket::TOPICS[$t->topic] ?? 'this topic' }} tickets get a reply within {{ $t->replyHours() }} {{ Str::plural('hour', $t->replyHours()) }}).</div>
+    @endif
+
     @if (! $manager && $canWork && ! $t->isDone() && ! $t->manager_requested_at)
         {{-- Need Help? (top right) opens this: ask a manager to assign, take over or join in --}}
         <form method="post" action="{{ route('ranger.tickets.ask-manager', $t) }}" class="panel need-help" id="need-help">@csrf
@@ -99,7 +104,7 @@
                         @php $macros = \App\Models\TicketMacro::for(auth()->user())->orderByDesc('uses')->orderBy('name')->get(); @endphp
                         @if ($macros->isNotEmpty())
                         <div class="field" style="max-width:420px"><label for="rt-macro">Use a Macro</label><select id="rt-macro" name="macro_id" data-macro><option value="">None</option>
-                            @foreach ($macros as $m)<option value="{{ $m->id }}" data-body="{{ $m->render($t, auth()->user()) }}" data-status="{{ $m->status }}" data-topic="{{ $m->topic }}">{{ $m->name }}</option>@endforeach</select>
+                            @foreach ($macros as $m)<option value="{{ $m->id }}" data-body="{{ $m->render($t, auth()->user()) }}" data-status="{{ $m->status }}" data-topic="{{ $m->topic }}">{{ $m->name }}{{ $m->spanishFor($t) ? ' (Español)' : '' }}</option>@endforeach</select>
                             <div class="help">Fills in the message below; you can change it before saving. <a href="{{ route('ranger.macros') }}">Macros</a></div></div>
                         <input type="hidden" name="topic" value="" data-macro-topic>
                         @endif

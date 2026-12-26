@@ -100,4 +100,11 @@ return [
 
     // Hardship hold (Corral action, Leads): the longest a hold can run. Default to confirm.
     'hardship' => ['max_days' => (int) env('HARDSHIP_MAX_DAYS', 180)],
+
+    // When AutoPay runs: the choices customers get in My Account (days before the due date; 0 = on the due date). Default to confirm.
+    'autopay_days_before' => [0, 1, 2, 3, 5],
+
+    // Customers changing their own move-in / start date in My Account (only before the order goes to the utility):
+    // the earliest and latest dates they can pick, in days from today. Defaults to confirm.
+    'move_date' => ['min_days' => (int) env('MOVE_DATE_MIN_DAYS', 2), 'max_days' => (int) env('MOVE_DATE_MAX_DAYS', 90)],
 ];

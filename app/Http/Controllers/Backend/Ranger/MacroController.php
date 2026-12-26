@@ -30,6 +30,7 @@ class MacroController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'body' => ['required', 'string', 'max:5000'],
+            'body_es' => ['nullable', 'string', 'max:5000'],
             'status' => ['nullable', Rule::in(['waiting', 'solved'])],
             'topic' => ['nullable', Rule::in(array_keys(SupportTicket::TOPICS))],
             'shared' => ['nullable', 'boolean'],

@@ -209,7 +209,7 @@ class AccountController extends Controller
     public function deviceReport(Request $request, UserSignIn $signIn): RedirectResponse
     {
         $d = $this->blockable($request, $signIn);
-        $reason = trim((string) $request->validate(['reason' => ['nullable', 'string', 'max:500']])['reason'] ?? '');
+        $reason = trim((string) ($request->validate(['reason' => ['nullable', 'string', 'max:500']])['reason'] ?? ''));
         $this->block($request, $d, $reason ?: 'Reported: not recognized');
         $u = $request->user();
         AdminNotification::notify(AdminNotification::appUsers('sheriff')->reject(fn ($a) => $a->id === $u->id), 'security',

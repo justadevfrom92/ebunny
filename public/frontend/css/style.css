@@ -603,7 +603,7 @@ fieldset.field { border: 0; padding: 0; }
 .ma-test-switch select { width: 100%; max-width: 100%; min-width: 0; padding: 6px 8px; border-radius: 6px; border: 1px dashed #f0b429; background: #fff8e6; color: #3a2a00; font: inherit; font-size: .85rem; }
 
 /* My Account: Pay Bill amount choices, tables, and the Products page */
-.ma-table { overflow-x: auto; }
+.ma-table { overflow-x: auto; position: relative; }   /* relative: screen-reader-only labels stay inside the scroll box */
 .ma-table tr.on td { background: var(--sky); }
 .ma-table .num { text-align: right; }
 .pay-legend { font-weight: 700; color: var(--navy); font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }

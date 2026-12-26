@@ -2,6 +2,22 @@
 
 @section('content')
     @include('backend.partials.page-head', ['title' => 'MSIDs & Promo Codes', 'sub' => 'Website links carry ?msid= and ?promo= (e.g. /checkout?msid=3001&promo=FALL25); orders keep them for reporting.'])
+    {{-- Live promo codes ending soon, with how much each is used --}}
+    @php
+        $soonDays = (int) config('corral.promo_ending_days');
+        $soon = $promos->filter(fn ($p) => $p->isLive() && $p->ends_on && $p->ends_on->lte(today()->addDays($soonDays)))->sortBy('ends_on');
+        $recentUses = \App\Models\Customer::whereNotNull('promo_code')->where('created_at', '>=', now()->subDays(30))->selectRaw('upper(promo_code) as code, count(*) as n')->groupBy('code')->pluck('n', 'code');
+    @endphp
+    <div class="panel" id="ending-soon"><div class="panel-head"><h2>Promo Codes Ending Soon</h2><span class="muted">next {{ $soonDays }} days</span></div><div class="table-wrap"><table>
+        <thead><tr><th>Code</th><th>Ends</th><th class="num">Days Left</th><th class="num">Used Last 30 Days</th><th class="num">Used in All</th><th>Of the Limit</th></tr></thead>
+        <tbody>@forelse ($soon as $p)
+            @php $used = (int) ($promoUses[$p->code] ?? 0); @endphp
+            <tr class="click" data-href="{{ route('caboose.promos.edit', $p) }}"><td class="mono"><a href="{{ route('caboose.promos.edit', $p) }}"><b>{{ $p->code }}</b></a></td><td class="nowrap">{{ $p->ends_on->format('n/j/Y') }}</td>
+                <td class="num">{{ (int) today()->diffInDays($p->ends_on) }}</td><td class="num">{{ number_format($recentUses[$p->code] ?? 0) }}</td><td class="num">{{ number_format($used) }}</td>
+                <td>{{ $p->max_uses ? round($used / $p->max_uses * 100).'% of '.number_format($p->max_uses) : 'No limit' }}</td></tr>
+        @empty <tr><td colspan="6" class="empty">No live promo code ends in the next {{ $soonDays }} days.</td></tr> @endforelse</tbody>
+    </table></div></div>
+
     <div class="grid-2" style="align-items:start">
         <div class="panel"><div class="panel-head"><h2>MSIDs (Sales Channels)</h2><a class="btn sm cyan" href="{{ route('caboose.channels.create') }}">New MSID</a></div>
             <div class="table-wrap"><table><thead><tr><th>MSID</th><th>Channel</th><th>Type</th><th class="num">Orders</th><th>Last Order</th></tr></thead>

@@ -151,6 +151,7 @@ class UserController extends Controller
             'department' => ['nullable', Rule::in(config('admin.departments'))],
             'manager_id' => ['nullable', 'exists:users,id', Rule::notIn([$user?->id])],
             'phone_ext' => ['nullable', 'string', 'max:10'],
+            'customer_account' => ['nullable', 'string', 'max:20', 'exists:customers,account'],
             'location' => ['nullable', 'string', 'max:100'],
             'hired_on' => ['nullable', 'date'],
             'company' => ['nullable', 'string', 'max:120'],

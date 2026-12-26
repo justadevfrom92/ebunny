@@ -30,7 +30,8 @@
           <p class="sp-call">📞 {{ $m->direction === 'in' ? 'You called us' : 'We called you' }}{{ $m->user ? ' · spoke with '.\Illuminate\Support\Str::before($m->user->name, ' ') : '' }} · {{ $m->durationLabel() }} min <small>{{ $m->created_at->format('M j, Y g:i A') }}</small></p>
         @else
           <div class="sp-msg sp-{{ $m->author === 'customer' ? 'you' : 'us' }}">
-            <div class="sp-who"><b>{{ $who }}</b> @if ($m->via === 'email')<small>✉ by email</small> @endif<small>{{ $m->created_at->format('M j, Y g:i A') }}</small></div>
+            <div class="sp-who"><b>{{ $who }}</b> @if ($m->via === 'email')<small>✉ by email</small> @endif<small>{{ $m->created_at->format('M j, Y g:i A') }}</small>
+              @if ($m->author === 'customer')<small class="sp-read">{{ $m->read_at ? '✓ Read by our team '.$m->read_at->setTimezone('America/Chicago')->format('M j g:i A') : 'Not read yet' }}</small>@endif</div>
             <div>{!! nl2br(e($m->body)) !!}</div>
             @if ($m->attachments->isNotEmpty())
               <div class="sp-files">@foreach ($m->attachments as $a)<a href="{{ route('myaccount.support.file', [$t->id, $a->id]) }}">{{ $a->icon() }} {{ $a->name }} <small>{{ $a->sizeLabel() }}</small></a>@endforeach</div>

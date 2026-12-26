@@ -17,7 +17,17 @@
     @include('backend.partials.head')
     <title>@yield('title', $activeLabel) · {{ $app['name'] }} · {{ config('brand.name') }} Admin</title>
 </head>
-<body>
+@php
+    // Keyboard shortcuts (admin.js): only to pages this person can open
+    $kb = auth()->check() ? array_filter([
+        'c' => auth()->user()->hasPerm('corral') ? ['Customer Search', route('corral.customers.index')] : null,
+        't' => auth()->user()->hasPerm('ranger') ? ['Tickets', route('ranger.tickets')] : null,
+        'w' => ['My Work', route('admin.account.work')],
+        'm' => ['Notifications', route('admin.notifications.index')],
+        's' => ['Schedule', route('admin.schedule')],
+    ]) : [];
+@endphp
+<body data-shortcuts='@json($kb)'>
 @include('backend.partials.login-as-bar')
 <div class="shell">
     <aside class="sidebar" id="sidebar">

@@ -28,10 +28,16 @@ class TicketMacro extends Model
         return $q->where(fn ($w) => $w->where('shared', true)->orWhere('user_id', $u->id));
     }
 
-    /** The message with the ticket's details filled in */
+    /** Spanish when the ticket's customer reads Spanish and the macro has a Spanish version */
+    public function spanishFor(SupportTicket $t): bool
+    {
+        return filled($this->body_es) && $t->customer?->language === 'Spanish';
+    }
+
+    /** The message with the ticket's details filled in, in the customer's language when there's a version for it */
     public function render(SupportTicket $t, User $agent): string
     {
-        return strtr($this->body, ['{first_name}' => Str::before((string) $t->name, ' ') ?: 'there', '{account}' => (string) ($t->customer?->account ?? ''),
+        return strtr($this->spanishFor($t) ? $this->body_es : $this->body, ['{first_name}' => Str::before((string) $t->name, ' ') ?: 'there', '{account}' => (string) ($t->customer?->account ?? ''),
             '{agent}' => Str::before($agent->name, ' '), '{ticket}' => '#'.$t->id]);
     }
 }

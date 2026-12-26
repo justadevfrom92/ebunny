@@ -11,6 +11,7 @@
         'sub' => 'Account <span class="mono">'.e($c->account).'</span> · Ticket <span class="mono">'.e($c->ticket).'</span> · '
             .view('backend.partials.pill', ['text' => $c->status, 'tone' => $c->statusTone()])->render(),
         'actions' => '<form method="post" action="'.route('corral.customers.bookmark', $c).'" class="inline">'.csrf_field().'<button class="btn ghost">'.($bookmarked ? '★ Bookmarked' : '☆ Bookmark').'</button></form>'
+            .'<form method="post" action="'.route('corral.customers.watch', $c).'" class="inline">'.csrf_field().'<button class="btn ghost" title="Get a notification when a payment, ticket, service order or status changes">'.($watching ? '👁 Watching' : 'Watch').'</button></form>'
             .'<a class="btn ghost" href="'.route('corral.customers.ticket', $c).'">Account Ticket</a>'
             .'<a class="btn ghost" href="'.route('corral.customers.timeline', $c).'">Timeline</a>',
     ])
@@ -32,6 +33,9 @@
         </form>
     </div>
 
+    @if ($coworkerOwner = \App\Support\CoworkerAccounts::owner($c))
+        <div class="alert warn"><b>Coworker's account:</b> this is {{ $coworkerOwner->is(auth()->user()) ? 'your own' : $coworkerOwner->name.'\'s' }} customer account. Each visit is logged with their name for Leads.</div>
+    @endif
     @if ($c->mergedInto)
         <div class="alert bad"><b>Merged</b> This account was merged into @include('backend.partials.account-link', ['c' => $c->mergedInto]) {{ $c->mergedInto->name }} as a duplicate.</div>
     @endif
@@ -347,7 +351,7 @@
             @if ($savedNotes->isNotEmpty())
                 <select aria-label="Use a saved note" data-saved-note>@foreach ($savedNotes as $sn)@if ($loop->first)<option value="">-- Use a saved note --</option>@endif<option value="{{ route('corral.saved-notes.fill', [$sn->id, $c]) }}">{{ $sn->name }}</option>@endforeach</select>
             @endif
-            <textarea name="body" required placeholder="New note" aria-label="New note" style="min-height:70px"></textarea>
+            <textarea name="body" required placeholder="New note (type @ and a coworker's name to tell them)" aria-label="New note" style="min-height:70px"></textarea>
             <div><button class="btn">Add Note</button></div>
         </form>
     </div>
@@ -456,7 +460,7 @@
             </table></div>
         </div>
 
-        <div class="panel" id="payment-methods"><div class="panel-head"><h2>Payment Methods</h2>
+        <div class="panel" id="payment-methods"><div class="panel-head"><h2>Payment Methods</h2>@if ($c->paymentMethods->whereNull('removed_at')->contains('autopay', true))<span class="muted">AutoPay runs {{ $c->autopay_days_before ? $c->autopay_days_before.' '.Str::plural('day', $c->autopay_days_before).' before the due date' : 'on the due date' }}</span>@endif
             <a class="btn sm ghost" href="{{ request()->fullUrlWithQuery(['all_methods' => $showAllMethods ? null : 1]) }}#payment-methods">{{ $showAllMethods ? 'Hide deleted methods' : 'Show all methods' }}</a></div>
             <div class="table-wrap"><table data-page="10">
                 <thead><tr><th>Item</th><th>Date</th><th>Type</th><th>Expires</th><th>Nickname</th><th>Vendor</th><th class="num">Total Paid</th><th>Autopay</th><th></th></tr></thead>

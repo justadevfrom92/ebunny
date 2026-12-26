@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CoworkerAccounts;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
@@ -26,6 +27,11 @@ class AccountView extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function coworker(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'coworker_id');
+    }
+
     public function impersonator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'impersonator_id');
@@ -35,8 +41,13 @@ class AccountView extends Model
     {
         $uid = $request->user()?->id;
         $recent = static::where('customer_id', $c->id)->where('user_id', $uid)->where('created_at', '>=', now()->subMinutes(self::SAME_VISIT_MINUTES))->exists();
+        $coworker = CoworkerAccounts::owner($c);
         if (! $recent) {
-            static::create(['customer_id' => $c->id, 'user_id' => $uid, 'impersonator_id' => $request->session()->get('impersonator_id'), 'ip' => $request->ip(), 'created_at' => now()]);
+            static::create(['customer_id' => $c->id, 'user_id' => $uid, 'impersonator_id' => $request->session()->get('impersonator_id'), 'ip' => $request->ip(), 'created_at' => now(),
+                'coworker_id' => $coworker?->id]);
+        }
+        if ($coworker && $uid) {
+            CoworkerAccounts::flag($request->user(), $c, $coworker);
         }
     }
 }

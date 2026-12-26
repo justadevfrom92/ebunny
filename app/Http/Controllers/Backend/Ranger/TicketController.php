@@ -100,6 +100,10 @@ class TicketController extends Controller
 
     public function show(Request $request, SupportTicket $ticket): View
     {
+        // Read receipts: the customer's messages are marked read the first time staff open the ticket (My Account shows it)
+        if (! $request->session()->has('impersonator_id')) {
+            $ticket->messages()->where('author', 'customer')->whereNull('read_at')->update(['read_at' => now(), 'read_by' => $request->user()->id]);
+        }
         $ticket->load(['customer.plan', 'assignee', 'watchers', 'messages.user', 'messages.attachments', 'notes.user', 'attachments.user', 'managerRequester']);
 
         return view('backend.ranger.ticket', ['t' => $ticket, 'manager' => RangerAgent::isManager($request->user()),
