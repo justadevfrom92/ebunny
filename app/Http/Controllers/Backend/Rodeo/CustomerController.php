@@ -74,7 +74,7 @@ class CustomerController extends Controller
         $active = config('corral.referral_active_status');
         $top = Customer::whereNotNull('referral_code')->whereIn('referral_code', (clone $friends)->select('referred_by'))
             ->withCount(['referredFriends as friends', 'referredFriends as active_friends' => fn ($q) => $q->where('status', $active)])
-            ->orderByDesc('friends')->orderByDesc('active_friends')->limit(10)->get();
+            ->withCount(['referralPayouts as credited'])->orderByDesc('friends')->orderByDesc('active_friends')->limit(10)->get();
 
         return view('backend.rodeo.customers.referrals', [
             'stats' => ['friends' => (clone $friends)->count(), 'active' => (clone $friends)->where('status', $active)->count(),

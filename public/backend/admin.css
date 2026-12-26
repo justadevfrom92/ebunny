@@ -1163,3 +1163,14 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 .schedule-grid .shift { white-space: nowrap; font-size: .78rem; padding: 3px 6px; }
 .schedule-grid .shift form { display: block; }
 .schedule-grid .shift .link-btn { font-size: .72rem; }
+/* Account page: Next Steps and Account Health */
+.next-health { margin-bottom: 20px; }
+.next-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.next-steps li { border-left: 4px solid var(--cyan); padding: 4px 10px; font-size: .88rem; }
+.next-steps li.warn { border-left-color: var(--warn); } .next-steps li.bad { border-left-color: var(--bad); }
+.next-steps a { color: inherit; } .next-steps a:hover { color: var(--cyan); }
+.health-score { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; } .health-score strong { font-size: 2rem; } .health-score span { color: var(--muted); }
+.health-reasons { list-style: none; margin: 0; padding: 0; font-size: .85rem; }
+.health-reasons li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 1px solid var(--line); }
+.health-reasons b.ok { color: var(--ok); } .health-reasons b.bad { color: var(--bad); }
+.schedule-grid .shift.off { background: var(--warn-bg); color: var(--warn); }

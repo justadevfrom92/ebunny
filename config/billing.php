@@ -93,4 +93,11 @@ return [
             'queue' => ['Sent to staff for review', 21, 'queue'],
         ],
     ],
+
+    // Holiday due dates: a bill due on a holiday that moves due dates is due the next business day; customers who owe
+    // are told this many days before the holiday (et:holiday-due-notices). Default to confirm.
+    'holiday_notice_days' => (int) env('HOLIDAY_NOTICE_DAYS', 3),
+
+    // Hardship hold (Corral action, Leads): the longest a hold can run. Default to confirm.
+    'hardship' => ['max_days' => (int) env('HARDSHIP_MAX_DAYS', 180)],
 ];

@@ -49,6 +49,14 @@ class BillingChoices
     /** When their next bill is due: their chosen day (the next one from today), else the date on file; moved off weekends and holidays */
     public static function nextDue(Customer $c, ?Carbon $from = null): ?Carbon
     {
+        $d = self::rawDue($c, $from);
+
+        return $d ? Holiday::nextBusinessDay($d) : null;
+    }
+
+    /** The due date before it's moved off a weekend or holiday */
+    public static function rawDue(Customer $c, ?Carbon $from = null): ?Carbon
+    {
         $from = ($from ?? today())->copy()->startOfDay();
         if ($c->bill_due_day) {
             $d = $from->copy()->day(min($c->bill_due_day, $from->daysInMonth));
@@ -61,7 +69,7 @@ class BillingChoices
             return null;
         }
 
-        return Holiday::nextBusinessDay($d);
+        return $d;
     }
 
     /** Why the due date moved, or null: "Moved from Fri 12/25 (Christmas Day)" */

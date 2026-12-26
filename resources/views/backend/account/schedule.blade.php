@@ -15,12 +15,25 @@
             <tbody>@forelse ($people as $p)
                 <tr @class(['me' => $p->id === $me->id])><td class="nowrap"><b>{{ $p->name }}</b></td>
                     @foreach ($days as $d)
-                        <td>@foreach ($grid->get($p->id.'|'.$d->toDateString(), collect()) as $s)<div class="shift">{{ $s->hours() }}@if ($s->note)<div class="help">{{ $s->note }}</div>@endif
+                        @php $isOff = $timeOff->first(fn ($t) => $t->user_id === $p->id && $d->between($t->starts_on, $t->ends_on)); @endphp
+                        <td>@if ($isOff)<div class="shift off">Off<div class="help">{{ config('corral.time_off_reasons')[$isOff->reason] ?? '' }}</div></div>@endif @foreach ($grid->get($p->id.'|'.$d->toDateString(), collect()) as $s)<div class="shift">{{ $s->hours() }}@if ($s->note)<div class="help">{{ $s->note }}</div>@endif
                             @if ($me->isLead())<form method="post" action="{{ route('admin.schedule.destroy', $s) }}" data-confirm="Remove {{ $p->name }}'s {{ $d->format('D n/j') }} shift?">@csrf @method('delete')<button class="link-btn" aria-label="Remove shift">Remove</button></form>@endif</div>@endforeach</td>
                     @endforeach</tr>
             @empty <tr><td colspan="8" class="empty">No shifts this week.</td></tr> @endforelse</tbody>
         </table></div>
     </div>
+
+    @if ($timeOffToApprove->isNotEmpty())
+    <div class="panel"><div class="panel-head"><h2>Time Off to Approve</h2><span class="muted">{{ $timeOffToApprove->count() }}</span></div><div class="table-wrap"><table>
+        <thead><tr><th>Request #</th><th>Staff</th><th>Days</th><th>Reason</th><th>Note</th><th></th></tr></thead>
+        <tbody>@foreach ($timeOffToApprove as $t)
+            <tr><td class="nowrap"><b>#{{ $t->id }}</b></td><td class="nowrap">{{ $t->user->name }}</td><td class="nowrap">{{ $t->range() }}<div class="help">{{ $t->days() }} {{ Str::plural('day', $t->days()) }}</div></td>
+                <td>{{ config('corral.time_off_reasons')[$t->reason] ?? $t->reason }}</td><td class="wrap">{{ $t->note ?? '—' }}</td>
+                <td class="actions"><form method="post" action="{{ route('admin.schedule.time-off.decide', $t) }}" class="form-row" style="gap:6px">@csrf<input name="decision_note" maxlength="300" placeholder="Note (optional)" aria-label="Note for request #{{ $t->id }}">
+                    <button class="btn sm cyan" name="decision" value="approve">Approve</button><button class="btn sm ghost" name="decision" value="deny">Don't Approve</button></form></td></tr>
+        @endforeach</tbody>
+    </table></div></div>
+    @endif
 
     @if ($askedOfMe->isNotEmpty() || $toApprove->isNotEmpty())
     <div class="panel"><div class="panel-head"><h2>Waiting on You</h2></div><div class="table-wrap"><table>
@@ -54,6 +67,26 @@
                     @endif</td></tr>
         @empty <tr><td colspan="4" class="empty">No upcoming shifts.</td></tr> @endforelse</tbody>
     </table></div></div>
+
+    <div class="panel" id="time-off"><div class="panel-head"><h2>My Time Off</h2></div>
+        <form method="post" action="{{ route('admin.schedule.time-off') }}" class="panel-body form-stack">@csrf
+            <div class="field"><label for="to-start">First Day Off</label><input id="to-start" name="starts_on" type="date" required min="{{ today()->toDateString() }}" value="{{ old('starts_on') }}">@error('starts_on')<div class="help" style="color:var(--red)">{{ $message }}</div>@enderror</div>
+            <div class="field"><label for="to-end">Last Day Off</label><input id="to-end" name="ends_on" type="date" required min="{{ today()->toDateString() }}" value="{{ old('ends_on') }}">@error('ends_on')<div class="help" style="color:var(--red)">{{ $message }}</div>@enderror</div>
+            <div class="field"><label for="to-reason">Reason</label><select id="to-reason" name="reason" required>@foreach (config('corral.time_off_reasons') as $k => $l)<option value="{{ $k }}" @selected(old('reason') === $k)>{{ $l }}</option>@endforeach</select></div>
+            <div class="field"><label for="to-note">Note</label><input id="to-note" name="note" maxlength="300" value="{{ old('note') }}" placeholder="Optional"></div>
+            <button class="btn cyan">Ask for Time Off</button>
+        </form>
+        @if ($myTimeOff->isNotEmpty())
+        <div class="table-wrap"><table>
+            <thead><tr><th>Request #</th><th>Days</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+            <tbody>@foreach ($myTimeOff as $t)
+                <tr><td class="nowrap"><b>#{{ $t->id }}</b></td><td class="nowrap">{{ $t->range() }}</td><td>{{ config('corral.time_off_reasons')[$t->reason] ?? $t->reason }}</td>
+                    <td>@include('backend.partials.pill', ['text' => \App\Models\TimeOffRequest::STATUSES[$t->status][0], 'tone' => \App\Models\TimeOffRequest::STATUSES[$t->status][1]])@if ($t->decision_note)<div class="help">{{ $t->decider?->name }}: {{ $t->decision_note }}</div>@endif</td>
+                    <td>@if (in_array($t->status, ['asked', 'approved'], true) && $t->ends_on->gte(today()))<form method="post" action="{{ route('admin.schedule.time-off.cancel', $t) }}">@csrf<button class="btn sm ghost">Cancel</button></form>@endif</td></tr>
+            @endforeach</tbody>
+        </table></div>
+        @endif
+    </div>
 
     @if ($me->isLead())
     <form method="post" action="{{ route('admin.schedule.store') }}" class="panel">@csrf

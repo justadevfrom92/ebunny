@@ -154,6 +154,10 @@
                     <div class="help">The duplicate keeps its plan, products, addresses and ERCOT history, and is marked as merged.</div>
                 </div>
             @endif
+            @error('confirm_duplicate')
+                <div class="alert bad" style="grid-column:1/-1">{{ $message }}
+                    <label class="check" style="margin-top:6px"><input type="checkbox" name="confirm_duplicate" value="1"> Yes, take a second payment</label></div>
+            @enderror
             @if ($action === 'make-payment' && $methods->isEmpty())
                 <p class="help" style="grid-column:1/-1">No payment methods on file. Add one through MyAccount or the customer's next payment.</p>
             @endif

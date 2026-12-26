@@ -41,7 +41,7 @@ return [
                     ['Payment Plans', 'corral.payment-plans', 'plans_missed'],
                     ['SMS Replies', 'corral.sms-replies'],
                     ['Notes Search', 'corral.notes.search'],
-                    ['Bulk Notes', 'corral.bulk-notes'],
+                    ['Bulk Notes & Tags', 'corral.bulk-notes'],
                     ['Duplicate Accounts', 'corral.duplicates'],
                     ['Do Not Call', 'corral.dnc'],
                     ['Plan Expiry', 'corral.plan-expiry'],
@@ -54,6 +54,8 @@ return [
                     ['ESIID Conflicts', 'corral.esiid-conflicts'],
                     ['Service Orders', 'corral.service-orders', 'service_orders_stuck'],
                     ['Bounced Bills', 'corral.bounced-bills', 'bills_bounced'],
+                    ['Failed Payments', 'corral.failed-payments', 'payments_failed'],
+                    ['Fee Answers', 'corral.fee-answers'],
                     ['Rising Bills', 'corral.rising-bills'],
                     ['Meter Photos', 'corral.meter-photos', 'meter_photos_new'],
                     ['Staff Scorecards', 'corral.scorecards', null, [], 'leads'],
@@ -89,6 +91,7 @@ return [
                 'Tickets' => [
                     ['Dashboard', 'ranger.dashboard'],
                     ['Tickets', 'ranger.tickets', 'ranger_unassigned'],
+                    ['Macros', 'ranger.macros'],
                 ],
                 'Website' => [
                     ['Web Messages', 'ranger.messages.index', 'messages'], // the website's contact form inbox
@@ -490,6 +493,11 @@ return [
         'et:weekly-kpis' => ['Email last week\'s numbers to Leads', '40 12 * * 1'],
         'et:esiid-conflicts' => ['Find pending enrollments with a switch hold or a second account on the ESIID', '35 13 * * *'],
         'et:due-reminders' => ['Remind customers before their bill is due', '10 15 * * *'],
+        'et:holiday-due-notices' => ['Tell customers when a holiday moves their due date', '20 15 * * *'],
+        'et:outage-all-clear' => ['All-clear texts for outages whose banner turned itself off', '*/10 * * * *'],
+        'et:phones-busy' => ['Tell Leads when everyone on shift is on a call', '*/5 * * * *'],
+        'et:stuck-orders-weekly' => ['Weekly list of stuck service orders to Leads', '35 13 * * 1'],
+        'et:contract-letter-reminders' => ['Remind Leads about contract letters not mailed', '40 14 * * 1-5'],
         'et:callback-overdue' => ['Alert staff about call backs past their promised time', '*/10 * * * *'],
         'et:budget-alerts' => ['Tell customers when their next bill is on pace to go over their budget', '15 15 * * *'],
         'et:autopay-nudge' => ['Suggest AutoPay to customers paying on time by hand', '30 16 * * 2'],

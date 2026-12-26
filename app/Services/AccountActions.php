@@ -27,6 +27,8 @@ use App\Models\StarEntry;
 use App\Models\User;
 use App\Support\BillingChoices;
 use App\Support\ContactPrefs;
+use App\Support\DuplicatePayment;
+use App\Support\Hardship;
 use App\Support\LowIncome;
 use App\Support\PaymentExtensions;
 use App\Support\Prepaid;
@@ -141,6 +143,12 @@ class AccountActions
         }
 
         return $said ? implode(' ', $said) : $channel.' "'.$template.'" already sent the way the customer asked ('.ContactPrefs::CHOICES[$choice].').';
+    }
+
+    /** A text that may go out at any hour (an urgency from config corral.text_hours.urgent, e.g. outage) */
+    public function urgentText(string $template, string $body, string $urgency): string
+    {
+        return $this->contact('SMS', $template, $body, $urgency);
     }
 
     private function contact(string $channel, string $template, ?string $body = null, ?string $urgency = null): string
@@ -387,6 +395,10 @@ class AccountActions
 
     public function makePayment(array $in): string
     {
+        // Same amount already paid today: staff tick "Yes, take a second payment" first
+        if ($this->source !== 'MyAccount' && empty($in['confirm_duplicate']) && ($dup = DuplicatePayment::find($this->c, (float) $in['amount']))) {
+            throw ValidationException::withMessages(['confirm_duplicate' => DuplicatePayment::message($dup).' Tick the box to take a second one.']);
+        }
         $ok = $this->configured('stripe');
         Payment::create(['customer_id' => $this->c->id, 'reference' => 'PAY-'.strtoupper(Str::random(8)), 'paid_on' => today(), 'paid_time' => now()->format('H:i:s'),
             'amount' => $in['amount'], 'method' => 'Card', 'source' => $this->source, 'kind' => 'Balance Payment', 'payment_method_id' => $in['method'],
@@ -397,6 +409,22 @@ class AccountActions
         return $ok
             ? 'Stripe credentials are set, but the charge client has not been built yet. Payment marked Failed.'
             : 'Payment of $'.number_format($in['amount'], 2).' recorded as Pending. The card was not charged: Stripe is not configured.';
+    }
+
+    /** Hardship hold (Leads): pauses the past-due steps until the date picked; disconnection can't be before it */
+    public function hardshipHold(array $in): string
+    {
+        $until = Carbon::parse($in['until'])->startOfDay();
+        $max = (int) config('billing.hardship.max_days');
+        if ($until->lt(today()) || $until->gt(today()->addDays($max))) {
+            throw ValidationException::withMessages(['until' => 'Pick a date from today up to '.$max.' days out ('.today()->addDays($max)->format('n/j/Y').').']);
+        }
+        $key = array_search($in['reason'], Hardship::REASONS, true) ?: 'other';
+        $this->c->forceFill(['hardship_reason' => $key, 'hardship_until' => $until, 'hardship_note' => $in['note'], 'hardship_by' => $this->user?->id])->save();
+        $this->c->notes()->create(['user_id' => $this->user?->id, 'author' => $this->who(), 'category' => 'Billing', 'action' => 'Hardship Hold', 'priority' => 'High',
+            'body' => 'Hardship hold ('.Hardship::REASONS[$key].') until '.$until->format('n/j/Y').': past-due reminders and disconnect notices are paused. '.$in['note']]);
+
+        return 'Hardship hold on until '.$until->format('n/j/Y').'. Past-due reminders and disconnect notices are paused until then.';
     }
 
     public function addBillCredit(array $in): string

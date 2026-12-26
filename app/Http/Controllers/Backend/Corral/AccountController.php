@@ -122,6 +122,10 @@ class AccountController extends Controller
             };
         }
 
+        if ($action === 'make-payment') {
+            $rules['confirm_duplicate'] = ['nullable', 'boolean'];
+        }
+
         return $rules;
     }
 

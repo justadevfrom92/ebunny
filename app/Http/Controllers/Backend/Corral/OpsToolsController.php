@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Bill;
 use App\Models\Customer;
 use App\Support\BillDelivery;
+use App\Support\CombinedStatementPdf;
 use App\Support\ServiceOrder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -38,6 +40,15 @@ class OpsToolsController extends Controller
         abort_unless($bill->customer_id === $customer->id, 404);
 
         return back()->with('status', BillDelivery::resend($bill, $request->user()));
+    }
+
+    /** The combined statement for a customer with linked properties (the same PDF they get in My Account) */
+    public function statement(Customer $customer): Response
+    {
+        abort_unless($customer->properties()->count() > 1, 404);
+
+        return response(CombinedStatementPdf::make($customer), 200, ['Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="combined-statement-'.$customer->account.'.pdf"']);
     }
 
     // ---------- Service orders ----------

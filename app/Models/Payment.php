@@ -14,7 +14,7 @@ class Payment extends Model
 
     protected function casts(): array
     {
-        return ['amount' => 'float', 'paid_on' => 'date', 'reversed_at' => 'datetime', 'receipt_sent_at' => 'datetime'];
+        return ['amount' => 'float', 'paid_on' => 'date', 'reversed_at' => 'datetime', 'receipt_sent_at' => 'datetime', 'followed_up_at' => 'datetime'];
     }
 
     public function historyLabel(): string
@@ -30,5 +30,10 @@ class Payment extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function followedUpBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'followed_up_by');
     }
 }

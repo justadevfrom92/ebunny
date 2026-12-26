@@ -227,6 +227,15 @@
       if (tr && !e.target.closest('a, button, input, select, form')) goTo(tr.dataset.href);
     });
 
+    // Copy buttons: data-copy="id of the element whose text to copy"
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-copy]');
+      if (!b) return;
+      var el = document.getElementById(b.getAttribute('data-copy'));
+      if (!el || !navigator.clipboard) return;
+      navigator.clipboard.writeText(el.textContent.trim()).then(function () { var t = b.textContent; b.textContent = 'Copied'; setTimeout(function () { b.textContent = t; }, 1500); });
+    });
+
     // Selects that submit their form on change
     $$('[data-autosubmit]').forEach(function (s) { s.addEventListener('change', function () { s.form.requestSubmit ? s.form.requestSubmit() : s.form.submit(); }); });
 

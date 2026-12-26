@@ -24,9 +24,11 @@ use App\Services\Rewards;
 use App\Support\BillExplainer;
 use App\Support\BillingChoices;
 use App\Support\BillPdf;
+use App\Support\CombinedStatementPdf;
 use App\Support\ContactPrefs;
 use App\Support\CustomerReminders;
 use App\Support\CustomerText;
+use App\Support\DuplicatePayment;
 use App\Support\PaymentExtensions;
 use App\Support\PaymentHistoryPdf;
 use App\Support\Renewals;
@@ -207,6 +209,14 @@ class PortalController extends Controller
             $parts = [[(int) $data['method'], $first], [(int) $data['method_2'], round($amount - $first, 2)]];
         }
 
+        // The same amount was already paid today: ask before charging again
+        if ($data['when'] === 'now' && ! $request->boolean('confirm_duplicate')) {
+            foreach ($parts as [, $part]) {
+                if ($dup = DuplicatePayment::find($c, $part)) {
+                    return back()->withInput()->withErrors(['confirm_duplicate' => DuplicatePayment::message($dup, true).' Is this a second payment?']);
+                }
+            }
+        }
         if ($data['when'] === 'later') {
             $at = Carbon::parse($data['pay_date'].' '.$data['pay_time']);
             if ($at->lte(now()->addMinutes(5))) {
@@ -375,6 +385,16 @@ class PortalController extends Controller
     }
 
     /** Payment history PDF: bills and payments for the last 12 or 24 months, with on-time status. */
+    /** Combined statement for everyone with more than one property */
+    public function statement(Request $request): Response
+    {
+        $me = auth('customer')->user();
+        abort_unless($me->properties()->count() > 1, 404);
+
+        return response(CombinedStatementPdf::make($me), 200, ['Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="combined-statement-'.$me->account.'.pdf"', 'Cache-Control' => 'private, no-store']);
+    }
+
     public function paymentHistory(Request $request): Response
     {
         $c = $this->c($request);

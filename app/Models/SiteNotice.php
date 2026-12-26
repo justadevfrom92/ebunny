@@ -16,7 +16,7 @@ class SiteNotice extends Model
 
     protected function casts(): array
     {
-        return ['ends_at' => 'datetime', 'ended_at' => 'datetime'];
+        return ['ends_at' => 'datetime', 'ended_at' => 'datetime', 'all_clear_at' => 'datetime', 'text_customers' => 'boolean'];
     }
 
     public function creator(): BelongsTo

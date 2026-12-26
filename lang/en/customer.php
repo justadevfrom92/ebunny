@@ -44,4 +44,7 @@ return [
     'autopay_nudge' => 'Hi :name, thanks for paying your last :n bills on time! Turn on AutoPay and your bill pays itself on the due date: :url',
     'peak_day' => 'Peak day :date, :from to :until: the grid is expected to be busy. Using less then (pre-cool early, run big appliances later) helps keep prices down.:extra',
     'peak_day_perks' => ' Peak Perks members earn credits for cutting back.',
+    'outage_text' => 'Outage update for your area: :title. :message Check status: :url',
+    'outage_all_clear' => 'Good news, :name: the outage in your area is over (:title). If your power is still out, report it to :utility.',
+    'holiday_due' => 'Hi :name, :holiday falls on :hday, so your $:amount bill is due :date instead. Pay any time in My Account: :url',
 ];

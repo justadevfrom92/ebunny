@@ -14,6 +14,7 @@
             <label for="type">Rate Class</label>
             <select id="type" name="type">@foreach (['Resi', 'Biz'] as $t)<option @selected(old('type', $plan->type) === $t)>{{ $t }}</option>@endforeach</select>
             <label for="term">Term (months)</label><input id="term" name="term" type="number" min="1" max="60" value="{{ old('term', $plan->term) }}">
+            <label for="due_days">Due Days (bill date to due date)</label><input id="due_days" name="due_days" type="number" min="1" max="60" value="{{ old('due_days', $plan->due_days) }}" placeholder="Blank = not checked">
             <label for="rolloff">Rolloff Plan</label>
             <select id="rolloff" name="rolloff"><option>None</option>@foreach ($rolloffs as $r)<option @selected(old('rolloff', $plan->rolloff) === $r)>{{ $r }}</option>@endforeach</select>
             <label for="etf">Early Termination Fee</label><input id="etf" name="etf" value="{{ old('etf', $plan->etf) }}">

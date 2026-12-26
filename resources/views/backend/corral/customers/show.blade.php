@@ -36,6 +36,22 @@
         <div class="alert bad"><b>Merged</b> This account was merged into @include('backend.partials.account-link', ['c' => $c->mergedInto]) {{ $c->mergedInto->name }} as a duplicate.</div>
     @endif
 
+    {{-- Next Steps (what to do on this account now) and Account Health (0–100) --}}
+    @php $nextSteps = \App\Support\NextSteps::for($c); $health = \App\Support\AccountHealth::for($c); @endphp
+    <div class="grid-2 next-health">
+        <div class="panel" id="next-steps"><div class="panel-head"><h2>Next Steps</h2><span class="muted">{{ count($nextSteps) }}</span></div>
+            <div class="panel-body">@if ($nextSteps)<ul class="next-steps">@foreach ($nextSteps as $st)<li @class([$st['tone']])><a href="{{ $st['url'] }}">{{ $st['text'] }}</a></li>@endforeach</ul>
+                @else<p class="muted" style="margin:0">Nothing waiting on this account.</p>@endif</div></div>
+        <div class="panel" id="health"><div class="panel-head"><h2>Account Health</h2>@include('backend.partials.pill', ['text' => $health['band'][0], 'tone' => $health['band'][1]])</div>
+            <div class="panel-body"><div class="health-score"><strong>{{ $health['score'] }}</strong><span>/ 100</span></div>
+                @if ($health['reasons'])<ul class="health-reasons">@foreach ($health['reasons'] as [$why, $pts])<li><span>{{ $why }}</span><b @class(['ok' => $pts > 0, 'bad' => $pts < 0])>{{ $pts > 0 ? '+' : '' }}{{ $pts }}</b></li>@endforeach</ul>
+                @else<p class="muted" style="margin:0">No payment, complaint or usage problems.</p>@endif</div></div>
+    </div>
+    @if ($c->hardship_reason && $c->hardship_until)
+        <div class="alert {{ \App\Support\Hardship::active($c) ? 'info' : '' }}" id="hardship"><b>Hardship hold{{ \App\Support\Hardship::active($c) ? '' : ' (ended)' }}:</b> {{ \App\Support\Hardship::REASONS[$c->hardship_reason] ?? $c->hardship_reason }} until {{ $c->hardship_until->format('n/j/Y') }}. {{ $c->hardship_note }}
+            @if (\App\Support\Hardship::active($c) && auth()->user()->isLead())<form method="post" action="{{ route('corral.customers.hardship-end', $c) }}" class="inline" data-confirm="End the hardship hold now?|Past-due steps start again.|End Hold">@csrf<button class="btn sm ghost">End Hold</button></form>@endif</div>
+    @endif
+
     {{-- Pinned notes stay at the top of the account --}}
     @if ($c->pinnedNotes->isNotEmpty())
         <div class="pinned-notes" id="pinned">
@@ -197,7 +213,7 @@
                     @foreach ($contactChanges->take(3) as $ch)<div>{{ $ch['label'] }}: {{ Str::limit($ch['old'] ?: '(blank)', 30) }} → <b>{{ Str::limit($ch['new'] ?: '(blank)', 30) }}</b><div class="help">{{ $ch['at']->format('n/j/Y g:i A') }} · {{ $ch['who'] }}</div></div>@endforeach
                     <a href="{{ route('corral.customers.timeline', [$c, 'type' => 'change']) }}">[ all {{ $contactChanges->count() }} ]</a>@endif</dd>
                 <dt>Username</dt><dd>{{ $c->username ?? '—' }} <a href="{{ route('corral.customers.action', [$c, 'reset-login']) }}">[ reset ]</a></dd>
-                <dt>Linked Accounts</dt><dd>{{ collect($c->linked_accounts)->implode(', ') ?: '(none)' }}</dd>
+                <dt>Linked Accounts</dt><dd>{{ collect($c->linked_accounts)->implode(', ') ?: '(none)' }}@if ($c->properties()->count() > 1) · <a href="{{ route('corral.customers.statement', $c) }}" target="_blank" rel="noopener">Combined statement</a>@endif</dd>
                 <dt>Authorized Users</dt><dd>
                     @forelse ($c->authorized_users ?? [] as $u){{ $u['name'] }} · {{ $u['phone'] }}<br>@empty <span class="muted">(none)</span> @endforelse
                     <a href="{{ route('corral.customers.action', [$c, 'add-authorized-user']) }}">[ add ]</a></dd>
@@ -407,6 +423,20 @@
                         <form method="post" action="{{ route('corral.customers.bill-resend', [$c, $b]) }}" style="margin-top:4px">@csrf<button class="link-btn" title="Send the Bill Ready email again to {{ $c->email }}">Resend</button></form></td></tr>
             @empty <tr><td colspan="13" class="empty">No bills yet{{ $c->bills->isEmpty() ? ': service hasn\'t started' : '' }}.</td></tr> @endforelse</tbody>
         </table></div></div>
+
+        {{-- Charges and fees in the last year, each with what to tell the customer (Corral → Fee Answers) --}}
+        @php $feeAnswers = \App\Models\FeeAnswer::all(); $fees = \App\Models\LedgerEntry::where('customer_id', $c->id)->where('kind', 'debit')->where('created_at', '>=', now()->subYear())->latest('id')->get(); @endphp
+        @if ($fees->isNotEmpty())
+        <div class="panel" id="fees"><div class="panel-head"><h2>Charges and Fees</h2><a class="muted" href="{{ route('corral.fee-answers') }}">Fee Answers</a></div><div class="table-wrap"><table data-page="10">
+            <thead><tr><th>Charge #</th><th>Date</th><th>Charge</th><th class="num">Amount</th><th>What to Tell the Customer</th></tr></thead>
+            <tbody>@foreach ($fees as $f)
+                @php $ans = \App\Models\FeeAnswer::match((string) $f->description, $feeAnswers); @endphp
+                <tr><td class="nowrap"><b>#{{ $f->id }}</b></td><td class="nowrap">{{ $f->created_at->format('n/j/Y') }}</td><td>{{ $f->description }}</td><td class="num">${{ number_format(abs((float) $f->amount), 2) }}</td>
+                    <td class="wrap">@if ($ans)<span class="fee-answer" id="fa-{{ $f->id }}">{{ $ans->answerFor($f) }}</span> <button type="button" class="link-btn" data-copy="fa-{{ $f->id }}">Copy</button>
+                        @else<a href="{{ route('corral.fee-answers', ['fee' => $f->description]) }}#answer-form">No answer yet: write one</a>@endif</td></tr>
+            @endforeach</tbody>
+        </table></div></div>
+        @endif
 
         <div class="panel" id="payments"><div class="panel-head"><h2>Payment Details</h2>
             <span class="actions"><a class="btn sm ghost" href="{{ request()->fullUrlWithQuery(['all_payments' => $showAllPayments ? null : 1]) }}#payments">{{ $showAllPayments ? 'Hide invalid transactions' : 'Show all transactions' }}</a>

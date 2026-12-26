@@ -96,6 +96,13 @@
                             <div class="field"><label>Call</label><div class="chips small"><label><input type="radio" name="direction" value="out" checked><span>We called them</span></label><label><input type="radio" name="direction" value="in"><span>They called us</span></label></div></div>
                             <div class="field"><label for="rt-min">Minutes</label><input id="rt-min" name="minutes" type="number" min="0" max="600" value="5" style="width:90px"></div>
                         </div>
+                        @php $macros = \App\Models\TicketMacro::for(auth()->user())->orderByDesc('uses')->orderBy('name')->get(); @endphp
+                        @if ($macros->isNotEmpty())
+                        <div class="field" style="max-width:420px"><label for="rt-macro">Use a Macro</label><select id="rt-macro" name="macro_id" data-macro><option value="">None</option>
+                            @foreach ($macros as $m)<option value="{{ $m->id }}" data-body="{{ $m->render($t, auth()->user()) }}" data-status="{{ $m->status }}" data-topic="{{ $m->topic }}">{{ $m->name }}</option>@endforeach</select>
+                            <div class="help">Fills in the message below; you can change it before saving. <a href="{{ route('ranger.macros') }}">Macros</a></div></div>
+                        <input type="hidden" name="topic" value="" data-macro-topic>
+                        @endif
                         <textarea name="body" required maxlength="5000" style="min-height:120px" aria-label="Message" placeholder="Hi {{ \Illuminate\Support\Str::before($t->name, ' ') }}, …"></textarea>
                         <div class="field" style="max-width:280px"><label for="rt-then">Then set the ticket to</label><select id="rt-then" name="status"><option value="">Leave as is</option><option value="waiting">Waiting on Customer</option><option value="solved">Solved</option></select></div>
                         <div><button class="btn cyan">Save</button> <span class="help">Messages and emails reach the customer; call notes stay with the team.</span></div>
@@ -208,4 +215,10 @@
         </div>
     </div>
 
+    <script>(function () { var m = document.querySelector('[data-macro]'); if (!m) return; var f = m.form;
+        m.addEventListener('change', function () { var o = m.selectedOptions[0];
+            if (!o.value) { f.querySelector('[data-macro-topic]').value = ''; return; }
+            f.querySelector('textarea[name=body]').value = o.dataset.body;
+            f.querySelector('#rt-then').value = o.dataset.status || '';
+            f.querySelector('[data-macro-topic]').value = o.dataset.topic || ''; }); })();</script>
 @endsection

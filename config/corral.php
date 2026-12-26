@@ -51,6 +51,13 @@ return [
     // Rising bills: the last 3 bills each higher than the one before, and the newest at least this % over the oldest of the 3
     'rising_bills' => ['min_growth' => 25, 'choices' => [15, 25, 40, 60]],
 
+    // Account health score (account page): points off 100. Defaults to confirm.
+    'health' => ['past_due' => 25, 'failed_each' => 10, 'failed_max' => 20, 'late_each' => 5, 'late_max' => 20, 'complaint_each' => 10, 'complaint_max' => 20,
+        'ticket_each' => 5, 'ticket_max' => 10, 'usage_jump_pct' => 40, 'usage_jump' => 10, 'autopay' => 5, 'good' => 80, 'watch' => 60],
+
+    // Time off reasons (Account → Schedule)
+    'time_off_reasons' => ['vacation' => 'Vacation', 'sick' => 'Sick', 'appointment' => 'Appointment', 'family' => 'Family', 'other' => 'Other'],
+
     'callbacks' => [
         'timezone' => 'America/Chicago', 'days' => [1, 2, 3, 4, 5], 'start' => 8, 'end' => 18, 'step' => 30, 'ahead' => 14,
         'reasons' => ['Billing question', 'Payment help', 'Plan or renewal', 'Moving', 'Service problem', 'Something else'],
@@ -64,6 +71,12 @@ return [
     'referral_active_status' => 'Good - On Flow',
     // The Refer-a-Friend bill credit, to the friend and to the customer who referred them, each (et:referral-payouts)
     'referral_credit' => (float) env('REFERRAL_CREDIT', 50),
+    // Refer-a-Friend tiers: a one-time bonus bill credit when this many friends' service is on. Defaults to confirm.
+    'referral_tiers' => [
+        ['name' => 'Silver', 'friends' => 3, 'bonus' => 25],
+        ['name' => 'Gold', 'friends' => 5, 'bonus' => 50],
+        ['name' => 'Platinum', 'friends' => 10, 'bonus' => 100],
+    ],
 
     // Rodeo → Weather Notices: the starting message for each kind (staff edit it before sending). Goes to customers
     // whose service is on, in the ZIP codes picked; texts follow each customer's text window.
@@ -128,7 +141,7 @@ return [
     'lead_approval_over' => (float) env('CORRAL_LEAD_APPROVAL_OVER', 100),
 
     // Actions only a Lead runs: anyone else gets Request Lead Approval
-    'lead_only_actions' => ['merge-account'],
+    'lead_only_actions' => ['merge-account', 'hardship-hold'],
 
     /*
     | Account actions ("-- Status --" and "-- Customer Service --" menus).
@@ -156,6 +169,7 @@ return [
         ],
         'service' => [
             'make-payment' => ['Billing - Make Payment', ['amount' => ['Amount ($)', 'money'], 'method' => ['Payment method', 'method']]],
+            'hardship-hold' => ['Billing - Hardship Hold', ['reason' => ['Reason', 'choice', ['Hospital stay', 'Military deployment', 'Other hardship']], 'until' => ['Hold until', 'date'], 'note' => ['Details (for the account note)', 'text']]],
             'add-bill-credit' => ['Billing - Add Bill Credit', ['amount' => ['Amount ($)', 'money'], 'description' => ['Description', 'text']]],
             'balance-adjustment' => ['Billing - Add Balance Adjustment Payment', ['amount' => ['Amount ($)', 'money'], 'description' => ['Reason', 'text']]],
             'payment-arrangement' => ['Billing - Payment Arrangement', ['amount' => ['Amount to spread ($)', 'money'], 'installments' => ['Installments', 'number'], 'date' => ['First due date', 'date']]],
@@ -255,6 +269,12 @@ return [
     // Contract end letters (Corral → Contract Letters): printed for customers with no email or paper billing, this many
     // days before the contract ends. Confirm the number of days your rules require.
     'contract_letter_days' => (int) env('CONTRACT_LETTER_DAYS', 45),
+    // Leads are reminded about letters printed this many days ago and not marked mailed (et:contract-letter-reminders). Default to confirm.
+    'contract_letter_remind_days' => (int) env('CONTRACT_LETTER_REMIND_DAYS', 3),
+
+    // Phones busy (et:phones-busy): Leads are told when everyone on shift and signed in is on a call (at least min_staff
+    // people), at most once every every_minutes. Defaults to confirm.
+    'phones_busy' => ['min_staff' => 2, 'every_minutes' => 30],
 
     // Call reasons: required when staff log a phone call (New Contact), and counted in Corral → Call Reasons
     'call_reasons' => ['Balance Inquiry', 'Billing Question', 'High Bill', 'Payment Made', 'Payment Arrangement', 'Status Inquiry', 'Enrollment Status',

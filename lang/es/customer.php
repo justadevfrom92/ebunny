@@ -41,4 +41,7 @@ return [
     'autopay_nudge' => 'Hola :name, ¡gracias por pagar a tiempo sus últimas :n facturas! Active el pago automático y su factura se paga sola en la fecha de vencimiento: :url',
     'peak_day' => 'Día pico :date, de :from a :until: se espera mucha demanda en la red. Usar menos en ese horario (enfríe antes, use los aparatos grandes después) ayuda a mantener bajos los precios.:extra',
     'peak_day_perks' => ' Los miembros de Peak Perks ganan créditos por reducir su consumo.',
+    'outage_text' => 'Aviso de apagón en su zona: :title. :message Consulte el estado: :url',
+    'outage_all_clear' => 'Buenas noticias, :name: el apagón en su zona terminó (:title). Si todavía no tiene luz, repórtelo a :utility.',
+    'holiday_due' => 'Hola :name, :holiday cae el :hday, así que su factura de $:amount vence el :date. Pague cuando quiera en Mi Cuenta: :url',
 ];

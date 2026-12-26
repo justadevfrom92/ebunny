@@ -12,7 +12,7 @@ class ContractLetter extends Model
 
     protected function casts(): array
     {
-        return ['printed_at' => 'datetime', 'mailed_at' => 'datetime'];
+        return ['printed_at' => 'datetime', 'mailed_at' => 'datetime', 'reminded_at' => 'datetime'];
     }
 
     public function term(): BelongsTo

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Backend\Corral;
 use App\Http\Controllers\Controller;
 use App\Models\Callback;
 use App\Models\Customer;
+use App\Models\CustomerTag;
 use App\Models\LedgerEntry;
 use App\Models\NoteTemplate;
 use App\Models\Phonecall;
@@ -45,12 +46,16 @@ class FloorToolsController extends Controller
     /** First a check (which accounts were found), then with confirm=1 the notes go on. */
     public function storeBulkNotes(Request $request): View|RedirectResponse
     {
+        $request->mergeIfMissing(['mode' => 'note']);
         $data = $request->validate([
             'accounts' => ['required', 'string', 'max:20000'],
-            'category' => ['required', Rule::in(array_keys(config('corral.note_categories')))],
-            'body' => ['required', 'string', 'max:2000'],
+            'mode' => ['nullable', Rule::in(['note', 'tag', 'untag'])],
+            'category' => ['nullable', 'required_if:mode,note', Rule::in(array_keys(config('corral.note_categories')))],
+            'body' => ['nullable', 'required_if:mode,note', 'string', 'max:2000'],
+            'tag' => ['nullable', 'required_if:mode,tag,untag', 'string', 'max:40'],
             'pin' => ['nullable', 'boolean'],
-        ], ['accounts.required' => 'Paste at least one account number.']);
+        ], ['accounts.required' => 'Paste at least one account number.', 'body.required_if' => 'Write the note.', 'tag.required_if' => 'Type the tag.']);
+        $data['mode'] ??= 'note';
         $list = $this->accounts($data['accounts']);
         if (count($list) > 500) {
             return back()->withInput()->withErrors(['accounts' => 'Up to 500 accounts at a time; this has '.count($list).'.']);
@@ -61,6 +66,25 @@ class FloorToolsController extends Controller
             return view('backend.corral.bulk-notes', ['templates' => NoteTemplate::orderBy('name')->get(), 'preview' => ['found' => $found, 'missing' => $missing], 'data' => $data]);
         }
         $user = $request->user();
+        if ($data['mode'] !== 'note') {
+            $tag = trim($data['tag']);
+            $n = DB::transaction(function () use ($found, $tag, $data, $user) {
+                $n = 0;
+                foreach ($found as $c) {
+                    if ($data['mode'] === 'tag') {
+                        $n += CustomerTag::firstOrCreate(['customer_id' => $c->id, 'tag' => $tag], ['user_id' => $user->id])->wasRecentlyCreated ? 1 : 0;
+                    } else {
+                        $n += CustomerTag::where('customer_id', $c->id)->where('tag', $tag)->delete();
+                    }
+                }
+
+                return $n;
+            });
+            History::record(['model' => 'TicketCustomer_model', 'group' => 'Account Attributes', 'action' => 'updated', 'summary' => 'Bulk tag “'.$tag.'” '.($data['mode'] === 'tag' ? 'added to' : 'removed from').' '.$n.' accounts']);
+
+            return redirect()->route('corral.bulk-notes')->with('status', 'Tag “'.$tag.'” '.($data['mode'] === 'tag' ? 'added to' : 'removed from').' '.$n.' '.str('account')->plural($n)
+                .($found->count() > $n ? ' ('.($found->count() - $n).' already '.($data['mode'] === 'tag' ? 'had it' : 'didn\'t have it').')' : '').($missing ? '. Not found: '.implode(', ', array_slice($missing, 0, 20)) : '').'.');
+        }
         DB::transaction(function () use ($found, $data, $user, $request) {
             foreach ($found as $c) {
                 $c->notes()->create(['user_id' => $user->id, 'author' => $user->name, 'category' => $data['category'], 'action' => 'Bulk Note', 'priority' => 'Normal', 'body' => $data['body']]

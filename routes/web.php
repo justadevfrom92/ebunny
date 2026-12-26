@@ -77,6 +77,7 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::put('profile-and-preferences/budget', [MyAccount\PortalController::class, 'budget'])->name('budget');
         Route::put('profile-and-preferences/contact', [MyAccount\PortalController::class, 'contactPrefs'])->name('contact-prefs');
         Route::get('bill-and-payments/payment-history', [MyAccount\PortalController::class, 'paymentHistory'])->name('payment-history');
+        Route::get('bill-and-payments/combined-statement', [MyAccount\PortalController::class, 'statement'])->name('statement');
         Route::put('profile-and-preferences/usage-alerts', [MyAccount\PortalController::class, 'usageAlerts'])->name('usage-alerts');
         Route::put('profile-and-preferences/text-hours', [MyAccount\PortalController::class, 'textHours'])->name('text-hours');
         Route::put('change-password', [MyAccount\PortalController::class, 'password'])->name('password');
@@ -230,6 +231,9 @@ Route::prefix('admin')->group(function () {
             Route::post('swaps/{swap}/answer', 'answer')->name('.answer');
             Route::post('swaps/{swap}/decide', 'decide')->name('.decide');
             Route::post('swaps/{swap}/cancel', 'cancel')->name('.cancel');
+            Route::post('time-off', 'askTimeOff')->name('.time-off');
+            Route::post('time-off/{request_}/decide', 'decideTimeOff')->name('.time-off.decide');
+            Route::post('time-off/{request_}/cancel', 'cancelTimeOff')->name('.time-off.cancel');
         });
         // Staff Guide quizzes
         Route::controller(Backend\QuizController::class)->prefix('guide/{article}/quiz')->whereNumber('article')->name('admin.quiz')->group(function () {
@@ -335,6 +339,7 @@ Route::prefix('admin')->group(function () {
             Route::get('scorecards', [Backend\StaffToolsController::class, 'scorecards'])->name('scorecards');
             Route::get('scorecards/{user}', [Backend\StaffToolsController::class, 'scorecard'])->name('scorecards.show');
             Route::get('customers/{customer}/timeline', [Backend\Corral\CorralToolsController::class, 'timeline'])->name('customers.timeline');
+            Route::get('customers/{customer}/combined-statement', [Backend\Corral\OpsToolsController::class, 'statement'])->name('customers.statement');
             Route::post('customers/bulk', [Backend\Corral\CorralToolsController::class, 'bulk'])->name('customers.bulk');
             Route::get('duplicates', [Backend\Corral\CorralToolsController::class, 'duplicates'])->name('duplicates');
             Route::get('do-not-call', [Backend\Corral\CorralToolsController::class, 'dnc'])->name('dnc');
@@ -446,6 +451,13 @@ Route::prefix('admin')->group(function () {
             Route::post('customers/{customer}/bills/{bill}/resend', [Backend\Corral\OpsToolsController::class, 'resendBill'])->name('customers.bill-resend');
             Route::get('service-orders', [Backend\Corral\OpsToolsController::class, 'serviceOrders'])->name('service-orders');
             Route::get('rising-bills', [Backend\Corral\OpsToolsController::class, 'risingBills'])->name('rising-bills');
+            Route::get('fee-answers', [Backend\Corral\BillingDeskController::class, 'feeAnswers'])->name('fee-answers');
+            Route::post('fee-answers', [Backend\Corral\BillingDeskController::class, 'storeFeeAnswer'])->name('fee-answers.store');
+            Route::put('fee-answers/{answer}', [Backend\Corral\BillingDeskController::class, 'storeFeeAnswer'])->name('fee-answers.update');
+            Route::delete('fee-answers/{answer}', [Backend\Corral\BillingDeskController::class, 'destroyFeeAnswer'])->name('fee-answers.destroy');
+            Route::get('failed-payments', [Backend\Corral\BillingDeskController::class, 'failedPayments'])->name('failed-payments');
+            Route::post('failed-payments/{payment}', [Backend\Corral\BillingDeskController::class, 'followUp'])->name('failed-payments.follow-up');
+            Route::post('customers/{customer}/hardship/end', [Backend\Corral\BillingDeskController::class, 'endHardship'])->name('customers.hardship-end');
             Route::get('bulk-notes', [Backend\Corral\FloorToolsController::class, 'bulkNotes'])->name('bulk-notes');
             Route::post('bulk-notes', [Backend\Corral\FloorToolsController::class, 'storeBulkNotes'])->name('bulk-notes.store');
             Route::get('live-board', [Backend\Corral\FloorToolsController::class, 'liveBoard'])->name('live-board');
@@ -579,6 +591,10 @@ Route::prefix('admin')->group(function () {
             Route::get('tickets/{ticket}/files/{attachment}', [Backend\Ranger\TicketController::class, 'attachment'])->whereNumber('attachment')->name('tickets.attachment');
             Route::get('tickets/{ticket}/files/{attachment}/file', [Backend\Ranger\TicketController::class, 'attachmentFile'])->whereNumber('attachment')->name('tickets.attachment.file');
             Route::post('tickets/{ticket}/cancel-manager', [Backend\Ranger\TicketController::class, 'cancelManager'])->name('tickets.cancel-manager');
+            Route::get('macros', [Backend\Ranger\MacroController::class, 'index'])->name('macros');
+            Route::post('macros', [Backend\Ranger\MacroController::class, 'store'])->name('macros.store');
+            Route::put('macros/{macro}', [Backend\Ranger\MacroController::class, 'store'])->name('macros.update');
+            Route::delete('macros/{macro}', [Backend\Ranger\MacroController::class, 'destroy'])->name('macros.destroy');
             Route::get('team', [Backend\Ranger\TeamController::class, 'index'])->name('team');
             Route::get('team/add', [Backend\Ranger\TeamController::class, 'create'])->name('team.create');
             Route::get('team/{agent}', [Backend\Ranger\TeamController::class, 'show'])->whereNumber('agent')->name('team.show');

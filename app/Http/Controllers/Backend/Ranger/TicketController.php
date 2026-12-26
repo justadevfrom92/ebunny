@@ -8,6 +8,7 @@ use App\Models\RangerAgent;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketAttachment;
 use App\Models\SupportTicketMessage;
+use App\Models\TicketMacro;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -113,9 +114,17 @@ class TicketController extends Controller
     {
         $data = $request->validate(['body' => ['required', 'string', 'max:5000'],
             'via' => ['nullable', Rule::in(array_keys(SupportTicketMessage::VIA))], 'direction' => ['nullable', 'in:in,out'], 'minutes' => ['nullable', 'integer', 'min:0', 'max:600'],
-            'status' => ['nullable', Rule::in(['open', 'waiting', 'solved'])]]);
+            'status' => ['nullable', Rule::in(['open', 'waiting', 'solved'])],
+            'macro_id' => ['nullable', 'integer'], 'topic' => ['nullable', Rule::in(array_keys(SupportTicket::TOPICS))]]);
         $this->mayWork($request, $ticket);
         $me = $request->user();
+        // A macro was used: count it, and set the topic it names
+        if (! empty($data['macro_id']) && ($macro = TicketMacro::for($me)->find($data['macro_id']))) {
+            $macro->increment('uses');
+            if (! empty($data['topic']) && $ticket->topic !== $data['topic']) {
+                $ticket->forceFill(['topic' => $data['topic']])->save();
+            }
+        }
         $via = $data['via'] ?? 'portal';
         if ($via === 'email' && $me->signature) {
             $data['body'] = rtrim($data['body'])."\n\n".$me->signature;   // your Email Signature (Account → Settings)

@@ -59,6 +59,10 @@
             <div class="field"><label for="pay_time">Time</label><input id="pay_time" name="pay_time" type="time" value="{{ old('pay_time', '09:00') }}"></div>
           </div>
         </fieldset>
+        @error('confirm_duplicate')
+          <div class="co-card" style="margin-top:16px;border-color:#e0a800" id="dup-pay"><p class="err" style="margin:0 0 8px">{{ $message }}</p>
+            <label class="check"><input type="checkbox" name="confirm_duplicate" value="1"> Yes, make another payment</label></div>
+        @enderror
         <button class="btn" style="margin-top:20px" id="pay-btn">Pay Now</button>
       </form>
     @endif

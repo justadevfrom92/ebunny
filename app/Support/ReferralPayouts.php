@@ -42,7 +42,10 @@ class ReferralPayouts
             $friend->notes()->create(['author' => 'System', 'category' => 'Billing', 'body' => 'Refer-a-Friend: '.$money.' bill credit added. Referred by account '.$referrer->account.', who got '.$money.' too.']);
             $referrer->notes()->create(['author' => 'System', 'category' => 'Billing', 'body' => 'Refer-a-Friend: '.$money.' bill credit added for referring account '.$friend->account.'.']);
 
-            return ReferralPayout::create(['friend_id' => $friend->id, 'referrer_id' => $referrer->id, 'amount' => $amount, 'created_at' => now()]);
+            $payout = ReferralPayout::create(['friend_id' => $friend->id, 'referrer_id' => $referrer->id, 'amount' => $amount, 'created_at' => now()]);
+            ReferralTiers::award($referrer); // a bonus when this friend reaches a tier
+
+            return $payout;
         });
     }
 }

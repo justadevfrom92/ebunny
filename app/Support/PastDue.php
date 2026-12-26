@@ -33,7 +33,10 @@ class PastDue
         $notice = $sent ? Carbon::parse($sent)->startOfDay() : self::dateFor($b, self::stepWith('notice'));
 
         // Not on a disconnect hold day for their ZIP (Caboose → Disconnect Holds): the next day after the hold
-        return DisconnectHold::nextOpenDay($notice->copy()->addDays((int) config('billing.past_due.notice_days')), $b->customer?->zip);
+        $day = DisconnectHold::nextOpenDay($notice->copy()->addDays((int) config('billing.past_due.notice_days')), $b->customer?->zip);
+
+        // Not before a hardship hold on the account ends
+        return $b->customer && Hardship::active($b->customer) && $day->lte($b->customer->hardship_until) ? $b->customer->hardship_until->copy()->addDay() : $day;
     }
 
     private static function stepWith(string $kind): ?string
@@ -72,6 +75,10 @@ class PastDue
         }
         // An active payment arrangement or deferred plan pauses the steps (config billing.past_due.pause_for_payment_plan)
         if (config('billing.past_due.pause_for_payment_plan') && PaymentPlan::where('customer_id', $c->id)->where('status', 'active')->exists()) {
+            return null;
+        }
+        // A hardship hold (Corral, Leads) pauses the steps until it ends
+        if (Hardship::active($c)) {
             return null;
         }
         // An open bill dispute pauses the steps until it's settled (config billing.dispute_days)

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend\Lando;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Support\PlanDueDays;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -17,7 +18,7 @@ class PlanController extends Controller
     {
         $plans = Plan::orderBy('type')->orderBy('term')->orderBy('name')->get();
 
-        return view('backend.lando.plans.index', ['active' => $plans->where('active', true), 'inactive' => $plans->where('active', false)]);
+        return view('backend.lando.plans.index', ['active' => $plans->where('active', true), 'inactive' => $plans->where('active', false), 'dueCheck' => PlanDueDays::check()]);
     }
 
     public function create(): View
@@ -58,6 +59,7 @@ class PlanController extends Controller
             'active' => ['required', 'boolean'],
             'type' => ['required', Rule::in(['Resi', 'Biz'])],
             'term' => ['required', 'integer', 'min:1', 'max:60'],
+            'due_days' => ['nullable', 'integer', 'min:1', 'max:60'],
             'rolloff' => ['required', 'string', 'max:40'],
             'etf' => ['required', 'string', 'max:40'],
             'mrc' => ['required', 'numeric', 'min:0', 'max:999'],

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MaintenanceWindow;
 use App\Models\SiteNotice;
 use App\Support\History;
+use App\Support\OutageTexts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -50,10 +51,12 @@ class SiteNoticeController extends Controller
             'zips' => ['nullable', 'string', 'max:1000', 'regex:/^[\d\s,]*$/'],
         ], ['zips.regex' => 'ZIP codes only (5 digits, or the start of one like 770), separated by commas.', 'link_url.regex' => 'Use a full address (https://…) or a page on this site (/contact-us.html).']);
         SiteNotice::whereNull('ended_at')->update(['ended_at' => now(), 'ended_by' => $request->user()->id]);
-        $n = SiteNotice::create($data + ['created_by' => $request->user()->id]);
+        $texting = $data['tone'] === 'outage' && $request->boolean('text_customers');
+        $n = SiteNotice::create($data + ['created_by' => $request->user()->id, 'text_customers' => $texting]);
         History::record(['model' => 'SiteNotice_model', 'group' => 'Admin Changes', 'record_id' => $n->id, 'action' => 'created', 'summary' => 'Website banner on: '.$n->title]);
+        $sent = $texting ? OutageTexts::send($n) : null;
 
-        return redirect()->route('lando.notice')->with('status', 'The banner is on across the website and My Account.');
+        return redirect()->route('lando.notice')->with('status', 'The banner is on across the website and My Account.'.($texting ? ' Outage text sent to '.number_format($sent).' '.str('customer')->plural($sent).' in the affected ZIPs.' : ''));
     }
 
     // ---------- Maintenance Mode ----------
@@ -87,11 +90,16 @@ class SiteNoticeController extends Controller
 
     public function end(Request $request, SiteNotice $notice): RedirectResponse
     {
+        $cleared = null;
         if (! $notice->ended_at) {
             $notice->update(['ended_at' => now(), 'ended_by' => $request->user()->id]);
             History::record(['model' => 'SiteNotice_model', 'group' => 'Admin Changes', 'record_id' => $notice->id, 'action' => 'updated', 'summary' => 'Website banner off: '.$notice->title]);
+            // The all-clear text to the customers who got the outage text (unless it's not over, e.g. it's being replaced)
+            if ($notice->text_customers && $request->boolean('all_clear', true)) {
+                $cleared = OutageTexts::allClear($notice);
+            }
         }
 
-        return redirect()->route('lando.notice')->with('status', 'The banner is off.');
+        return redirect()->route('lando.notice')->with('status', 'The banner is off.'.($cleared !== null ? ' All-clear text sent to '.number_format($cleared).' '.str('customer')->plural($cleared).'.' : ''));
     }
 }

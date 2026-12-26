@@ -50,6 +50,7 @@
         @endforeach</tbody>
         <tfoot><tr><td colspan="3"><b>Total</b></td><td class="num"><b>${{ number_format($properties->sum('balance'), 2) }}</b></td><td colspan="2"></td></tr></tfoot>
       </table></div>
+      <p style="margin:12px 0 0"><a class="pdf-link" href="{{ route('myaccount.statement') }}" target="_blank" rel="noopener">@include('frontend.myaccount._pdf-icon') Combined Statement (all {{ $properties->count() }})</a></p>
     </div>
   @endif
   <div class="ma-row">
