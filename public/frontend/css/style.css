@@ -65,8 +65,8 @@ ul, ol { list-style: none; }
   letter-spacing: .04em;
   font-size: .9rem;
   padding: 14px 22px;
-  border: 2px solid var(--red);
-  background: var(--red);
+  border: 2px solid var(--cyan);
+  background: var(--cyan);
   color: var(--white);
   border-radius: var(--radius);
   cursor: pointer;
@@ -79,12 +79,20 @@ ul, ol { list-style: none; }
   border-right: 3px solid currentColor;
   transform: rotate(45deg);
 }
-.btn:hover { background: transparent; color: var(--red); }
+.btn:hover { background: transparent; color: var(--cyan); }
 .section-navy .btn:hover, .hero .btn:hover { color: var(--white); border-color: var(--white); }
 .btn-outline { background: transparent; color: var(--navy); border-color: var(--cyan); }
 .btn-outline:hover { background: var(--cyan); color: var(--white); }
 .btn-white { background: transparent; border-color: var(--white); color: var(--white); }
 .btn-white:hover { background: var(--white); color: var(--navy) !important; }
+/* Plans stay as they were: Sign Up on a plan card is red */
+.plan .btn:not(.btn-outline) { background: var(--red); border-color: var(--red); }
+.plan .btn:not(.btn-outline):hover { background: transparent; color: var(--red); }
+/* Home: Build Your Own is white with dark blue text; light blue with white text on hover */
+.hero .btn-white { background: var(--white); border-color: var(--white); color: var(--navy); }
+.hero .btn-white:hover { background: var(--cyan); border-color: var(--cyan); color: var(--white) !important; }
+/* Home: View Plans (in the white ZIP card) goes dark blue on hover instead of disappearing */
+.zip-card .btn:hover { background: var(--navy); border-color: var(--navy); color: var(--white); }
 .btn-block { width: 100%; justify-content: center; }
 
 /* ---------- Header ---------- */
@@ -116,7 +124,7 @@ ul, ol { list-style: none; }
 }
 .nav > a:hover::after, .nav > a.active::after { right: 0; }
 .nav .btn { padding: 10px 18px; color: var(--white); }
-.nav .btn:hover { color: var(--red); }
+.nav .btn:hover { color: var(--cyan); }
 .nav .btn::after { display: none; }
 .nav-account { display: inline-flex; align-items: center; gap: 6px; }
 /* Sign Out in the header, shown while a customer is signed in to My Account */
@@ -181,7 +189,7 @@ ul, ol { list-style: none; }
   border-radius: 10px;
   padding: 34px;
   box-shadow: 0 25px 60px rgba(0, 0, 0, .3);
-  border-top: 6px solid var(--red);
+  border-top: 6px solid var(--cyan);
 }
 .zip-card h2 { font-size: 1.6rem; margin-bottom: 8px; }
 .zip-card p { font-size: .98rem; color: var(--slate); margin-bottom: 20px; }
@@ -311,14 +319,15 @@ ul, ol { list-style: none; }
 .article-art svg { width: 60px; height: 60px; }
 .article-body { padding: 24px; flex: 1; display: flex; flex-direction: column; }
 .article-body h3 { font-size: 1.1rem; }
-.article-body a.more { margin-top: auto; font-weight: 800; color: var(--red); font-family: var(--font-display); font-size: .85rem; text-transform: uppercase; }
+.article-body a.more { margin-top: auto; font-weight: 800; color: var(--cyan); font-family: var(--font-display); font-size: .85rem; text-transform: uppercase; }
 .article-body a.more:hover { color: var(--cyan); }
 
 /* CTA band */
-.cta-band { background: var(--red); color: var(--white); padding: 50px 0; }
+.cta-band { background: var(--navy); color: var(--white); padding: 50px 0; }
 .cta-band .wrap { display: flex; justify-content: space-between; align-items: center; gap: 30px; flex-wrap: wrap; }
 .cta-band h2 { color: var(--white); margin: 0; }
-.cta-band .btn { background: var(--white); color: var(--red); border-color: var(--white); }
+.cta-band .btn { background: var(--cyan); color: var(--white); border-color: var(--cyan); }
+.cta-band .btn:hover { background: transparent; color: var(--white); border-color: var(--white); }
 .cta-band .btn:hover { background: transparent; color: var(--white); }
 
 /* ---------- Page banner ---------- */
@@ -343,7 +352,7 @@ ul, ol { list-style: none; }
   transition: .25s;
 }
 .steps li.active { color: var(--navy); }
-.steps li.active .dot { border-color: var(--red); color: var(--red); }
+.steps li.active .dot { border-color: var(--cyan); color: var(--cyan); }
 .steps li.done .dot { background: var(--cyan); border-color: var(--cyan); color: var(--white); }
 
 .byop { display: grid; grid-template-columns: 1fr 340px; gap: 40px; align-items: start; }
@@ -352,7 +361,7 @@ ul, ol { list-style: none; }
 .byop-tab.on { display: block; animation: fade .3s; }
 @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .range-wrap { margin: 24px 0 34px; }
-.range-wrap input[type=range] { width: 100%; accent-color: var(--red); height: 6px; }
+.range-wrap input[type=range] { width: 100%; accent-color: var(--cyan); height: 6px; }
 .range-labels { display: flex; justify-content: space-between; font-size: .8rem; color: var(--grey); margin-top: 6px; }
 .range-value { font: 900 2rem var(--font-display); color: var(--navy); }
 .opt {
@@ -361,11 +370,11 @@ ul, ol { list-style: none; }
   cursor: pointer; transition: .2s;
 }
 .opt:hover { border-color: var(--cyan); }
-.opt input { margin-top: 4px; width: 20px; height: 20px; accent-color: var(--red); flex: none; }
+.opt input { margin-top: 4px; width: 20px; height: 20px; accent-color: var(--cyan); flex: none; }
 .opt strong { display: block; color: var(--navy); font-family: var(--font-display); }
 .opt small { color: var(--slate); font-size: .9rem; }
 .opt .price { margin-left: auto; font-weight: 800; color: var(--cyan); white-space: nowrap; }
-.opt:has(input:checked) { border-color: var(--red); background: #fff8f8; }
+.opt:has(input:checked) { border-color: var(--cyan); background: #eef9fe; }
 .byop-nav { display: flex; justify-content: space-between; margin-top: 30px; gap: 12px; }
 .summary { position: sticky; top: 100px; background: var(--navy); color: var(--white); border-radius: 10px; padding: 30px; }
 .summary h3 { color: var(--white); }
@@ -384,7 +393,7 @@ ul, ol { list-style: none; }
   display: flex; justify-content: space-between; gap: 20px;
 }
 .faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: '+'; color: var(--red); font-size: 1.5rem; line-height: 1; transition: transform .2s; }
+.faq summary::after { content: '+'; color: var(--cyan); font-size: 1.5rem; line-height: 1; transition: transform .2s; }
 .faq details[open] summary::after { transform: rotate(45deg); }
 .faq details p { margin: 14px 0 0; color: var(--slate); }
 
@@ -393,7 +402,7 @@ ul, ol { list-style: none; }
 .contact-card { background: var(--sky); border-radius: 10px; padding: 26px; margin-bottom: 18px; border-left: 5px solid var(--cyan); }
 .contact-card h3 { margin-bottom: 6px; font-size: 1.1rem; }
 .contact-card p { margin: 0; }
-.contact-card a { color: var(--red); font-weight: 800; }
+.contact-card a { color: var(--cyan); font-weight: 800; }
 textarea { width: 100%; font: inherit; padding: 14px 16px; border: 2px solid var(--line); border-radius: var(--radius); min-height: 140px; resize: vertical; outline: none; }
 textarea:focus { border-color: var(--cyan); }
 .form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -427,7 +436,7 @@ textarea:focus { border-color: var(--cyan); }
 .admin-btn:hover, .admin-btn:focus-visible { background: var(--cyan); border-color: var(--cyan); outline: none; }
 .modal-bg { position: fixed; inset: 0; z-index: 200; background: rgba(10, 23, 48, .6); display: grid; place-items: center; padding: 16px; }
 .modal {
-  background: var(--white); border-radius: 10px; border-top: 6px solid var(--red);
+  background: var(--white); border-radius: 10px; border-top: 6px solid var(--cyan);
   width: 100%; max-width: 420px; padding: 30px; box-shadow: 0 25px 60px rgba(0,0,0,.35);
   display: flex; flex-direction: column; gap: 14px;
 }
@@ -740,7 +749,7 @@ fieldset.field { border: 0; padding: 0; }
 
 /* My Account: phones and tablets show the whole account menu (no scroll box) */
 /* View PDF on View Bills and message pages */
-.pdf-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; color: var(--red); }
+.pdf-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; color: var(--cyan); }
 .pdf-link:hover { text-decoration: none; color: var(--navy); } .pdf-icon { flex-shrink: 0; }
 /* Message Center */
 .msg-link { color: var(--navy); } .msg-list small { color: var(--grey); }
@@ -837,7 +846,7 @@ fieldset.field { border: 0; padding: 0; }
 /* Header: logo · main menu · My Account and Sign Out · cart (icon and text) on the far right */
 .nav-panel { display: flex; align-items: center; gap: 28px; margin-left: auto; }
 .nav-actions { display: flex; align-items: center; gap: 10px; }
-.nav-actions .btn { padding: 10px 18px; color: var(--white); white-space: nowrap; } .nav-actions .btn:hover { color: var(--red); } .nav-actions .btn::after { display: none; }
+.nav-actions .btn { padding: 10px 18px; color: var(--white); white-space: nowrap; } .nav-actions .btn:hover { color: var(--cyan); } .nav-actions .btn::after { display: none; }
 .nav-actions .nav-out button { display: inline-flex; align-items: center; gap: 8px; background: var(--navy); color: var(--white); border: 2px solid var(--navy); border-radius: var(--radius); padding: 10px 18px; font: 700 .85rem var(--font-display); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
 .nav-actions .nav-out button:hover, .nav-actions .nav-out button:focus-visible { background: var(--white); color: var(--navy); }
 .nav-actions .nav-out svg { width: 16px; height: 16px; }
@@ -930,7 +939,7 @@ fieldset.field { border: 0; padding: 0; }
 
 /* Compare plans: the checkbox on each card, the bar at the bottom, and the side-by-side view */
 .plan-compare { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; font-weight: 700; color: var(--navy); cursor: pointer; }
-.plan-compare input { width: 18px; height: 18px; accent-color: var(--red); }
+.plan-compare input { width: 18px; height: 18px; accent-color: var(--cyan); }
 .compare-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; background: var(--navy); color: #fff; box-shadow: 0 -6px 24px rgba(0,0,0,.25); }
 .compare-bar[hidden] { display: none; }
 .compare-bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 12px; padding-bottom: 12px; }
@@ -968,8 +977,8 @@ body.compare-open { overflow: hidden; }
 .move-steps { margin-bottom: 28px; list-style: none; padding: 0; }
 .move-steps li::before { content: none; }   /* the circle already shows the number */
 .move-choice { display: flex; gap: 12px; align-items: flex-start; border: 2px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 12px; cursor: pointer; }
-.move-choice:has(input:checked) { border-color: var(--red); }
-.move-choice input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--red); }
+.move-choice:has(input:checked) { border-color: var(--cyan); }
+.move-choice input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--cyan); }
 .move-choice b { display: block; color: var(--navy); }
 .move-choice small { color: var(--grey); font-size: .9rem; }
 .move-review { display: grid; grid-template-columns: 160px 1fr; gap: 12px 16px; margin: 0 0 20px; }
@@ -1074,3 +1083,12 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 @media (max-width: 1180px) { .order-track { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 640px) { .order-track { grid-template-columns: 1fr 1fr; } }
 .sp-reply-by { margin: -4px 0 14px; padding: 10px 14px; border-radius: 10px; background: #eef8fd; color: #0b4a6e; font-size: .95rem; }
+
+/* Every other checkbox and radio on the website is blue */
+input[type=checkbox], input[type=radio] { accent-color: var(--cyan); }
+/* Home: See All Plans is dark blue, Plan Details light blue, both with white text.
+   On hover the fill clears; the text turns blue so it can still be read on the light background. */
+.plans-head .btn-outline { background: var(--navy); border-color: var(--navy); color: var(--white); }
+.plans-head .btn-outline:hover { background: transparent; border-color: var(--navy); color: var(--navy); }
+.plan .plan-details { background: var(--cyan); border-color: var(--cyan); color: var(--white); }
+.plan .plan-details:hover { background: transparent; border-color: var(--cyan); color: var(--navy); }
