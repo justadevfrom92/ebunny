@@ -11,6 +11,6 @@
     <p class="shop-blurb">{{ $p['blurb'] }}</p>
     <p class="shop-price-row"><strong>{{ $p['price'] > 0 ? '$'.number_format($p['price'], 2) : 'Free' }}</strong>@if ($p['was'])<s>${{ number_format($p['was'], 2) }}</s>@endif</p>
     <p class="shop-meta">@if ($p['stars'])<span class="shop-earn">Earn {{ number_format($p['stars']) }} ★</span>@endif<span @class(['shop-stock', 'out' => ! $p['stock']])>{{ $p['stock'] ? 'In stock' : 'Out of stock' }}</span></p>
-    <button type="button" class="btn btn-block shop-add" data-sku="{{ $p['sku'] }}" @disabled(! $p['stock'])>{{ $p['stock'] ? 'Add to Cart' : 'Sold Out' }}</button>
+    <button type="button" class="btn btn-blue btn-block shop-add" data-sku="{{ $p['sku'] }}" @disabled(! $p['stock'])>{{ $p['stock'] ? 'Add to Cart' : 'Sold Out' }}</button>
   </div>
 </article>

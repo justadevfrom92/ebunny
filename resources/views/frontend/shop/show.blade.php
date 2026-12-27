@@ -22,7 +22,7 @@
           @if ($p['cat'] !== 'protection' && $p['price'] > 0)
             <div class="field pd-qty"><label for="qty">Qty</label><input id="qty" type="number" min="1" max="10" value="1" inputmode="numeric"></div>
           @endif
-          <button type="button" class="btn shop-add" data-sku="{{ $p['sku'] }}" data-qty="qty" @disabled(! $p['stock'])>{{ $p['stock'] ? ($p['cat'] === 'protection' ? 'Add to My Account' : 'Add to Cart') : 'Sold Out' }}</button>
+          <button type="button" class="btn btn-blue shop-add" data-sku="{{ $p['sku'] }}" data-qty="qty" @disabled(! $p['stock'])>{{ $p['stock'] ? ($p['cat'] === 'protection' ? 'Add to My Account' : 'Add to Cart') : 'Sold Out' }}</button>
         </div>
         <ul class="pd-perks"><li>{{ $details['delivery'] }}</li><li>{{ $details['warranty'] }}</li><li>Questions? Call <a href="tel:{{ preg_replace('/[^\d+]/', '', config('brand.phone')) }}">{{ config('brand.phone') }}</a></li></ul>
       </div>
