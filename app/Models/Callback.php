@@ -17,7 +17,7 @@ class Callback extends Model
 
     protected function casts(): array
     {
-        return ['claimed_at' => 'datetime', 'overdue_alerted_at' => 'datetime', 'call_at' => 'datetime', 'done_at' => 'datetime'];
+        return ['claimed_at' => 'datetime', 'overdue_alerted_at' => 'datetime', 'call_at' => 'datetime', 'call_until' => 'datetime', 'done_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo
@@ -38,7 +38,10 @@ class Callback extends Model
     /** Open and past the promised time by more than config corral.callbacks.overdue_minutes */
     public function scopeOverdue(Builder $q): Builder
     {
-        return $q->open()->where('call_at', '<', now()->subMinutes((int) config('corral.callbacks.overdue_minutes')));
+        // A window (My Account) is late once its end has passed; an exact time once it's this many minutes past
+        $late = now()->subMinutes((int) config('corral.callbacks.overdue_minutes'));
+
+        return $q->open()->where(fn ($w) => $w->where(fn ($x) => $x->whereNull('call_until')->where('call_at', '<', $late))->orWhere(fn ($x) => $x->whereNotNull('call_until')->where('call_until', '<', now())));
     }
 
     public function doneBy(): BelongsTo
@@ -65,7 +68,29 @@ class Callback extends Model
     /** "Mon 12/8 at 10:30 AM Central" */
     public function whenLabel(): string
     {
-        return $this->call_at->copy()->setTimezone(self::tz())->format('D n/j \a\t g:i A').' Central';
+        $at = $this->call_at->copy()->setTimezone(self::tz());
+
+        return $this->call_until
+            ? $at->format('D n/j').' between '.$at->format('g:i A').' and '.$this->call_until->copy()->setTimezone(self::tz())->format('g:i A').' Central'
+            : $at->format('D n/j \a\t g:i A').' Central';
+    }
+
+    /** Call back windows on a day for My Account, ["10:00" => "10:00 AM – 12:00 PM"], skipping ones ending within 30 minutes */
+    public static function windows(?string $day = null): Collection
+    {
+        $cfg = config('corral.callbacks');
+        $len = (int) $cfg['window_minutes'];
+        $out = collect();
+        for ($m = $cfg['start'] * 60; $m + $len <= $cfg['end'] * 60; $m += $len) {
+            $t = sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
+            $e = sprintf('%02d:%02d', intdiv($m + $len, 60), ($m + $len) % 60);
+            if ($day && Carbon::parse($day.' '.$e, self::tz())->lt(now()->addMinutes(30))) {
+                continue;
+            }
+            $out[$t] = Carbon::parse('2001-01-01 '.$t)->format('g:i A').' – '.Carbon::parse('2001-01-01 '.$e)->format('g:i A');
+        }
+
+        return $out;
     }
 
     /** Days that can be booked: [Y-m-d => "Mon, Dec 8"] (business days from tomorrow, or today if slots remain) */
@@ -75,7 +100,7 @@ class Callback extends Model
         $out = [];
         $d = now(self::tz())->startOfDay();
         for ($i = 0; $i <= $cfg['ahead']; $i++, $d->addDay()) {
-            if (in_array($d->dayOfWeekIso, $cfg['days'], true) && ! Holiday::whereDate('date', $d->toDateString())->exists() && self::slots($d->toDateString())->isNotEmpty()) {
+            if (in_array($d->dayOfWeekIso, $cfg['days'], true) && ! Holiday::whereDate('date', $d->toDateString())->exists() && (self::slots($d->toDateString())->isNotEmpty() || self::windows($d->toDateString())->isNotEmpty())) {
                 $out[$d->toDateString()] = $d->format('D, M j');
             }
         }

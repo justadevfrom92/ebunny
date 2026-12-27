@@ -24,10 +24,14 @@ class CustomerDocument
         $money = fn ($v) => '$'.number_format((float) $v, 2);
         $date = fn ($d) => $d ? $d->format($es ? 'j/n/Y' : 'n/j/Y') : '—';
 
+        // The EFL's average prices: the customer's plan in their utility area at today's rates (was fixed sample numbers)
+        $live = $c->plan && $c->market_id ? EflCheck::live($c->plan, (int) $c->market_id) : null;
+        $cent = fn ($k) => $live ? number_format($live[$k], 1).'¢' : '—';
+
         return match ($file->kind) {
             'efl' => ['title' => $es ? 'Etiqueta de Datos de Electricidad' : 'Electricity Facts Label',
                 'paragraphs' => [$es ? "Plan: {$plan}. Precio promedio por kWh según su uso mensual:" : "Plan: {$plan}. Average price per kWh at your monthly usage:"],
-                'rows' => [($es ? 'Uso de 500 kWh' : '500 kWh use') => '18.4¢', ($es ? 'Uso de 1,000 kWh' : '1,000 kWh use') => '15.9¢', ($es ? 'Uso de 2,000 kWh' : '2,000 kWh use') => '15.1¢',
+                'rows' => [($es ? 'Uso de 500 kWh' : '500 kWh use') => $cent(500), ($es ? 'Uso de 1,000 kWh' : '1,000 kWh use') => $cent(1000), ($es ? 'Uso de 2,000 kWh' : '2,000 kWh use') => $cent(2000),
                     ($es ? 'Plazo' : 'Term') => ($c->plan?->term ?? 12).($es ? ' meses' : ' months'), ($es ? 'Cargo por cancelación' : 'Cancellation fee') => $money($c->plan?->etf ?? 150)]],
             'yrac' => ['title' => $es ? 'Sus Derechos como Cliente' : 'Your Rights as a Customer',
                 'paragraphs' => $es

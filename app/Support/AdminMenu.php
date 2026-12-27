@@ -18,6 +18,7 @@ use App\Models\MeterPhoto;
 use App\Models\PaymentPlan;
 use App\Models\Refund;
 use App\Models\ReportRun;
+use App\Models\SignupReview;
 use App\Models\SiteNotice;
 use App\Models\StarEntry;
 use App\Models\SupportTicket;
@@ -165,6 +166,8 @@ class AdminMenu
             $key === 'callbacks_due' => Callback::due()->count(),
             $key === 'meter_photos_new' => MeterPhoto::where('status', 'new')->count(),
             $key === 'service_orders_stuck' => ServiceOrder::stuckCount(),
+            $key === 'signup_reviews_open' => SignupReview::where('status', 'open')->count(),
+            $key === 'efl_mismatches' => EflCheck::rows()->where('status', 'mismatch')->count(),
             $key === 'bills_bounced' => BillDelivery::bounced(60)->count(),
             $key === 'disputes_open' => BillDispute::where('status', 'open')->count(),
             $key === 'plans_missed' => PaymentPlan::where('status', 'missed')->count(),
@@ -189,6 +192,7 @@ class AdminMenu
         return ($u->hasPerm('ranger') ? SupportTicket::active()->where('assigned_to', $u->id)->count() : 0)
             + ($u->hasPerm('corral') ? CrmActivity::where('user_id', $u->id)->whereNotNull('due_on')->whereNull('done_at')->where('due_on', '<=', today())->count() : 0)
             + ($u->hasPerm('corral') && $u->isLead() ? LeadApproval::pending()->count() : 0)
+            + ($u->hasPerm('corral') ? Callback::due()->where('claimed_by', $u->id)->count() : 0)
             + HandoffNote::for($u)->count();
     }
 

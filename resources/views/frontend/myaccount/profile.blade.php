@@ -13,6 +13,14 @@
       <div class="field"><label for="phone_type">Phone Type</label><select id="phone_type" name="phone_type">@foreach (['mobile' => 'Mobile', 'landline' => 'Landline', 'voip' => 'Internet / VoIP'] as $v => $l)<option value="{{ $v }}" @selected(old('phone_type', $c->phone_type) === $v)>{{ $l }}</option>@endforeach</select></div>
       <div class="field"><label for="language">Language</label><select id="language" name="language">@foreach (['English', 'Spanish'] as $l)<option @selected(old('language', $c->language) === $l)>{{ $l }}</option>@endforeach</select></div>
     </div>
+    @if (\App\Models\RewardRule::stars('birthday'))
+    <div class="form-2" style="margin-top:16px">
+      <div class="field"><label for="birth_month">Birthday Month (optional)</label><select id="birth_month" name="birth_month"><option value="">—</option>@foreach (range(1, 12) as $m)<option value="{{ $m }}" @selected((int) old('birth_month', $c->birth_month) === $m)>{{ \Illuminate\Support\Carbon::create(2024, $m, 1)->locale(app()->getLocale())->translatedFormat('F') }}</option>@endforeach</select></div>
+      <div class="field"><label for="birth_day">Day</label><select id="birth_day" name="birth_day"><option value="">—</option>@foreach (range(1, 31) as $d)<option value="{{ $d }}" @selected((int) old('birth_day', $c->birth_day) === $d)>{{ $d }}</option>@endforeach</select></div>
+    </div>
+    <p class="muted-text" style="margin:6px 0 0">Get {{ (int) \App\Models\RewardRule::stars('birthday')->stars }} {{ config('brand.rewards') }} stars on your birthday. We only keep the month and day.</p>
+    @foreach (['birth_month', 'birth_day'] as $f)@error($f)<p class="err">{{ $message }}</p>@enderror @endforeach
+    @endif
     <h3 style="margin-top:20px">Billing Address</h3>
     <div class="field"><label for="billing_street">Street</label><input id="billing_street" name="billing_street" required value="{{ old('billing_street', $c->billing_street ?? $c->address) }}"></div>
     <div class="form-3" style="margin-top:16px">
@@ -113,12 +121,14 @@
   <div class="co-card" style="margin-top:20px"><h3>Authorized Users</h3>
     <p class="muted-text">People who may call about this account.</p>
     @forelse ($c->authorized_users ?? [] as $i => $u)
-      <div class="ma-line"><span>{{ $u['name'] }} · {{ $u['phone'] }}</span><form method="post" action="{{ route('myaccount.authorized.remove', $i) }}">@csrf @method('delete')<button class="link">Remove</button></form></div>
+      <div class="ma-line"><span>{{ $u['name'] }}@if (! empty($u['relationship'])) <small>({{ $u['relationship'] }})</small>@endif · {{ $u['phone'] }}</span><form method="post" action="{{ route('myaccount.authorized.remove', $i) }}">@csrf @method('delete')<button class="link">Remove</button></form></div>
     @empty <p>None.</p> @endforelse
     <form method="post" action="{{ route('myaccount.authorized.store') }}" class="form-3" style="margin-top:12px">@csrf
       <div class="field"><label for="au-name">Name</label><input id="au-name" name="name" required></div>
-      <div class="field"><label for="au-phone">Phone</label><input id="au-phone" name="phone" required></div>
+      <div class="field"><label for="au-phone">Phone</label><input id="au-phone" name="phone" type="tel" required></div>
+      <div class="field"><label for="au-rel">Relationship (optional)</label><select id="au-rel" name="relationship"><option value="">—</option>@foreach (config('corral.authorized_relationships') as $r)<option>{{ $r }}</option>@endforeach</select></div>
       <div class="field" style="align-self:end"><button class="btn btn-outline btn-block">Add</button></div>
+      @if ($errors->hasAny(['name', 'phone', 'relationship']))<p class="site-alert" role="alert" style="grid-column:1/-1">{{ $errors->first('name') ?: ($errors->first('phone') ?: $errors->first('relationship')) }}</p>@endif
     </form>
   </div>
 

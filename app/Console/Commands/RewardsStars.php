@@ -52,6 +52,20 @@ class RewardsStars extends TrackedCommand
 
         Customer::whereIn('id', StarEntry::where('created_at', '>=', now()->subMinutes(5))->pluck('customer_id'))->get()->each->syncStars();
 
+        // Birthday (month and day the customer gave in My Account) and each year since service started
+        $today = today('America/Chicago');
+        if ($rule = RewardRule::stars('birthday')) {
+            $onFlow->where('birth_month', $today->month)->where('birth_day', $today->day)->each(fn ($c) => $give($c, $rule->label.' '.$today->year, $rule->stars));
+        }
+        if ($rule = RewardRule::stars('anniversary')) {
+            $onFlow->each(function ($c) use ($give, $rule, $today) {
+                $start = $c->actual_start ?? $c->start_date;
+                if ($start && $start->month === $today->month && $start->day === $today->day && ($years = $start->diffInYears($today)) >= 1) {
+                    $give($c, $rule->label.': '.(int) $years.' '.str('year')->plural((int) $years), $rule->stars);
+                }
+            });
+        }
+
         return ['OK', 'Awarded '.$awarded.' star entries'];
     }
 }

@@ -312,6 +312,7 @@ Route::prefix('admin')->group(function () {
             Route::post('customers/{customer}/bookmark', [Backend\Corral\CustomerController::class, 'bookmark'])->name('customers.bookmark');
             Route::post('customers/{customer}/notes', [Backend\Corral\CustomerController::class, 'addNote'])->name('customers.notes');
             Route::post('customers/{customer}/watch', [Backend\Corral\CustomerController::class, 'watch'])->name('customers.watch');
+            Route::post('customers/{customer}/here', [Backend\Corral\CustomerController::class, 'here'])->name('customers.here');
             Route::post('notes/{note}/pin', [Backend\Corral\CustomerToolsController::class, 'pin'])->name('notes.pin');
             Route::get('notes', [Backend\Corral\CorralToolsController::class, 'notes'])->name('notes.search');
             Route::get('plan-expiry', [Backend\Corral\CorralToolsController::class, 'expiry'])->name('plan-expiry');
@@ -325,6 +326,8 @@ Route::prefix('admin')->group(function () {
                 Route::get('meter-photos/{photo}/image', 'image')->name('meter-photos.image');
                 Route::post('meter-photos/{photo}', 'review')->name('meter-photos.review');
             });
+            Route::get('signup-review', [Backend\Corral\SignupReviewController::class, 'index'])->name('signup-reviews');
+            Route::post('signup-review/{review}', [Backend\Corral\SignupReviewController::class, 'decide'])->name('signup-reviews.decide');
             Route::get('bill-disputes', [Backend\Corral\DisputeController::class, 'index'])->name('disputes');
             Route::get('bill-disputes/{dispute}', [Backend\Corral\DisputeController::class, 'show'])->name('disputes.show');
             Route::post('bill-disputes/{dispute}', [Backend\Corral\DisputeController::class, 'resolve'])->name('disputes.resolve');
@@ -359,6 +362,7 @@ Route::prefix('admin')->group(function () {
             Route::delete('do-not-call/{number}', [Backend\Corral\CorralToolsController::class, 'dncDestroy'])->name('dnc.destroy');
             Route::post('work-items/{item}/assign', [Backend\Corral\CorralToolsController::class, 'assign'])->name('queues.assign');
             Route::post('customers/{customer}/tags', [Backend\Corral\CustomerToolsController::class, 'addTag'])->name('customers.tags.add');
+            Route::post('customers/{customer}/attempts', [Backend\Corral\CustomerToolsController::class, 'attempt'])->name('customers.attempts');
             Route::delete('tags/{tag}', [Backend\Corral\CustomerToolsController::class, 'removeTag'])->name('tags.remove');
             Route::post('saved-searches', [Backend\Corral\CustomerToolsController::class, 'saveSearch'])->name('searches.store');
             Route::delete('saved-searches/{search}', [Backend\Corral\CustomerToolsController::class, 'deleteSearch'])->name('searches.destroy');
@@ -571,6 +575,9 @@ Route::prefix('admin')->group(function () {
             Route::post('rates/imports/{import}/confirm', [Backend\Astro\RateImportController::class, 'confirm'])->name('rates.imports.confirm');
             Route::post('rates/imports/{import}/discard', [Backend\Astro\RateImportController::class, 'discard'])->name('rates.imports.discard');
             Route::get('fees', [Backend\Lando\FeeController::class, 'index'])->name('fees.index');
+            Route::get('efl-check', [Backend\Lando\EflPriceController::class, 'index'])->name('efl.index');
+            Route::get('efl-check/{plan}/{market}', [Backend\Lando\EflPriceController::class, 'edit'])->name('efl.edit');
+            Route::put('efl-check/{plan}/{market}', [Backend\Lando\EflPriceController::class, 'update'])->name('efl.update');
             Route::put('fees', [Backend\Lando\FeeController::class, 'update'])->name('fees.update');
             $dataTables();
             Route::get('terms', [Backend\Astro\PricingController::class, 'terms'])->name('terms.edit');
@@ -692,6 +699,9 @@ Route::prefix('admin')->group(function () {
             Route::get('paperless', [Backend\Caboose\DisconnectHoldController::class, 'paperless'])->name('paperless');
             Route::get('money-audit', [Backend\Caboose\MoneyAuditController::class, 'index'])->name('money-audit');
             Route::get('daily-cash', [Backend\Caboose\CashReportController::class, 'index'])->name('cash');
+            Route::get('late-fees', [Backend\Caboose\LateFeeController::class, 'index'])->name('late-fees');
+            Route::get('late-fees/skips.csv', [Backend\Caboose\LateFeeController::class, 'export'])->name('late-fees.export');
+            Route::post('late-fees/{customer}/skip', [Backend\Caboose\LateFeeController::class, 'skip'])->name('late-fees.skip');
             Route::post('daily-cash/email', [Backend\Caboose\CashReportController::class, 'subscribe'])->name('cash.subscribe');
             Route::get('early-cancels', [Backend\Caboose\SourceRoiController::class, 'earlyCancels'])->name('early-cancels');
             Route::get('source-roi', [Backend\Caboose\SourceRoiController::class, 'index'])->name('source-roi');

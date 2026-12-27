@@ -10,7 +10,8 @@
                 <td class="mono">{{ $j['command'] }}</td><td class="mono">{{ $j['schedule'] }}</td>
                 <td class="nowrap">@if ($j['last'])<a href="{{ route('sheriff.jobs.show', $j['last']) }}">#{{ $j['last']->id }}</a> · {{ $j['last']->started_at->format('n/j/Y g:i A') }}@else Never @endif</td>
                 <td class="num">{{ $j['last']?->duration_ms !== null && $j['last'] ? number_format($j['last']->duration_ms / 1000, 1).'s' : '—' }}</td>
-                <td>@if ($s)@include('backend.partials.pill', ['text' => $s, 'tone' => ['OK' => 'ok', 'Warning' => 'warn', 'Failed' => 'bad', 'Skipped' => 'warn', 'Running' => 'info'][$s] ?? ''])@endif</td>
+                <td>@if ($s)@include('backend.partials.pill', ['text' => $s, 'tone' => ['OK' => 'ok', 'Warning' => 'warn', 'Failed' => 'bad', 'Skipped' => 'warn', 'Running' => 'info'][$s] ?? ''])@endif
+                    @if ($j['missed'])<div style="margin-top:4px">@include('backend.partials.pill', ['text' => 'Missed', 'tone' => 'bad'])<div class="help">Due {{ $j['missed']->copy()->setTimezone('America/Chicago')->format('n/j g:i A') }} Central</div></div>@endif</td>
                 <td><form method="post" action="{{ route('sheriff.jobs.run') }}" class="inline">@csrf<input type="hidden" name="command" value="{{ $j['command'] }}"><button class="btn sm ghost">Run Now</button></form></td></tr>
         @endforeach</tbody>
     </table></div></div>

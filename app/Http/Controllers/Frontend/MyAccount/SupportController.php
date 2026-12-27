@@ -56,7 +56,7 @@ class SupportController extends Controller
         $c = $this->c($request);
         $data = $request->validate([
             'day' => ['required', Rule::in(array_keys(Callback::days()))],
-            'time' => ['required', 'date_format:H:i'],
+            'window' => ['required', 'date_format:H:i'],
             'reason' => ['required', Rule::in(config('corral.callbacks.reasons'))],
             'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9 ()+.-]{10,}$/'],
             'details' => ['nullable', 'string', 'max:500'],

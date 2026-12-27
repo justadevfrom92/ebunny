@@ -8,6 +8,10 @@ class SendOrders extends TrackedCommand
 
     protected $description = 'Send submitted orders to the utility';
 
+    /**
+     * When the utility connection is built: skip any account where SignupReview::holds($customer) is true
+     * (Corral → Sign-up Review), and any marked "Not sending" there.
+     */
     protected function work(): array
     {
         return $this->needsIntegration('utilibill', 'Send submitted orders to the utility');

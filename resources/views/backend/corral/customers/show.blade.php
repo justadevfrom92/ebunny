@@ -33,6 +33,8 @@
         </form>
     </div>
 
+    @php $alsoHere = \App\Support\AccountPresence::here($c, auth()->user()); @endphp
+    <div class="alert info" id="also-here" data-here="{{ route('corral.customers.here', $c) }}" @if (! $alsoHere) hidden @endif><b>Also on this account now:</b> <span>{{ \App\Support\AccountPresence::label($alsoHere) }}</span>. Check with them before calling or changing anything.</div>
     @if ($coworkerOwner = \App\Support\CoworkerAccounts::owner($c))
         <div class="alert warn"><b>Coworker's account:</b> this is {{ $coworkerOwner->is(auth()->user()) ? 'your own' : $coworkerOwner->name.'\'s' }} customer account. Each visit is logged with their name for Leads.</div>
     @endif
@@ -219,7 +221,7 @@
                 <dt>Username</dt><dd>{{ $c->username ?? '—' }} <a href="{{ route('corral.customers.action', [$c, 'reset-login']) }}">[ reset ]</a></dd>
                 <dt>Linked Accounts</dt><dd>{{ collect($c->linked_accounts)->implode(', ') ?: '(none)' }}@if ($c->properties()->count() > 1) · <a href="{{ route('corral.customers.statement', $c) }}" target="_blank" rel="noopener">Combined statement</a>@endif</dd>
                 <dt>Authorized Users</dt><dd>
-                    @forelse ($c->authorized_users ?? [] as $u){{ $u['name'] }} · {{ $u['phone'] }}<br>@empty <span class="muted">(none)</span> @endforelse
+                    @forelse ($c->authorized_users ?? [] as $u){{ $u['name'] }}@if (! empty($u['relationship'])) <span class="muted">({{ $u['relationship'] }})</span>@endif · {{ $u['phone'] }}<br>@empty <span class="muted">(none)</span> @endforelse
                     <a href="{{ route('corral.customers.action', [$c, 'add-authorized-user']) }}">[ add ]</a></dd>
             </dl>
         </div></div>
@@ -374,6 +376,29 @@
                 <p>{{ $n->body }}</p></article>
         @empty <p class="muted" style="padding:16px">No notes yet.</p> @endforelse</div>
     </div>
+    </div>
+
+    {{-- Contact attempts: each try to reach the customer and how it went; warns past the daily limit --}}
+    @php $attempts = \App\Models\ContactAttempt::with('user')->where('customer_id', $c->id)->latest('created_at')->latest('id')->get(); $triesToday = \App\Models\ContactAttempt::today($c); $attemptCfg = config('corral.contact_attempts'); @endphp
+    <div class="panel" id="attempts"><div class="panel-head"><h2>Contact Attempts</h2><span class="muted">{{ $triesToday }} today · limit {{ $attemptCfg['daily_limit'] }} a day</span></div>
+        <div class="panel-body">
+            @if ($triesToday >= $attemptCfg['daily_limit'])<div class="alert warn">This customer has been tried {{ $triesToday }} {{ Str::plural('time', $triesToday) }} today, counting outbound calls.</div>@endif
+            <form method="post" action="{{ route('corral.customers.attempts', $c) }}" class="attempt-form">@csrf
+                <div class="field"><label for="at-method">Method</label><select id="at-method" name="method" data-attempt-method required>@foreach (array_keys($attemptCfg['outcomes']) as $m)<option value="{{ $m }}" @selected(old('method') === $m)>{{ ucfirst($m) }}</option>@endforeach</select></div>
+                <div class="field"><label for="at-outcome">How It Went</label><select id="at-outcome" name="outcome" data-attempt-outcome required>
+                    @foreach ($attemptCfg['outcomes'] as $m => $outs)<optgroup label="{{ ucfirst($m) }}" data-method="{{ $m }}">@foreach ($outs as $o)<option @selected(old('outcome') === $o && old('method') === $m)>{{ $o }}</option>@endforeach</optgroup>@endforeach</select></div>
+                <div class="field"><label for="at-note">Note (optional)</label><input id="at-note" name="note" maxlength="300" value="{{ old('note') }}"></div>
+                @if ($triesToday >= $attemptCfg['daily_limit'])<label class="check"><input type="checkbox" name="over_limit" value="1"> Log it anyway</label>@endif
+                <div><button class="btn">Log Attempt</button></div>
+            </form>
+            @error('over_limit')<div class="alert bad">{{ $message }}</div>@enderror
+            @error('outcome')<div class="alert bad">{{ $message }}</div>@enderror
+        </div>
+        <div class="table-wrap"><table data-page="10">
+            <thead><tr><th>Attempt #</th><th>Date</th><th>Method</th><th>How It Went</th><th>By</th><th>Note</th></tr></thead>
+            <tbody>@forelse ($attempts as $a)<tr><td class="nowrap"><b>#{{ $a->id }}</b></td><td class="nowrap">{{ $a->created_at->setTimezone('America/Chicago')->format('n/j/Y g:i A') }}</td><td>{{ ucfirst($a->method) }}</td><td>{{ $a->outcome }}</td><td>{{ $a->user?->name ?? '—' }}</td><td class="wrap">{{ $a->note }}</td></tr>
+            @empty <tr><td colspan="6" class="empty">No contact attempts logged.</td></tr> @endforelse</tbody>
+        </table></div>
     </div>
 
     {{-- Phone calls and text messages with this customer --}}

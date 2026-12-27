@@ -11,6 +11,7 @@ use App\Models\ServiceAddress;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Models\ZipRange;
+use App\Support\SignupCheck;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -80,6 +81,7 @@ class Enrollment
                 'body' => $note ?? 'Enrollment submitted via '.$source.'.']);
             $promoNote && $c->notes()->create(['user_id' => $by?->id, 'author' => $by?->name ?? 'System', 'body' => $promoNote, 'category' => 'Enrollment']);
             WorkItem::create(['queue' => 'unprocessed-orders', 'customer_id' => $c->id, 'summary' => 'Send enrollment to the utility']);
+            SignupCheck::check($c);   // same card, phone or device as other recent sign-ups: held for review
 
             return $c;
         });

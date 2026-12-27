@@ -18,6 +18,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnforceAccountSecurity
 {
+    /** Requests the page makes by itself: they don't count as someone using the admin */
+    private const BACKGROUND = ['corral.customers.here', 'admin.notifications'];
+
     private const OPEN = ['admin.account.password', 'admin.account.password.*', 'admin.account.two-step', 'admin.account.two-step.*', 'admin.logout', 'admin.login-as.return', 'admin.notifications'];
 
     public function handle(Request $request, Closure $next): Response
@@ -31,6 +34,23 @@ class EnforceAccountSecurity
             $request->session()->regenerateToken();
 
             return redirect()->route('admin.login')->withErrors(['email' => 'You can\'t use the admin from this network ('.$request->ip().'). Use the office network or VPN.']);
+        }
+        // Idle sign-out: no activity for the role's minutes (Sheriff → Roles; else config admin.idle_minutes)
+        if ($u && ! $request->session()->has('impersonator_id')) {
+            $limit = (int) ($u->role?->idle_minutes ?: config('admin.idle_minutes'));
+            $last = (int) $request->session()->get('last_active_at', 0);
+            if ($limit > 0 && $last && time() - $last > $limit * 60) {
+                UserSignIn::end($request, 'Signed out after '.$limit.' minutes idle');
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return $request->expectsJson() ? response()->json(['signed_out' => true], 401)
+                    : redirect()->route('admin.login')->withErrors(['email' => 'You were signed out after '.$limit.' minutes with no activity. Sign in again to keep going.']);
+            }
+            if (! Str::is(self::BACKGROUND, (string) $request->route()?->getName())) {
+                $request->session()->put('last_active_at', time());
+            }
         }
         if (! $u || $request->session()->has('impersonator_id') || Str::is(self::OPEN, (string) $request->route()?->getName())) {
             return $next($request);

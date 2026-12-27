@@ -2,13 +2,17 @@
 
 namespace App\Providers;
 
+use App\Models\Bill;
 use App\Models\Customer;
 use App\Models\ErcotTransaction;
 use App\Models\Payment;
+use App\Models\PaymentMethod;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketMessage;
 use App\Models\User;
 use App\Support\AccountWatch;
+use App\Support\FirstBill;
+use App\Support\SignupCheck;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -47,6 +51,15 @@ class AppServiceProvider extends ServiceProvider
     /** Watched accounts: tell the watchers about payments, tickets, service order steps and status changes (App\Support\AccountWatch) */
     private function watchedAccounts(): void
     {
+        // The first bill on an account: explain it to the customer (App\Support\FirstBill)
+        Bill::created(fn ($b) => FirstBill::explain($b));
+        // A card added to a sign-up still waiting to go to the utility: check it against other recent sign-ups
+        PaymentMethod::created(function ($m) {
+            $c = $m->customer;
+            if ($c && ($c->status === 'Submitted' || str_starts_with((string) $c->status, 'Pending'))) {
+                SignupCheck::check($c);
+            }
+        });
         $money = fn ($v) => '$'.number_format((float) $v, 2);
         Payment::saved(function ($p) use ($money) {
             if ($p->wasRecentlyCreated || $p->wasChanged('status')) {

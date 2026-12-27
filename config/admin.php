@@ -53,6 +53,7 @@ return [
                     ['Bill Disputes', 'corral.disputes', 'disputes_open'],
                     ['ESIID Conflicts', 'corral.esiid-conflicts'],
                     ['Service Orders', 'corral.service-orders', 'service_orders_stuck'],
+                    ['Sign-up Review', 'corral.signup-reviews', 'signup_reviews_open'],
                     ['Bounced Bills', 'corral.bounced-bills', 'bills_bounced'],
                     ['Failed Payments', 'corral.failed-payments', 'payments_failed'],
                     ['Fee Answers', 'corral.fee-answers'],
@@ -154,6 +155,7 @@ return [
                     ['View Rates', 'astro.rates.index'],
                     ['Update Rates', 'astro.rates.edit'],
                     ['TDSP Fees', 'astro.fees.index'],
+                    ['EFL Price Check', 'astro.efl.index', 'efl_mismatches'],
                 ],
                 'Modifiers' => [
                     ['Term', 'astro.terms.edit'],
@@ -212,6 +214,7 @@ return [
                 ],
                 'Accounting' => [
                     ['Daily Cash', 'caboose.cash'],
+                    ['Late Fee Preview', 'caboose.late-fees'],
                     ['Receivables Aging', 'caboose.aging'],
                     ['Journal', 'caboose.journal'],
                     ['Money Audit', 'caboose.money-audit'],
@@ -474,6 +477,32 @@ return [
 
     // Scheduled jobs (registered in routes/console.php). Run them on Linux with:
     //   * * * * * cd /path/to/app && php artisan schedule:run >> /dev/null 2>&1
+    // Sheriff → Jobs: a job counts as missed when no run started within this many minutes after it was due. Default to confirm.
+    'missed_job_grace' => 30,
+
+    // Staff are signed out after this many minutes with no activity, unless their role sets its own (Sheriff → Roles).
+    // Background checks (who's on an account, notifications) don't count as activity. Default to confirm.
+    'idle_minutes' => 60,
+
+    // Old log cleanup (et:log-cleanup, nightly): rows older than this many days are deleted; 0 keeps them forever.
+    // Sign-in, account view and export logs are kept (0) because they are audit records. Defaults to confirm.
+    // Nightly backup (et:backup): copies the database to storage/app/backups, opens the copy to check it's whole and has
+    // the same rows, and keeps the newest this many. Default to confirm.
+    'backups_keep' => 7,
+
+    'log_retention' => [
+        'heartbeats' => ['Heartbeat checks', 'checked_at', 30],
+        'heartbeat_actions' => ['Heartbeat fixes', 'created_at', 180],
+        'api_logs' => ['Connection (API) logs', 'created_at', 90],
+        'job_runs' => ['Job runs', 'started_at', 180],
+        'ai_automation_runs' => ['AI automation runs', 'started_at', 180],
+        'queue_logs' => ['Work queue history', 'entered_at', 365],
+        'user_sign_ins' => ['Staff sign-ins', 'signed_in_at', 0],
+        'customer_sign_ins' => ['Customer sign-ins', 'created_at', 0],
+        'account_views' => ['Account views', 'created_at', 0],
+        'export_logs' => ['Exports', 'created_at', 0],
+    ],
+
     'jobs' => [
         'et:send-orders' => ['Send orders to utility', '*/15 * * * *'],
         'et:ercot-responses' => ['Pull ERCOT 814 responses', '*/10 * * * *'],
@@ -506,6 +535,11 @@ return [
         'et:stuck-orders-weekly' => ['Weekly list of stuck service orders to Leads', '35 13 * * 1'],
         'et:contract-letter-reminders' => ['Remind Leads about contract letters not mailed', '40 14 * * 1-5'],
         'et:callback-overdue' => ['Alert staff about call backs past their promised time', '*/10 * * * *'],
+        'et:callback-windows' => ['Hand call backs that are starting to a staff member on shift', '*/5 * * * *'],
+        'et:efl-check' => ['Check the prices printed on EFLs against the live rates', '40 12 * * *'],
+        'et:missed-jobs' => ['Alert when a scheduled job did not run on time', '*/15 * * * *'],
+        'et:log-cleanup' => ['Delete old log rows by the keep-for days', '20 9 * * *'],
+        'et:backup' => ['Back up the database and test the copy', '50 8 * * *'],
         'et:budget-alerts' => ['Tell customers when their next bill is on pace to go over their budget', '15 15 * * *'],
         'et:autopay-nudge' => ['Suggest AutoPay to customers paying on time by hand', '30 16 * * 2'],
         'et:peak-day-alerts' => ['Text customers the afternoon before a peak day', '0 21 * * *'],

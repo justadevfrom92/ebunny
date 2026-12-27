@@ -70,6 +70,20 @@
         </div>
     @endif
 
+    @if ($callbacks)
+        <div class="panel" id="callbacks"><div class="panel-head"><h2>My Call Backs</h2><span class="muted">{{ $callbacks->total() }} due now</span></div><div class="table-wrap"><table>
+            <thead><tr><th>Call Back #</th><th>When</th><th>Account #</th><th>Customer</th><th>Phone</th><th>About</th><th>Done</th></tr></thead>
+            <tbody>@forelse ($callbacks as $cb)
+                <tr><td class="nowrap"><b>#{{ $cb->id }}</b></td>
+                    <td>{{ $cb->whenLabel() }}@if ($cb->call_until ? $cb->call_until->isPast() : $cb->call_at->lt(now()->subMinutes(config('corral.callbacks.overdue_minutes')))) <span class="pill bad">Late</span>@elseif ($cb->call_at->isPast()) <span class="pill warn">Now</span>@endif</td>
+                    <td class="nowrap">@include('backend.partials.account-link', ['c' => $cb->customer])</td><td>{{ $cb->customer?->name }}</td><td class="nowrap">{{ $cb->phone }}</td><td class="wrap">{{ $cb->reason }}@if ($cb->details)<div class="help">{{ $cb->details }}</div>@endif</td>
+                    <td><form method="post" action="{{ route('corral.callbacks.update', $cb) }}" class="inline-search">@csrf @method('put')
+                        <select name="status" aria-label="How call back #{{ $cb->id }} went">@foreach (\App\Models\Callback::OUTCOMES as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select><button class="btn sm">Save</button></form></td></tr>
+            @empty <tr><td colspan="7" class="empty">No call backs due.</td></tr> @endforelse</tbody>
+        </table></div>
+        @include('backend.partials.pager', ['p' => $callbacks])</div>
+    @endif
+
     @if ($followUps)
         <div class="panel" id="follow-ups"><div class="panel-head"><h2>My Follow-ups</h2><span class="muted">{{ $followUps->total() }}</span></div><div class="table-wrap"><table>
             <thead><tr><th>Follow-up #</th><th>Due</th><th>For</th><th>What</th></tr></thead>

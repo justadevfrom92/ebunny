@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend\Corral;
 
 use App\Http\Controllers\Controller;
+use App\Models\ContactAttempt;
 use App\Models\Customer;
 use App\Models\CustomerTag;
 use App\Models\Note;
@@ -22,6 +23,25 @@ class CustomerToolsController extends Controller
 
         return redirect(route('corral.customers.show', $note->customer).'#'.($note->pinned_at ? 'pinned' : 'all-notes'))
             ->with('status', 'Note #'.$note->id.($note->pinned_at ? ' pinned to the top of the account.' : ' unpinned.'));
+    }
+
+    /** Log a call, text or email try. Past the daily limit (config corral.contact_attempts) it has to be confirmed. */
+    public function attempt(Request $request, Customer $customer): RedirectResponse
+    {
+        $cfg = config('corral.contact_attempts');
+        $data = $request->validate([
+            'method' => ['required', Rule::in(array_keys($cfg['outcomes']))],
+            'outcome' => ['required', Rule::in($cfg['outcomes'][$request->input('method')] ?? [])],
+            'note' => ['nullable', 'string', 'max:300'],
+        ], ['outcome.in' => 'Pick how it went for that kind of contact.']);
+        $today = ContactAttempt::today($customer);
+        if ($today >= $cfg['daily_limit'] && ! $request->boolean('over_limit')) {
+            return redirect()->to(route('corral.customers.show', $customer).'#attempts')->withInput()
+                ->withErrors(['over_limit' => 'This customer has already been tried '.$today.' times today (the limit is '.$cfg['daily_limit'].'). Tick "Log it anyway" to save this one.']);
+        }
+        ContactAttempt::create($data + ['customer_id' => $customer->id, 'user_id' => $request->user()->id, 'created_at' => now()]);
+
+        return redirect()->to(route('corral.customers.show', $customer).'#attempts')->with('status', 'Contact attempt logged ('.ucfirst($data['method']).': '.$data['outcome'].').');
     }
 
     public function addTag(Request $request, Customer $customer): RedirectResponse

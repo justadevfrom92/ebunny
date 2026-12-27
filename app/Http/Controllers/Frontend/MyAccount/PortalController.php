@@ -361,7 +361,14 @@ class PortalController extends Controller
             'billing_city' => ['required', 'string', 'max:100'],
             'billing_state' => ['required', 'string', 'size:2'],
             'billing_zip' => ['required', 'digits:5'],
-        ]) + ['marketing_opt_in' => $request->boolean('marketing_opt_in')]);
+            // Birthday (optional, month and day only) for Rangler Rewards birthday stars
+            'birth_month' => ['nullable', 'integer', 'between:1,12', 'required_with:birth_day'],
+            'birth_day' => ['nullable', 'integer', 'between:1,31', 'required_with:birth_month', function ($attr, $v, $fail) use ($request) {
+                if ($v && $request->filled('birth_month') && ! checkdate((int) $request->input('birth_month'), (int) $v, 2024)) {
+                    $fail('That month doesn\'t have that many days.');
+                }
+            }],
+        ], ['birth_month.required_with' => 'Pick the month too.', 'birth_day.required_with' => 'Pick the day too.']) + ['marketing_opt_in' => $request->boolean('marketing_opt_in')]);
         if ($wasIn && ! $c->marketing_opt_in) {   // turned off: why
             OptOut::record($c, $why['opt_out_reason'] ?? null, $why['opt_out_comment'] ?? null, 'myaccount');
         }
@@ -453,7 +460,8 @@ class PortalController extends Controller
 
     public function authorizedUser(Request $request): RedirectResponse
     {
-        $data = $request->validate(['name' => ['required', 'string', 'max:100'], 'phone' => ['required', 'string', 'max:20']]);
+        $data = $request->validate(['name' => ['required', 'string', 'max:100'], 'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9 ()+.-]{10,}$/'],
+            'relationship' => ['nullable', Rule::in(config('corral.authorized_relationships'))]], ['phone.regex' => 'Enter a phone number with area code.']);
         [$message] = $this->actions($request)->run('add-authorized-user', $data);
 
         return back()->with('status', $message);
@@ -467,6 +475,7 @@ class PortalController extends Controller
         $name = $users[$index]['name'];
         array_splice($users, $index, 1);
         $c->update(['authorized_users' => $users]);
+        $c->notes()->create(['author' => 'MyAccount', 'category' => 'Contact', 'body' => 'Customer removed '.$name.' as an authorized user in My Account.']);
 
         return back()->with('status', $name.' removed.');
     }

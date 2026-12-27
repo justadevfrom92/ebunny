@@ -47,4 +47,7 @@ return [
     'outage_text' => 'Outage update for your area: :title. :message Check status: :url',
     'outage_all_clear' => 'Good news, :name: the outage in your area is over (:title). If your power is still out, report it to :utility.',
     'holiday_due' => 'Hi :name, :holiday falls on :hday, so your $:amount bill is due :date instead. Pay any time in My Account: :url',
+    'first_bill' => 'Hi :name, your first bill is ready: $:amount, due :due. It covers :days days of service (:from to :to):partial See each charge in My Account: :url',
+    'first_bill_partial' => ' that is less than a full month because it starts on the day your service began, so it is lower than a usual bill.',
+    'first_bill_full' => '.',
 ];

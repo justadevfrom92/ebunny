@@ -9,6 +9,7 @@ use App\Models\JobRun;
 use App\Models\ReferenceRow;
 use App\Support\AdminMenu;
 use App\Support\History;
+use App\Support\MissedJobs;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -61,7 +62,8 @@ class SystemController extends Controller
 
     public function jobs(): View
     {
-        $jobs = collect(config('admin.jobs'))->map(fn ($job, $command) => [
+        $missed = MissedJobs::all();
+        $jobs = collect(config('admin.jobs'))->map(fn ($job, $command) => ['missed' => $missed[$command] ?? null,
             'command' => $command, 'name' => $job[0], 'schedule' => $job[1],
             'last' => JobRun::where('command', $command)->latest('started_at')->first(),
         ]);

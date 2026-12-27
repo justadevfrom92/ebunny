@@ -44,4 +44,7 @@ return [
     'outage_text' => 'Aviso de apagón en su zona: :title. :message Consulte el estado: :url',
     'outage_all_clear' => 'Buenas noticias, :name: el apagón en su zona terminó (:title). Si todavía no tiene luz, repórtelo a :utility.',
     'holiday_due' => 'Hola :name, :holiday cae el :hday, así que su factura de $:amount vence el :date. Pague cuando quiera en Mi Cuenta: :url',
+    'first_bill' => 'Hola :name, su primera factura está lista: $:amount, vence el :due. Cubre :days días de servicio (:from al :to):partial Vea cada cargo en Mi Cuenta: :url',
+    'first_bill_partial' => ', menos de un mes completo porque empieza el día en que comenzó su servicio, así que es más baja que una factura normal.',
+    'first_bill_full' => '.',
 ];

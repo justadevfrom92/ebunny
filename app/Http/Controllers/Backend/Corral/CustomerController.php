@@ -11,10 +11,12 @@ use App\Models\CustomerTag;
 use App\Models\LedgerEntry;
 use App\Models\Payment;
 use App\Models\SavedSearch;
+use App\Support\AccountPresence;
 use App\Support\AccountWatch;
 use App\Support\BillExplainer;
 use App\Support\Mentions;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -163,6 +165,19 @@ class CustomerController extends Controller
         }
 
         return redirect(route('corral.customers.show', $customer).'#service')->with('status', 'Status updated');
+    }
+
+    /** Who else has this account open (the page checks in every 30 seconds; leave=1 when the page closes) */
+    public function here(Request $request, Customer $customer): JsonResponse
+    {
+        if ($request->boolean('leave')) {
+            AccountPresence::leave($customer, $request->user());
+
+            return response()->json(['others' => []]);
+        }
+        $others = AccountPresence::here($customer, $request->user());
+
+        return response()->json(['others' => $others, 'text' => $others ? AccountPresence::label($others) : '']);
     }
 
     public function watch(Request $request, Customer $customer): RedirectResponse

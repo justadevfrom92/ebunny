@@ -9,7 +9,29 @@
 | and email templates. The account page and its forms are built from these.
 */
 
+// Who an authorized user is to the customer (My Account → Profile and the Corral action). Defaults to confirm.
+$authorizedRelationships = ['Spouse or partner', 'Family member', 'Roommate', 'Property manager', 'Caregiver', 'Business contact', 'Other'];
+
 return [
+    'authorized_relationships' => $authorizedRelationships,
+
+    // Contact attempts (Corral account page): how each try went, by method, and how many tries a day before staff are
+    // warned and have to confirm (logged tries plus outbound calls, Central time). Defaults to confirm.
+    'contact_attempts' => [
+        'daily_limit' => 3,
+        'outcomes' => [
+            'call' => ['Talked to them', 'No answer', 'Left voicemail', 'Busy', 'Wrong number', 'Disconnected number'],
+            'text' => ['Sent', 'They replied', 'Did not go through'],
+            'email' => ['Sent', 'They replied', 'Bounced'],
+        ],
+    ],
+
+    // Sign-up Review: a new order sharing a phone, device (IP) or card with at least min_others sign-ups from the last
+    // days is held before it goes to the utility. Defaults to confirm.
+    'signup_check' => ['enabled' => true, 'days' => 14, 'min_others' => 2],
+
+    // Who's on this account right now: a coworker not heard from in this many seconds has left (the page checks in every 30)
+    'presence_seconds' => 75,
 
     'flags' => [
         'VIP - PUC Complaint', 'VIP - Critical Care', 'VIP - Payment Arrangement', 'VIP - Deferred Payment Plan',
@@ -92,6 +114,10 @@ return [
         'timezone' => 'America/Chicago', 'days' => [1, 2, 3, 4, 5], 'start' => 8, 'end' => 18, 'step' => 30, 'ahead' => 14,
         'reasons' => ['Billing question', 'Payment help', 'Plan or renewal', 'Moving', 'Service problem', 'Something else'],
         'overdue_minutes' => 15,   // still open this long after the promised time: whoever took it (else the Leads) is told once
+        // My Account books a window this long; when it starts, a call back nobody took goes to a staff member on shift
+        // (Account → Schedule) with Corral and the fewest open call backs, and shows on their My Work. Defaults to confirm.
+        'window_minutes' => 120,
+        'assign_on_shift' => true,
     ],
 
     // Unfinished website sign-ups: one email with a link to finish, this many hours after they stopped (up to 7 days)
@@ -221,7 +247,7 @@ return [
             'spend-stars' => ['MyAccount - Spend Stars', []],
             'reset-login' => ['MyAccount - Reset Login', []],
             'text-hours' => ['MyAccount - Text Hours', ['start' => ['Texts from', 'hour'], 'end' => ['Texts until', 'hour']]],
-            'add-authorized-user' => ['MyAccount - Add Authorized User', ['name' => ['Name', 'text'], 'phone' => ['Phone', 'text']]],
+            'add-authorized-user' => ['MyAccount - Add Authorized User', ['name' => ['Name', 'text'], 'phone' => ['Phone', 'text'], 'relationship' => ['Relationship', 'choice', $authorizedRelationships]]],
             'language' => ['Contact - Language', ['language' => ['Language for emails and texts', 'language']]],
             'send-email' => ['Contact - Send Email', ['template' => ['Template', 'template'], 'message' => ['Message', 'textarea']]],
             'schedule-callback' => ['Contact - Schedule Call Back', ['day' => ['Day', 'cbday'], 'time' => ['Time (Central)', 'slot'], 'reason' => ['Reason', 'cbreason']]],

@@ -439,7 +439,11 @@
       }
       function check() {
         fetch(um.dataset.notify, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
-          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (r) {
+            // Signed out for being idle (Sheriff → Roles): show the sign-in page
+            if (r.status === 401) { location.reload(); return null; }
+            return r.ok ? r.json() : null;
+          })
           .then(function (d) {
             if (!d) return;
             var before = Number(badge.textContent) || 0;
@@ -651,4 +655,34 @@
     }
     if (map[e.key]) { e.preventDefault(); location.href = map[e.key][1]; }
   });
+})();
+
+// Who's on this account right now (Corral account page): check in every 30 seconds, show coworkers who also have it open
+(function () {
+  const box = document.getElementById('also-here');
+  if (!box) return;
+  const url = box.dataset.here;
+  const token = () => (document.querySelector('input[name=_token]') || {}).value || '';
+  const ping = (leave) => {
+    const body = new URLSearchParams({ _token: token() });
+    if (leave) { body.set('leave', '1'); navigator.sendBeacon && navigator.sendBeacon(url, body); return; }
+    fetch(url, { method: 'POST', body, headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { if (!d) return; box.hidden = !d.others.length; box.querySelector('span').textContent = d.text || ''; })
+      .catch(() => {});
+  };
+  setInterval(() => { if (!document.hidden) ping(false); }, 30000);
+  window.addEventListener('pagehide', () => ping(true));
+})();
+
+// Contact attempts: only show the outcomes for the method picked
+(function () {
+  const m = document.querySelector('[data-attempt-method]'), o = document.querySelector('[data-attempt-outcome]');
+  if (!m || !o) return;
+  const sync = () => {
+    o.querySelectorAll('optgroup').forEach(g => { const on = g.dataset.method === m.value; g.hidden = !on; g.disabled = !on; });
+    const sel = o.selectedOptions[0];
+    if (!sel || sel.parentElement.disabled) { const first = o.querySelector('optgroup:not([disabled]) option'); if (first) first.selected = true; }
+  };
+  m.addEventListener('change', sync); sync();
 })();

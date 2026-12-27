@@ -50,4 +50,7 @@ return [
     // Paths a website page can never use (the admin, Laravel's own endpoints)
     'reserved' => ['admin', 'site', 'shared', 'frontend', 'backend', 'contact', 'up', 'storage', 'amp', 'survey', 'checkout', 'myaccount', 'shop'],
 
+    // EFL Price Check (Astro): a price printed on an EFL more than this many cents per kWh from the live rates is a
+    // mismatch (EFLs print one decimal). Default to confirm.
+    'efl_tolerance' => 0.1,
 ];

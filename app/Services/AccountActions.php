@@ -571,12 +571,15 @@ class AccountActions
         if (DoNotCall::has($this->c->phone)) {
             throw ValidationException::withMessages(['day' => $this->c->phone.' is on the Do Not Call list, so a call back can\'t be booked to it.']);
         }
-        $at = Callback::at($in['day'], $in['time']);
+        // My Account books a window (window = its start time); staff book an exact time
+        $window = ! empty($in['window']);
+        $at = $window ? (array_key_exists($in['day'], Callback::days()) && Callback::windows($in['day'])->has($in['window']) ? Carbon::parse($in['day'].' '.$in['window'], Callback::tz())->utc() : null)
+            : Callback::at($in['day'], $in['time']);
         if (! $at) {
-            throw ValidationException::withMessages(['time' => 'That time can\'t be booked: pick a later time on a business day.']);
+            throw ValidationException::withMessages([$window ? 'window' : 'time' => 'That time can\'t be booked: pick a later time on a business day.']);
         }
         Callback::open()->where('customer_id', $this->c->id)->update(['status' => 'cancelled', 'outcome' => 'Replaced by a new call back', 'done_at' => now()]);
-        $cb = Callback::create(['customer_id' => $this->c->id, 'phone' => $in['phone'] ?? $this->c->phone, 'call_at' => $at, 'reason' => $in['reason'],
+        $cb = Callback::create(['customer_id' => $this->c->id, 'phone' => $in['phone'] ?? $this->c->phone, 'call_at' => $at, 'call_until' => $window ? $at->copy()->addMinutes((int) config('corral.callbacks.window_minutes')) : null, 'reason' => $in['reason'],
             'details' => $in['details'] ?? null, 'via' => $this->user ? 'corral' : 'myaccount', 'user_id' => $this->user?->id]);
 
         return 'Call back #'.$cb->id.' booked for '.$cb->whenLabel().' ('.$cb->reason.') at '.$cb->phone.'.';
@@ -634,10 +637,10 @@ class AccountActions
     public function addAuthorizedUser(array $in): string
     {
         $users = $this->c->authorized_users ?? [];
-        $users[] = ['name' => $in['name'], 'phone' => $in['phone'], 'added' => today()->toDateString()];
+        $users[] = array_filter(['name' => $in['name'], 'phone' => $in['phone'], 'relationship' => $in['relationship'] ?? null, 'added' => today()->toDateString()]);
         $this->c->update(['authorized_users' => $users]);
 
-        return $in['name'].' added as an authorized user.';
+        return $in['name'].(filled($in['relationship'] ?? null) ? ' ('.$in['relationship'].')' : '').' added as an authorized user.';
     }
 
     public function sendEmail(array $in): string

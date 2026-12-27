@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminNotification;
+use App\Models\Callback;
 use App\Models\CrmActivity;
 use App\Models\Customer;
 use App\Models\HandoffNote;
@@ -427,6 +428,9 @@ class AccountController extends Controller
                 ->latest('last_activity_at')->paginate(10, ['*'], 'tickets_page')->withQueryString()->fragment('tickets') : null,
             'toApprove' => $can('corral') && $u->isLead() ? LeadApproval::with(['customer', 'requester'])->pending()->latest('id')->paginate(10, ['*'], 'approve_page')->withQueryString()->fragment('approvals') : null,
             'myRequests' => $can('corral') && ! $u->isLead() ? LeadApproval::with('customer')->where('requested_by', $u->id)->latest('id')->paginate(10, ['*'], 'requests_page')->withQueryString()->fragment('requests') : null,
+            // Call backs you took or were handed, due within 30 minutes or late
+            'callbacks' => $can('corral') ? Callback::with('customer')->due()->where('claimed_by', $u->id)->orderBy('call_at')
+                ->paginate(10, ['*'], 'callbacks_page')->withQueryString()->fragment('callbacks') : null,
             'followUps' => $can('corral') ? CrmActivity::with(['lead', 'partner'])->where('user_id', $u->id)->whereNotNull('due_on')->whereNull('done_at')->orderBy('due_on')
                 ->paginate(10, ['*'], 'followups_page')->withQueryString()->fragment('follow-ups') : null,
             'running' => ReportRun::where('user_id', $u->id)->whereIn('status', ['queued', 'running'])->count(),

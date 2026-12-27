@@ -107,4 +107,13 @@ return [
     // Customers changing their own move-in / start date in My Account (only before the order goes to the utility):
     // the earliest and latest dates they can pick, in days from today. Defaults to confirm.
     'move_date' => ['min_days' => (int) env('MOVE_DATE_MIN_DAYS', 2), 'max_days' => (int) env('MOVE_DATE_MAX_DAYS', 90)],
+
+    // Late Fee Preview (Caboose): the late fee rule the billing system uses, so the preview matches it. The Terms of
+    // Service say "Late payments may carry a 5% fee". Minimum and the day it posts are defaults to confirm.
+    'late_fee' => ['percent' => 5, 'minimum' => 0, 'after_days' => 1],
+
+    // First bill explainer: a text and email when an account's first bill arrives. A first bill shorter than
+    // first_bill_full_days is explained as a partial month. Defaults to confirm.
+    'first_bill_explainer' => (bool) env('FIRST_BILL_EXPLAINER', true),
+    'first_bill_full_days' => 28,
 ];
