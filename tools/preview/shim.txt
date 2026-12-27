@@ -33,11 +33,12 @@ window.fetch = function (u) {
 // The admin sidebar keeps its scroll position from page to page (the parent remembers it per app)
 (function () {
   var app = (__PV.page.split('/')[2] || 'home'), saved = __PVSIDE__;
-  function side() { return document.getElementById('sidebar'); }
+  // The scrolling part is the menu list (#menu) under the app switcher, not the whole sidebar
+  function side() { return document.getElementById('menu') || document.getElementById('sidebar'); }
   document.addEventListener('DOMContentLoaded', function () {
     var s = side(); if (!s) return;
     if (saved[app] != null) s.scrollTop = saved[app];
-    else { var on = s.querySelector('a.on'); if (on) on.scrollIntoView({ block: 'center' }); }
+    else { var on = s.querySelector('a.on'); if (on) s.scrollTop = on.offsetTop - s.offsetTop - s.clientHeight / 2; }
     var send = function () { parent.postMessage({ side: [app, s.scrollTop] }, '*'); };
     s.addEventListener('scroll', function () { clearTimeout(send.t); send.t = setTimeout(send, 100); });
     s.addEventListener('click', send, true);

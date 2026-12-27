@@ -6,6 +6,10 @@
   <div class="co-card">
     <p class="sp-meta"><b>{{ $t->number() }}</b> · {{ \App\Models\SupportTicket::TOPICS[$t->topic] ?? '' }} · opened {{ $t->created_at->format('M j, Y g:i A') }} ·
       <span class="sp-status sp-{{ $t->status }}">{{ $t->status === 'waiting' ? 'Waiting on you' : ($t->status === 'new' ? 'Received' : ucfirst($t->status)) }}</span></p>
+    {{-- When to expect a reply, while it's our turn (the topic's reply time, Ranger → reply deadlines) --}}
+    @if ($due = $t->replyDueAt())
+      <p class="sp-reply-by" role="status">@if ($due->isFuture())Expect a reply by <b>{{ $due->copy()->setTimezone('America/Chicago')->format($due->copy()->setTimezone('America/Chicago')->isToday() ? 'g:i A' : 'D, M j \a\t g:i A') }} Central</b>.@else Our reply is taking longer than usual. It's at the top of our list.@endif</p>
+    @endif
 
     @if ($t->isDone())
       <div class="sp-rate">

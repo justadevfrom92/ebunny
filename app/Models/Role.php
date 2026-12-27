@@ -15,7 +15,7 @@ class Role extends Model
 
     protected function casts(): array
     {
-        return ['perms' => 'array', 'require_two_step' => 'boolean'];
+        return ['perms' => 'array', 'require_two_step' => 'boolean', 'read_only' => 'boolean'];
     }
 
     public function users(): HasMany

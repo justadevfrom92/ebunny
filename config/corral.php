@@ -24,6 +24,9 @@ return [
             'text' => ['Sent', 'They replied', 'Did not go through'],
             'email' => ['Sent', 'They replied', 'Bounced'],
         ],
+        // These outcomes mean the phone number on file doesn't work: My Account asks the customer for a new one
+        'bad_phone' => ['Wrong number', 'Disconnected number', 'Did not go through'],
+        'bad_email' => ['Bounced'],
     ],
 
     // Sign-up Review: a new order sharing a phone, device (IP) or card with at least min_others sign-ups from the last
@@ -37,6 +40,27 @@ return [
         'VIP - PUC Complaint', 'VIP - Critical Care', 'VIP - Payment Arrangement', 'VIP - Deferred Payment Plan',
         'VIP - Inadvertent Gain', 'VIP - Inadvertent Loss', 'VIP - Billing Error', 'VIP - Friends & Family', 'VIP - Other',
         'SOLAR CUSTOMER', 'Returned Mail', 'Fraudulent Order', 'Multiple Enrollments', 'Order has been cancelled manually',
+    ],
+
+    // Queue Forecast (Leads): average of the same weekday over this many past weeks, for these hours (Central, open-close)
+    'queue_forecast' => ['weeks' => 8, 'hours' => [7, 21]],
+
+    // Closed account cleanup (et:closed-account-cleanup, monthly): personal details removed from accounts closed
+    // longer than `years` with a zero balance and no records hold. Bills, payments and the account number stay.
+    'closed_cleanup' => ['on' => true, 'years' => 7],
+
+    // Opening an account with one of these flags asks why first (saved in the account's view log). Empty = never ask.
+    'open_reason_flags' => ['VIP - Friends & Family', 'Fraudulent Order', 'VIP - PUC Complaint'],
+    // Suggested reasons (staff can type their own)
+    'open_reasons' => ['Customer called in', 'Working a ticket', 'Callback', 'Lead asked me to review', 'Fraud review', 'Complaint follow-up'],
+
+    // Caller check: before someone in these roles makes changes on an account, the caller must match at least
+    // `min` of these details. One pass covers `minutes`.
+    'caller_check' => [
+        'roles' => ['Customer Service', 'Customer Service Lead'],
+        'min' => 2,
+        'minutes' => 30,
+        'checks' => ['name' => 'Full name on the account', 'address' => 'Service address', 'ssn' => 'Last 4 of SSN', 'phone' => 'Phone or email on file', 'account' => 'Account number or last payment amount'],
     ],
 
     // Banner shown at the top of the account when the flag is present: [title, message]
@@ -295,6 +319,8 @@ return [
         'rating_ask_after_hours' => (int) env('TICKET_RATING_ASK_AFTER_HOURS', 1),
         'escalate_after_hours' => (int) env('TICKET_ESCALATE_AFTER_HOURS', 4),
         // Reply time by topic (hours); topics not listed use escalate_after_hours. Defaults to confirm.
+        // Duplicate ticket warning: a second ticket on the same topic within this many hours points to the first one
+        'twin_hours' => 48,
         'reply_hours' => ['outage' => 1, 'service' => 4, 'billing' => 4, 'account' => 4, 'plan' => 4, 'rewards' => 4, 'other' => 4],
         // New unassigned tickets go to the active agent who takes that topic (Ranger → Team) with the fewest open
         // tickets, up to max_open each. Defaults to confirm.

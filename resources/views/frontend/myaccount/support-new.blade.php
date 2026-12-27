@@ -11,7 +11,12 @@
     <div class="field"><label for="sp-body">Tell us more</label><textarea id="sp-body" name="body" required maxlength="5000" placeholder="The more detail, the faster we can help.">{{ old('body') }}</textarea></div>
     <div class="field"><label for="sp-files">Attach files (optional)</label><input id="sp-files" type="file" name="attachments[]" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.heic,.txt,.csv,.doc,.docx,.xls,.xlsx"><small>A photo of your bill or meter, a lease, a screenshot… up to 5 files, 10 MB each.</small></div>
     <p><small>For a power outage, call your utility first. We'll still follow up here.</small></p>
-    <div class="sp-actions"><a class="btn btn-outline btn-back" href="{{ route('myaccount.support') }}">Back</a><button class="btn">Open Ticket</button></div>
+    @if (session('twin') && ($twin = \App\Models\SupportTicket::where('customer_id', $c->id)->find(session('twin'))))
+      <div class="ma-banner" role="alert"><p>You already have ticket <b>{{ $twin->number() }}</b> about {{ strtolower(\App\Models\SupportTicket::TOPICS[$twin->topic] ?? 'this') }}, opened {{ $twin->created_at->diffForHumans() }}. Adding to it gets you a faster answer than a new ticket.</p>
+        <a class="btn" href="{{ route('myaccount.support.show', $twin->id) }}">Add to {{ $twin->number() }}</a></div>
+      <input type="hidden" name="new_anyway" value="1">
+    @endif
+    <div class="sp-actions"><a class="btn btn-outline btn-back" href="{{ route('myaccount.support') }}">Back</a><button class="btn">{{ session('twin') ? 'Open a New Ticket Anyway' : 'Open Ticket' }}</button></div>
   </form>
 </x-frontend.myaccount>
 @endsection

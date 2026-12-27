@@ -29,5 +29,13 @@
                 <td class="help">{{ $p->starts_on?->format('n/j/y') ?? 'any' }} – {{ $p->ends_on?->format('n/j/y') ?? 'open' }}</td><td class="num">{{ number_format($promoUses[$p->code] ?? 0) }}@if ($p->max_uses !== null) <span class="help">of {{ number_format($p->max_uses) }}</span>@endif</td><td class="help">{{ $p->limitsLabel() }}</td>
                 <td>@include('backend.partials.pill', ['text' => $p->isLive() ? 'Live' : ($p->usedUp() ? 'Used up' : 'Off'), 'tone' => $p->isLive() ? 'ok' : ''])</td></tr>@endforeach</tbody></table></div>
         </div>
+        {{-- The same code used again with the same card or at the same address on another account --}}
+        <div class="panel" id="promo-repeats"><div class="panel-head"><h2>Promo Codes Used Twice</h2><span class="muted">{{ $repeats->count() }}</span></div><div class="table-wrap"><table>
+            <thead><tr><th>Code</th><th>Match</th><th>Accounts</th></tr></thead>
+            <tbody>@forelse ($repeats as $r)
+                <tr><td class="mono"><b>{{ $r['code'] }}</b></td><td class="nowrap">{{ $r['match'] }}<div class="help">{{ $r['what'] }}</div></td>
+                    <td class="wrap">@foreach ($r['customers'] as $rc)@include('backend.partials.account-link', ['c' => $rc]) <span class="help">{{ $rc->name }} · {{ $rc->created_at->format('n/j/Y') }}</span>@if (! $loop->last)<br>@endif @endforeach</td></tr>
+            @empty <tr><td colspan="3" class="empty">No promo code was used twice by the same card or address.</td></tr> @endforelse</tbody>
+        </table></div></div>
     </div>
 @endsection

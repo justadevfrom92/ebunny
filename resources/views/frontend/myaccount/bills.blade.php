@@ -59,6 +59,18 @@
         @endif</p>
     </div>
   @endif
+  {{-- A credit balance: ask for it back (unless a balance refund is already open) --}}
+  @php $creditOpen = \App\Models\Refund::where('customer_id', $c->id)->where('kind', 'balance')->whereIn('status', ['requested', 'approved'])->exists(); @endphp
+  @if ((float) $c->balance < 0 && ! $creditOpen)
+    <div class="co-card" style="margin-bottom:20px" id="credit-refund"><h3>Your Credit</h3>
+      <p>Your account has a <b>${{ number_format(abs((float) $c->balance), 2) }}</b> credit. It pays your next bills, or you can have it sent back to you.</p>
+      <form method="post" action="{{ route('myaccount.credit-refund') }}" class="form-2">@csrf
+        <div class="field"><label for="cr-method">Send it by</label><select id="cr-method" name="method"><option value="Check">Check to {{ $c->billing_street ?: $c->address }}</option><option value="Card">Back to my card</option></select></div>
+        <div class="field" style="align-self:end"><button class="btn">Refund My Credit</button></div>
+      </form>
+      @error('method')<p class="err">{{ $message }}</p>@enderror
+    </div>
+  @endif
   {{-- Refunds: where each one is (requested, approved, sent) --}}
   @php $refunds = \App\Models\Refund::where('customer_id', $c->id)->latest('id')->limit(5)->get(); @endphp
   @if ($refunds->isNotEmpty())

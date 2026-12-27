@@ -20,9 +20,9 @@
             @empty <tr><td colspan="9" class="empty">No open refunds.</td></tr> @endforelse</tbody>
         </table></div></div>
         <div class="panel"><div class="panel-head"><h2>Credit Balances Without a Refund</h2><span class="muted">{{ $credits->count() }}</span></div><div class="table-wrap"><table>
-            <thead><tr><th>Account</th><th>Name</th><th>Status</th><th class="num">Credit</th><th></th></tr></thead>
-            <tbody>@forelse ($credits as $c)<tr><td>@include('backend.partials.account-link', ['c' => $c])</td><td>{{ $c->name }}</td><td>{{ $c->status }}</td><td class="num">${{ number_format(abs($c->balance), 2) }}</td><td class="actions"><a class="btn sm ghost" href="{{ route('caboose.refunds.create', ['account' => $c->account, 'amount' => number_format(abs($c->balance), 2, '.', '')]) }}">Request Refund</a></td></tr>
-            @empty <tr><td colspan="5" class="empty">None.</td></tr> @endforelse</tbody>
+            <thead><tr><th>Account</th><th>Name</th><th>Status</th><th class="num">Credit</th><th>Credit Since</th><th>Offered Back</th><th></th></tr></thead>
+            <tbody>@forelse ($credits as $c)<tr><td>@include('backend.partials.account-link', ['c' => $c])</td><td>{{ $c->name }}</td><td>{{ $c->status }}</td><td class="num">${{ number_format(abs($c->balance), 2) }}</td><td class="nowrap">{{ $c->credit_since?->format('n/j/Y') ?? '—' }}</td><td class="nowrap">{{ $c->credit_offer_sent_at?->format('n/j/Y') ?? '—' }}</td><td class="actions"><a class="btn sm ghost" href="{{ route('caboose.refunds.create', ['account' => $c->account, 'amount' => number_format(abs($c->balance), 2, '.', '')]) }}">Request Refund</a></td></tr>
+            @empty <tr><td colspan="7" class="empty">None.</td></tr> @endforelse</tbody>
         </table></div></div>
         <div class="panel"><div class="panel-head"><h2>Recently Closed</h2></div><div class="table-wrap"><table>
             <thead><tr><th>Closed</th><th>Account</th><th>Kind</th><th class="num">Amount</th><th>Status</th><th>Decided By</th></tr></thead>

@@ -85,6 +85,10 @@ class SupportController extends Controller
         $c = $this->c($request);
         $data = $request->validate(['topic' => ['required', Rule::in(array_keys(SupportTicket::TOPICS))], 'subject' => ['required', 'string', 'max:200'], 'body' => ['required', 'string', 'max:5000'],
             'attachments' => SupportTicketAttachment::RULES, 'attachments.*' => SupportTicketAttachment::FILE_RULES]);
+        // Already an open ticket on this topic from the last 48 hours: point them to it first (they can still open a new one)
+        if (! $request->boolean('new_anyway') && ($open = SupportTicket::openTwin($c, $data['topic']))) {
+            return back()->withInput()->with('twin', $open->id);
+        }
         $t = SupportTicket::create(['customer_id' => $c->id, 'name' => $c->name, 'email' => $c->email ?? '', 'subject' => $data['subject'], 'topic' => $data['topic'],
             'channel' => 'My Account', 'status' => 'new', 'priority' => $data['topic'] === 'outage' ? 'high' : 'normal', 'last_activity_at' => now()]);
         $this->attach($request, $t->post('customer', $data['body']));

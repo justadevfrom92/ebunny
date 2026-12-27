@@ -24,7 +24,7 @@ class AdminNotificationsTest extends TestCase
         $before = $csr->adminNotifications()->count();
 
         // A new ticket tells the Ranger team; a reply tells whoever has it
-        $this->actingAs($c, 'customer')->post(route('myaccount.support.store'), ['topic' => 'billing', 'subject' => 'Notify me', 'body' => 'Hello'])->assertRedirect();
+        $this->actingAs($c, 'customer')->post(route('myaccount.support.store'), ['topic' => 'billing', 'subject' => 'Notify me', 'body' => 'Hello', 'new_anyway' => 1])->assertRedirect();
         $t = SupportTicket::latest('id')->firstOrFail();
         $this->assertSame('ticket_new', $csr->adminNotifications()->value('kind'));
         $t->update(['assigned_to' => $csr->id]);

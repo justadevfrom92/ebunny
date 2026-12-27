@@ -69,7 +69,8 @@
         <aside class="camp-side">
             <section class="panel"><div class="panel-head"><h2>Audience</h2></div><div class="panel-body">
                 <p class="camp-count"><strong id="aud-count">{{ $count !== null ? number_format($count) : '—' }}</strong> customers will get it</p>
-                <dl class="kv camp-excl"><dt>Not opted in</dt><dd id="x-opt">{{ $excluded['not_opted_in'] ?? '—' }}</dd><dt>Suppressed (email)</dt><dd id="x-sup">{{ $excluded['suppressed'] ?? '—' }}</dd><dt>Contacted recently</dt><dd id="x-rec">{{ $excluded['recent'] ?? '—' }}</dd></dl>
+                <dl class="kv camp-excl"><dt>Not opted in</dt><dd id="x-opt">{{ $excluded['not_opted_in'] ?? '—' }}</dd><dt>Suppressed (email)</dt><dd id="x-sup">{{ $excluded['suppressed'] ?? '—' }}</dd><dt>Contacted recently</dt><dd id="x-rec">{{ $excluded['recent'] ?? '—' }}</dd>@if (config('cms.campaigns.pause_past_due'))<dt>Past due (paused)</dt><dd id="x-due">{{ $excluded['past_due'] ?? '—' }}</dd>@endif</dl>
+                <p class="camp-cost">Estimated cost: <b id="aud-cost">{{ $count !== null ? '$'.number_format($campaign->estimatedCost($count), 2) : '—' }}</b> <span class="help" id="aud-cost-how">{{ $count !== null ? ($campaign->channel === 'SMS' ? number_format($count).' texts × '.$campaign->segments().' '.Str::plural('segment', $campaign->segments()).' × $'.config('cms.campaigns.cost.sms_segment') : number_format($count).' emails × $'.config('cms.campaigns.cost.email')) : '' }}</span></p>
                 <p class="help" style="margin:6px 0 4px">For example:</p><ul class="camp-sample" id="aud-sample"></ul>
                 <p class="help" style="margin:0">Suppressed and recently contacted customers are skipped when it sends.</p>
             </div></section>
@@ -117,12 +118,14 @@
                 if (!j) return;
                 document.getElementById('aud-count').textContent = j.count.toLocaleString();
                 document.getElementById('x-opt').textContent = j.excluded.not_opted_in; document.getElementById('x-sup').textContent = j.excluded.suppressed; document.getElementById('x-rec').textContent = j.excluded.recent;
+                var xd = document.getElementById('x-due'); if (xd) xd.textContent = j.excluded.past_due;
+                document.getElementById('aud-cost').textContent = '$' + Number(j.cost).toFixed(2); document.getElementById('aud-cost-how').textContent = j.cost_how;
                 var ul = document.getElementById('aud-sample'); ul.innerHTML = ''; j.sample.forEach(function (s) { var li = document.createElement('li'); li.textContent = s; ul.appendChild(li); });
                 if (!j.sample.length) ul.innerHTML = '<li class="muted">No one matches.</li>';
             }).catch(function () {});
         }
         f.addEventListener('change', function (e) { sync(); if (/^audience|^channel$|^cap_days$/.test(e.target.name)) count(); });
-        f.message.addEventListener('input', sync);
+        f.message.addEventListener('input', function () { sync(); clearTimeout(count.t); count.t = setTimeout(count, 500); });
         sync(); count();
     })();
     </script>

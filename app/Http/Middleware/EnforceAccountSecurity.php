@@ -23,6 +23,9 @@ class EnforceAccountSecurity
 
     private const OPEN = ['admin.account.password', 'admin.account.password.*', 'admin.account.two-step', 'admin.account.two-step.*', 'admin.logout', 'admin.login-as.return', 'admin.notifications'];
 
+    /** What a read-only role may still post: its own notifications and settings, and signing out */
+    private const READ_ONLY_OPEN = ['admin.logout', 'admin.login-as.return', 'admin.notifications.*', 'admin.account.*', 'admin.settings*', 'corral.customers.open-reason.save'];
+
     public function handle(Request $request, Closure $next): Response
     {
         $u = Auth::guard('web')->user();
@@ -60,6 +63,12 @@ class EnforceAccountSecurity
         }
         if ($u->role?->require_two_step && ! $u->hasTwoStep()) {
             return redirect()->route('admin.account.two-step');
+        }
+        // Read-only roles (Sheriff → Roles, e.g. Auditor): can look at everything their apps show, change nothing
+        if ($u->role?->read_only && ! $request->isMethodSafe() && ! Str::is(self::READ_ONLY_OPEN, (string) $request->route()?->getName())) {
+            $msg = 'Your role ('.$u->role->name.') is read-only: nothing was changed.';
+
+            return $request->expectsJson() ? response()->json(['message' => $msg], 403) : back()->withErrors(['read_only' => $msg])->with('status', $msg);
         }
 
         return $next($request);

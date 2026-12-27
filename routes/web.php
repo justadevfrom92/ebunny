@@ -59,6 +59,7 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::post('logout', [MyAccount\AuthController::class, 'logout'])->name('logout');
         Route::get('dashboard', [MyAccount\PortalController::class, 'dashboard'])->name('dashboard');
         Route::get('bill-and-payments/view-bills', [MyAccount\PortalController::class, 'bills'])->name('bills');
+        Route::post('bill-and-payments/credit-refund', [MyAccount\PortalController::class, 'creditRefund'])->middleware('throttle:5,1')->name('credit-refund');
         Route::put('bill-and-payments/due-date', [MyAccount\PortalController::class, 'dueDay'])->name('due-day');
         Route::put('bill-and-payments/due-reminder', [MyAccount\PortalController::class, 'dueReminder'])->name('due-reminder');
         Route::post('bill-and-payments/more-time', [MyAccount\PortalController::class, 'moreTime'])->name('more-time');
@@ -362,6 +363,11 @@ Route::prefix('admin')->group(function () {
             Route::delete('do-not-call/{number}', [Backend\Corral\CorralToolsController::class, 'dncDestroy'])->name('dnc.destroy');
             Route::post('work-items/{item}/assign', [Backend\Corral\CorralToolsController::class, 'assign'])->name('queues.assign');
             Route::post('customers/{customer}/tags', [Backend\Corral\CustomerToolsController::class, 'addTag'])->name('customers.tags.add');
+            Route::post('customers/{customer}/reveal/{field}', [Backend\Corral\PrivacyController::class, 'reveal'])->middleware('throttle:30,1')->name('customers.reveal');
+            Route::get('customers/{customer}/open-reason', [Backend\Corral\PrivacyController::class, 'reasonForm'])->name('customers.open-reason');
+            Route::post('customers/{customer}/open-reason', [Backend\Corral\PrivacyController::class, 'giveReason'])->name('customers.open-reason.save');
+            Route::post('customers/{customer}/records-hold', [Backend\Corral\PrivacyController::class, 'recordsHold'])->name('customers.records-hold');
+            Route::post('customers/{customer}/caller-check', [Backend\Corral\PrivacyController::class, 'check'])->name('customers.caller-check');
             Route::post('customers/{customer}/attempts', [Backend\Corral\CustomerToolsController::class, 'attempt'])->name('customers.attempts');
             Route::delete('tags/{tag}', [Backend\Corral\CustomerToolsController::class, 'removeTag'])->name('tags.remove');
             Route::post('saved-searches', [Backend\Corral\CustomerToolsController::class, 'saveSearch'])->name('searches.store');
@@ -464,6 +470,7 @@ Route::prefix('admin')->group(function () {
             Route::get('sms/{message}', [Backend\Corral\SmsController::class, 'show'])->whereNumber('message')->name('sms.show');
             Route::get('calls', [Backend\Corral\CallController::class, 'index'])->name('calls');
             Route::get('bounced-bills', [Backend\Corral\OpsToolsController::class, 'bouncedBills'])->name('bounced-bills');
+            Route::get('wrong-utility-area', [Backend\Corral\OpsToolsController::class, 'areaMismatches'])->name('area-mismatches');
             Route::post('customers/{customer}/bills/{bill}/resend', [Backend\Corral\OpsToolsController::class, 'resendBill'])->name('customers.bill-resend');
             Route::get('service-orders', [Backend\Corral\OpsToolsController::class, 'serviceOrders'])->name('service-orders');
             Route::get('rising-bills', [Backend\Corral\OpsToolsController::class, 'risingBills'])->name('rising-bills');
@@ -478,6 +485,7 @@ Route::prefix('admin')->group(function () {
             Route::get('bulk-notes', [Backend\Corral\FloorToolsController::class, 'bulkNotes'])->name('bulk-notes');
             Route::post('bulk-notes', [Backend\Corral\FloorToolsController::class, 'storeBulkNotes'])->name('bulk-notes.store');
             Route::get('live-board', [Backend\Corral\FloorToolsController::class, 'liveBoard'])->name('live-board');
+            Route::get('queue-forecast', [Backend\Corral\QueueForecastController::class, 'index'])->name('queue-forecast');
             Route::get('save-offers', [Backend\Corral\FloorToolsController::class, 'saveOffers'])->name('save-offers');
             Route::post('save-offers', [Backend\Corral\FloorToolsController::class, 'storeSaveOffer'])->name('save-offers.store');
             Route::put('save-offers/{offer}', [Backend\Corral\FloorToolsController::class, 'storeSaveOffer'])->name('save-offers.update');
@@ -576,6 +584,7 @@ Route::prefix('admin')->group(function () {
             Route::post('rates/imports/{import}/discard', [Backend\Astro\RateImportController::class, 'discard'])->name('rates.imports.discard');
             Route::get('fees', [Backend\Lando\FeeController::class, 'index'])->name('fees.index');
             Route::get('efl-check', [Backend\Lando\EflPriceController::class, 'index'])->name('efl.index');
+            Route::get('rate-change-notices', [Backend\Lando\RateNoticeController::class, 'index'])->name('rate-notices');
             Route::get('efl-check/{plan}/{market}', [Backend\Lando\EflPriceController::class, 'edit'])->name('efl.edit');
             Route::put('efl-check/{plan}/{market}', [Backend\Lando\EflPriceController::class, 'update'])->name('efl.update');
             Route::put('fees', [Backend\Lando\FeeController::class, 'update'])->name('fees.update');
@@ -699,6 +708,12 @@ Route::prefix('admin')->group(function () {
             Route::get('paperless', [Backend\Caboose\DisconnectHoldController::class, 'paperless'])->name('paperless');
             Route::get('money-audit', [Backend\Caboose\MoneyAuditController::class, 'index'])->name('money-audit');
             Route::get('daily-cash', [Backend\Caboose\CashReportController::class, 'index'])->name('cash');
+            Route::get('unmatched-payments', [Backend\Caboose\UnmatchedPaymentController::class, 'index'])->name('unmatched');
+            Route::post('unmatched-payments', [Backend\Caboose\UnmatchedPaymentController::class, 'store'])->name('unmatched.store');
+            Route::post('unmatched-payments/{payment}', [Backend\Caboose\UnmatchedPaymentController::class, 'resolve'])->name('unmatched.resolve');
+            Route::get('deposit-interest', [Backend\Caboose\DepositInterestController::class, 'index'])->name('deposit-interest');
+            Route::get('deposit-interest/export', [Backend\Caboose\DepositInterestController::class, 'export'])->name('deposit-interest.export');
+            Route::post('deposit-interest/credited', [Backend\Caboose\DepositInterestController::class, 'credited'])->name('deposit-interest.credited');
             Route::get('late-fees', [Backend\Caboose\LateFeeController::class, 'index'])->name('late-fees');
             Route::get('late-fees/skips.csv', [Backend\Caboose\LateFeeController::class, 'export'])->name('late-fees.export');
             Route::post('late-fees/{customer}/skip', [Backend\Caboose\LateFeeController::class, 'skip'])->name('late-fees.skip');
@@ -932,6 +947,7 @@ Route::prefix('admin')->group(function () {
             Route::put('roles', [Backend\Sheriff\RoleController::class, 'update'])->name('roles.update');
             Route::get('integrations', [Backend\Sheriff\SystemController::class, 'integrations'])->name('integrations.index');
             Route::get('integrations/{integration}', [Backend\Sheriff\SystemController::class, 'integration'])->name('integrations.show');
+            Route::get('slow-pages', [Backend\Sheriff\SlowPageController::class, 'index'])->name('slow-pages');
             Route::get('cached-tables', [Backend\Sheriff\CacheController::class, 'index'])->name('cache');
             Route::get('cached-tables/{snapshot}', [Backend\Sheriff\CacheController::class, 'show'])->name('cache.show');
             Route::get('integrations/{integration}/configure', [Backend\Sheriff\IntegrationConfigController::class, 'show'])->name('integrations.configure');

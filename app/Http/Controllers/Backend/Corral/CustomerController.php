@@ -95,8 +95,12 @@ class CustomerController extends Controller
     }
 
     /** The account page: every section of the original Corral account, top to bottom. */
-    public function show(Request $request, Customer $customer): View
+    public function show(Request $request, Customer $customer): View|RedirectResponse
     {
+        // Flagged accounts (config corral.open_reason_flags): say why before it opens
+        if (PrivacyController::needsReason($request, $customer)) {
+            return redirect()->route('corral.customers.open-reason', $customer);
+        }
         AccountView::record($request, $customer);
         $customer->load(['plan', 'market', 'payments.paymentMethod', 'bills', 'notes', 'flags', 'tags', 'pinnedNotes.pinnedBy', 'paymentPlans.installments', 'mergedInto', 'products', 'planTerms.plan', 'addresses',
             'ercotTransactions', 'queueLogs', 'files', 'starEntries', 'paymentMethods']);

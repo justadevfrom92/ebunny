@@ -22,6 +22,7 @@ use App\Models\SignupReview;
 use App\Models\SiteNotice;
 use App\Models\StarEntry;
 use App\Models\SupportTicket;
+use App\Models\UnmatchedPayment;
 use App\Models\WorkItem;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -166,6 +167,7 @@ class AdminMenu
             $key === 'callbacks_due' => Callback::due()->count(),
             $key === 'meter_photos_new' => MeterPhoto::where('status', 'new')->count(),
             $key === 'service_orders_stuck' => ServiceOrder::stuckCount(),
+            $key === 'unmatched_open' => UnmatchedPayment::where('status', 'open')->count(),
             $key === 'signup_reviews_open' => SignupReview::where('status', 'open')->count(),
             $key === 'efl_mismatches' => EflCheck::rows()->where('status', 'mismatch')->count(),
             $key === 'bills_bounced' => BillDelivery::bounced(60)->count(),

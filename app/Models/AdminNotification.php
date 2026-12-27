@@ -24,6 +24,7 @@ class AdminNotification extends Model
         'efl' => ['EFL price mismatches', 'A price printed on a plan\'s EFL doesn\'t match the live rates (Astro)', '🏷'],
         'signup_review' => ['Sign-ups to review', 'A new sign-up shares a card, phone or device with other recent sign-ups and is held', '🚩'],
         'missed_job' => ['Missed jobs', 'A scheduled job didn\'t run on time (Sheriff)', '⏰'],
+        'api_spike' => ['Connection failures', 'An outside connection (API) is failing a lot right now (Sheriff)', '⚡'],
         'backup' => ['Backup check failed', 'The nightly database backup or its test restore failed (Sheriff)', '💾'],
         'watch' => ['Watched accounts', 'A payment, ticket, service order or status changed on an account you watch', '👁'],
         'mention' => ['Mentions', 'A coworker @mentioned you in an account note', '@'],

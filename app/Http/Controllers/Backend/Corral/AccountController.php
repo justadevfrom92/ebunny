@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -50,12 +51,13 @@ class AccountController extends Controller
     }
 
     /** The action's form, or a confirmation when it has nothing to fill in. */
-    public function actionForm(Customer $customer, string $action): View|RedirectResponse
+    public function actionForm(Request $request, Customer $customer, string $action): View|RedirectResponse
     {
         abort_unless(AccountActions::exists($action), 404);
         $def = config('corral.actions.status')[$action] ?? config('corral.actions.service')[$action];
 
         return view('backend.corral.account.action', ['c' => $customer, 'action' => $action, 'label' => $def[0], 'fields' => $def[1],
+            'callerCheck' => PrivacyController::checkRequired($request, $customer),
             'needsApproval' => $this->lockedFor($customer, $action),
             'overLimit' => ! $this->lockedFor($customer, $action) && self::approvalLimit($action) ? self::approvalLimit($action) : null,
             'methods' => $customer->paymentMethods()->whereNull('removed_at')->get(), 'payments' => $customer->payments()->get()]);
@@ -65,6 +67,9 @@ class AccountController extends Controller
     {
         abort_unless(AccountActions::exists($action), 404);
         abort_if($this->lockedFor($customer, $action), 403, 'This change needs a Lead\'s approval: use Request Lead Approval.');
+        if (PrivacyController::checkRequired($request, $customer)) {
+            throw ValidationException::withMessages(['caller' => 'Check the caller first: pass the Caller Check on the account before making changes.']);
+        }
         $input = $request->validate(self::rules($customer, $action));
         // A credit or adjustment over the limit from someone who isn't a Lead goes to a Lead instead
         if (($limit = self::approvalLimit($action)) && (float) $input['amount'] > $limit) {
@@ -345,7 +350,9 @@ class AccountController extends Controller
     public function viewLog(Customer $customer): View
     {
         return view('backend.corral.account.view-log', ['c' => $customer,
-            'views' => AccountView::with(['user.role', 'impersonator'])->where('customer_id', $customer->id)->latest('id')->paginate(10)]);
+            'views' => AccountView::with(['user.role', 'impersonator'])->where('customer_id', $customer->id)->latest('id')->paginate(10),
+            'reveals' => DB::table('sensitive_reveals as r')->leftJoin('users as u', 'u.id', '=', 'r.user_id')->where('r.customer_id', $customer->id)
+                ->select('r.*', 'u.name as staff')->orderByDesc('r.id')->paginate(10, ['*'], 'looks')]);
     }
 
     public function apiLog(Customer $customer): View

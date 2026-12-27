@@ -5,7 +5,8 @@
     <td class="wrap"><b>{{ $t->subject }}</b><div class="help">{{ \App\Models\SupportTicket::TOPICS[$t->topic] ?? $t->topic }}</div></td>
     <td>{{ $t->name }}@if ($t->customer)<div class="help">@include('backend.partials.account-link', ['c' => $t->customer])</div>@endif</td>
     <td>@include('backend.partials.pill', ['text' => $sLabel, 'tone' => $sTone])@if ($t->priority !== 'normal') @include('backend.partials.pill', ['text' => $pLabel, 'tone' => $pTone])@endif
-        @if ($late = $t->overdueHours()) @include('backend.partials.pill', ['text' => 'Waiting '.$late.'h', 'tone' => 'bad'])@endif</td>
+        @if ($late = $t->overdueHours()) @include('backend.partials.pill', ['text' => 'Waiting '.$late.'h', 'tone' => 'bad'])@endif
+        @if ($t->site_notice_id) @include('backend.partials.pill', ['text' => 'Outage', 'tone' => 'bad'])@endif</td>
     @unless ($compact ?? false)
     <td>@if ($t->assignee)<a href="{{ route('ranger.people.show', $t->assignee) }}">{{ $t->assignee->name }}</a>@else — @endif</td>
     <td class="nowrap">@if ($t->rating){{ $t->rating === 'good' ? '👍' : '👎' }}@else<span class="muted">—</span>@endif</td>

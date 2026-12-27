@@ -10,6 +10,9 @@
         'actions' => '<a class="btn ghost" href="'.route('corral.customers.show', $c).'#actions">Back to account</a>',
     ])
 
+    @if ($callerCheck)
+        <div class="alert bad" id="needs-caller-check"><b>Check the caller first.</b> Pass the caller check on the account before making changes. <a href="{{ route('corral.customers.show', $c) }}#caller-check">Go to Caller Check</a></div>
+    @endif
     @if ($action === 'text-hours' && ! $needsApproval)
     {{-- Laid out like the Text Messages card the customer sees in My Account --}}
     @php [$tS, $tE] = \App\Support\TextHours::window($c); @endphp

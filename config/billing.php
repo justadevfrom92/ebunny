@@ -112,6 +112,20 @@ return [
     // Service say "Late payments may carry a 5% fee". Minimum and the day it posts are defaults to confirm.
     'late_fee' => ['percent' => 5, 'minimum' => 0, 'after_days' => 1],
 
+    // Rate change notices (Astro): month-to-month plans (term up to max_term months) whose energy rate goes up within
+    // notice_days: each customer on it is texted (or emailed) once. increases_only false also tells them about decreases.
+    // Defaults to confirm.
+    'rate_change' => ['notice_days' => 14, 'max_term' => 1, 'increases_only' => true],
+
+    // Credit balance refund offers: a credit of at least min_amount for at least days gets one offer (text or email)
+    // pointing to the refund request in My Account, and shows on Caboose → Refunds. Defaults to confirm.
+    'credit_refund_offer' => ['min_amount' => 25, 'days' => 60],
+
+    // Deposit interest (Caboose → Deposit Interest): simple interest on the deposit held, at the year's rate in Caboose →
+    // Interest Rates, for the days of the year it was held (from service start). Credits are posted by the billing system:
+    // Caboose marks them credited and downloads them as CSV.
+    'deposit_interest' => ['days_in_year' => 365],
+
     // First bill explainer: a text and email when an account's first bill arrives. A first bill shorter than
     // first_bill_full_days is explained as a partial month. Defaults to confirm.
     'first_bill_explainer' => (bool) env('FIRST_BILL_EXPLAINER', true),

@@ -51,7 +51,7 @@ class RangerTest extends TestCase
         $c = Customer::whereNotNull('password')->firstOrFail();
         $this->actingAs($c, 'customer');
         $this->get(route('myaccount.support'))->assertOk()->assertSee('New Ticket');
-        $this->post(route('myaccount.support.store'), ['topic' => 'billing', 'subject' => 'Test question about my bill', 'body' => 'Why is it so high?'])->assertRedirect();
+        $this->post(route('myaccount.support.store'), ['topic' => 'billing', 'subject' => 'Test question about my bill', 'body' => 'Why is it so high?', 'new_anyway' => 1])->assertRedirect();
         $t = SupportTicket::latest('id')->firstOrFail();
         $this->assertSame(['new', null, $c->id], [$t->status, $t->assigned_to, $t->customer_id]);
 
@@ -135,7 +135,7 @@ class RangerTest extends TestCase
         Storage::fake('local');
         $c = Customer::whereNotNull('password')->firstOrFail();
         // The customer opens a ticket with a photo of their bill
-        $this->actingAs($c, 'customer')->post(route('myaccount.support.store'), ['topic' => 'billing', 'subject' => 'Bill photo attached', 'body' => 'See attached.',
+        $this->actingAs($c, 'customer')->post(route('myaccount.support.store'), ['topic' => 'billing', 'subject' => 'Bill photo attached', 'body' => 'See attached.', 'new_anyway' => 1,
             'attachments' => [UploadedFile::fake()->image('my-bill.png')]])->assertRedirect();
         $t = SupportTicket::latest('id')->firstOrFail();
         $a = $t->attachments()->firstOrFail();

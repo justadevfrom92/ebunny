@@ -53,4 +53,8 @@ return [
     // EFL Price Check (Astro): a price printed on an EFL more than this many cents per kWh from the live rates is a
     // mismatch (EFLs print one decimal). Default to confirm.
     'efl_tolerance' => 0.1,
+
+    // Rodeo campaigns. pause_past_due: marketing skips accounts past their due date with a balance.
+    // cost: what each text segment and each email costs, for the estimate before sending. Defaults to confirm.
+    'campaigns' => ['pause_past_due' => true, 'cost' => ['sms_segment' => 0.0079, 'email' => 0.001]],
 ];

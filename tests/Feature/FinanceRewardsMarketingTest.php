@@ -135,6 +135,8 @@ class FinanceRewardsMarketingTest extends TestCase
 
     public function test_rodeo_campaign_template_and_survey(): void
     {
+        // This test is about suppressed addresses; past-due accounts being paused is tested in tests/Ci/MoneyPrivacyTest
+        config(['cms.campaigns.pause_past_due' => false]);
         $this->actingAs($this->user('marketing@example.com'));
         $this->post(route('rodeo.templates.store'), ['name' => 'Survey invite', 'subject' => 'Tell us', 'body' => '<p>Hi {{first_name}}, <a href="{{survey:how-are-we-doing}}">take our survey</a></p>'])->assertRedirect();
         $template = EmailTemplate::where('name', 'Survey invite')->firstOrFail();

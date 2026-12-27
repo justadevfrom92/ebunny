@@ -74,6 +74,47 @@
         <div class="alert bad"><b>{{ $bTitle }}</b> {{ $bText }}</div>
     @endforeach
     @error('action')<div class="alert bad" role="alert">{{ $message }}</div>@enderror
+    @error('caller')<div class="alert bad" role="alert">{{ $message }}</div>@enderror
+    @if ($wrongArea = \App\Support\AreaCheck::mismatch($c))
+        <div class="alert bad" id="wrong-area"><b>Wrong utility area?</b> ZIP {{ $c->zip }} is in {{ $wrongArea->name }}, but this account is set to {{ $c->market?->name ?? 'no area' }}. Check the service address, plan and rates.</div>
+    @endif
+    @if ($c->anonymized_at)
+        <div class="alert info"><b>Personal details removed</b> {{ $c->anonymized_at->format('n/j/Y') }}: closed over {{ config('corral.closed_cleanup.years') }} years. Bills and payments are kept.</div>
+    @endif
+    {{-- Records hold (Leads): keeps this account out of closed account cleanup --}}
+    @if ($c->records_hold_at || auth()->user()->isLead())
+        <div class="panel {{ $c->records_hold_at ? 'hold-on' : '' }}" id="records-hold"><div class="panel-head"><h2>Records Hold</h2>@if ($c->records_hold_at)@include('backend.partials.pill', ['text' => 'On hold', 'tone' => 'warn'])@endif</div><div class="panel-body">
+            @if ($c->records_hold_at)
+                <p style="margin:0 0 8px">Since {{ $c->records_hold_at->format('n/j/Y') }} by {{ \App\Models\User::find($c->records_hold_by)?->name ?? 'a former staff member' }}: {{ $c->records_hold_reason }}</p>
+                @if (auth()->user()->isLead())<form method="post" action="{{ route('corral.customers.records-hold', $c) }}">@csrf<button class="btn sm ghost">Lift Hold</button></form>@endif
+            @else
+                <form method="post" action="{{ route('corral.customers.records-hold', $c) }}" class="filters">@csrf
+                    <label for="hold-reason">Reason</label><input id="hold-reason" name="hold_reason" required maxlength="300" placeholder="e.g. PUC complaint, legal request">
+                    <button class="btn sm">Place Hold</button></form>
+                @error('hold_reason')<div class="err">{{ $message }}</div>@enderror
+            @endif
+        </div></div>
+    @endif
+    {{-- Caller check (config corral.caller_check): the caller matches enough details before changes are made --}}
+    @if (in_array(auth()->user()->role?->name, config('corral.caller_check.roles'), true) || \App\Http\Controllers\Backend\Corral\PrivacyController::passedCheck(request(), $c))
+        @php $cc = \App\Http\Controllers\Backend\Corral\PrivacyController::passedCheck(request(), $c); $ccChecks = config('corral.caller_check.checks'); @endphp
+        <div class="panel caller-check {{ $cc ? 'ok' : '' }}" id="caller-check"><div class="panel-head"><h2>Caller Check</h2>@if ($cc)@include('backend.partials.pill', ['text' => 'Passed', 'tone' => 'ok'])@endif</div><div class="panel-body">
+            @if ($cc)
+                <p class="muted" style="margin:0"><b>{{ $cc->caller }}</b> matched {{ collect(json_decode($cc->checks))->map(fn ($k) => strtolower($ccChecks[$k] ?? $k))->implode(', ') }} at {{ \Illuminate\Support\Carbon::parse($cc->created_at)->setTimezone('America/Chicago')->format('g:i A') }}. Good until {{ \Illuminate\Support\Carbon::parse($cc->created_at)->addMinutes((int) config('corral.caller_check.minutes'))->setTimezone('America/Chicago')->format('g:i A') }}.</p>
+            @else
+                <form method="post" action="{{ route('corral.customers.caller-check', $c) }}" class="caller-form">@csrf
+                    <div class="field"><label for="cc-caller">Who's calling?</label><select id="cc-caller" name="caller" required>
+                        <option value="{{ $c->name }}">{{ $c->name }} (account holder)</option>
+                        @foreach ($c->authorized_users ?? [] as $au)<option value="{{ $au['name'] }}">{{ $au['name'] }} (authorized user)</option>@endforeach
+                    </select></div>
+                    <fieldset class="field"><legend>The caller matched (at least {{ config('corral.caller_check.min') }})</legend>
+                        <div class="check-list">@foreach ($ccChecks as $k => $l)<label><input type="checkbox" name="checks[]" value="{{ $k }}" @checked(in_array($k, old('checks', []), true))> {{ $l }}</label>@endforeach</div></fieldset>
+                    <div class="field caller-go"><button class="btn cyan">Caller Checked</button></div>
+                </form>
+                @error('checks', 'caller')<div class="err">{{ $message }}</div>@enderror
+            @endif
+        </div></div>
+    @endif
     @php $apFails = \App\Support\AutoPayFailures::streak($c); @endphp
     @if ($apFails->count() >= config('corral.autopay_failures'))
         <div class="alert bad"><b>AutoPay failing</b> The last {{ $apFails->count() }} AutoPay payments failed (latest {{ $apFails->first()->paid_on?->format('n/j/Y') }}).@if ($c->autopay_notice_payment_id) The customer was emailed and texted a link to pay.@endif</div>
@@ -199,8 +240,9 @@
                 <dt>IP Location</dt><dd>{{ $c->ip_location ?? '—' }}</dd>
                 <dt>First Name</dt><dd>{{ $c->first_name }}</dd>
                 <dt>Last Name</dt><dd>{{ $c->last_name }}</dd>
-                <dt>Email</dt><dd>{{ $c->email }}</dd>
+                <dt>Email</dt><dd>{{ $c->email }}@if ($c->email_bounced_at) @include('backend.partials.pill', ['text' => 'Bouncing since '.$c->email_bounced_at->format('n/j'), 'tone' => 'bad'])@endif</dd>
                 <dt>Phone</dt><dd>@include('backend.partials.phone-actions', ['phone' => $c->phone, 'c' => $c])
+                    @if ($c->phone_bad_at)<div class="help">@include('backend.partials.pill', ['text' => 'Not working: '.$c->phone_bad_reason, 'tone' => 'bad']) since {{ $c->phone_bad_at->format('n/j') }} · My Account is asking for a new number</div>@endif
                     @if ($c->phone && \App\Models\DoNotCall::has($c->phone))
                         @php $dnc = \App\Models\DoNotCall::where('phone', \App\Models\DoNotCall::digits($c->phone))->first(); @endphp
                         <div class="help">@include('backend.partials.pill', ['text' => 'Do not call', 'tone' => 'bad']) {{ $dnc?->reason }}
@@ -210,7 +252,7 @@
                     @endif</dd>
                 <dt>Phone type</dt><dd>{{ $c->phone_type ?? '—' }}</dd>
                 <dt>Texts</dt><dd>{{ \App\Support\TextHours::windowLabel($c) }} their time{{ $c->text_start_hour === null ? ' (usual)' : '' }} <a href="{{ route('corral.customers.action', [$c, 'text-hours']) }}">[ change ]</a></dd>
-                <dt>SSN</dt><dd class="mono">{{ $c->ssn_last4 ? '***-**-'.$c->ssn_last4 : '—' }}</dd>
+                <dt>SSN</dt><dd class="mono">@if ($c->ssn_last4)<span class="reveal" data-url="{{ route('corral.customers.reveal', [$c, 'ssn']) }}">***-**-****</span> <button type="button" class="link-btn reveal-btn">[ show ]</button>@else — @endif</dd>
                 <dt>TEC Score</dt><dd>{{ $c->tec_score ?? '—' }}</dd>
                 <dt>Status Info</dt><dd>{{ $c->status_info ?? '—' }}</dd>
                 <dt>Language</dt><dd>{{ $c->language }} <a href="{{ route('corral.customers.action', [$c, 'language']) }}">[ change ]</a></dd>

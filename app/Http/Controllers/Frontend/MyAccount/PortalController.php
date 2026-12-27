@@ -14,6 +14,7 @@ use App\Models\PaymentMethod;
 use App\Models\Plan;
 use App\Models\PlanTerm;
 use App\Models\ReferralPayout;
+use App\Models\Refund;
 use App\Models\ScheduledPayment;
 use App\Models\WorkItem;
 use App\Models\ZipRange;
@@ -43,6 +44,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -374,6 +376,22 @@ class PortalController extends Controller
         }
 
         return back()->with('status', 'Profile saved.');
+    }
+
+    /** Bills: send my whole credit balance back (waits for approval in Caboose → Refunds like any refund). */
+    public function creditRefund(Request $request): RedirectResponse
+    {
+        $c = $this->c($request);
+        $data = $request->validate(['method' => ['required', Rule::in(['Check', 'Card'])]]);
+        if ((float) $c->balance >= 0) {
+            throw ValidationException::withMessages(['method' => 'Your account doesn\'t have a credit to refund.']);
+        }
+        if (Refund::where('customer_id', $c->id)->where('kind', 'balance')->whereIn('status', ['requested', 'approved'])->exists()) {
+            throw ValidationException::withMessages(['method' => 'Your credit refund is already on its way.']);
+        }
+        DB::transaction(fn () => $this->actions($request)->run('refund-request', ['kind' => 'Credit balance', 'amount' => abs((float) $c->balance), 'method' => $data['method'], 'reason' => 'Asked for in My Account']));
+
+        return redirect()->to(route('myaccount.bills').'#refunds')->with('status', 'Refund of your $'.number_format(abs((float) $c->balance), 2).' credit requested. You\'ll see it below as it moves along.');
     }
 
     /** Text Messages: the hours routine texts may come in (their time). */

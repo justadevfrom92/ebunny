@@ -14,6 +14,7 @@ use App\Models\MarketingChannel;
 use App\Models\PromoCode;
 use App\Models\Survey;
 use App\Models\SurveyResponse;
+use App\Support\PromoRepeats;
 use App\Support\SurveyStats;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -138,10 +139,13 @@ class MarketingController extends Controller
     public function campaignCount(Request $request): JsonResponse
     {
         $data = $request->validate(array_intersect_key($this->campaignRules(), array_flip(['channel', 'cap_days'])) + array_filter($this->campaignRules(), fn ($k) => str_starts_with($k, 'audience'), ARRAY_FILTER_USE_KEY));
-        $c = new Campaign(['channel' => $data['channel'], 'cap_days' => (int) $data['cap_days'], 'audience' => array_filter($data['audience'] ?? [], fn ($v) => $v !== null && $v !== [])]);
+        $c = new Campaign(['channel' => $data['channel'], 'cap_days' => (int) $data['cap_days'], 'audience' => array_filter($data['audience'] ?? [], fn ($v) => $v !== null && $v !== []),
+            'message' => (string) $request->input('message'), 'promo_code' => $request->input('promo_code')]);
         $q = $c->audienceQuery();
+        $n = (clone $q)->count();
 
-        return response()->json(['count' => (clone $q)->count(), 'excluded' => $c->exclusions(),
+        return response()->json(['count' => $n, 'excluded' => $c->exclusions(), 'cost' => $c->estimatedCost($n),
+            'cost_how' => $c->channel === 'SMS' ? number_format($n).' texts × '.$c->segments().' '.str('segment')->plural($c->segments()).' × $'.config('cms.campaigns.cost.sms_segment') : number_format($n).' emails × $'.config('cms.campaigns.cost.email'),
             'sample' => (clone $q)->orderBy('id')->limit(5)->get(['name', 'account'])->map(fn ($x) => $x->name.' · '.$x->account)]);
     }
 
@@ -236,7 +240,8 @@ class MarketingController extends Controller
         $orders = Customer::selectRaw('msid, count(*) as n, max(created_at) as last_at')->groupBy('msid')->get()->keyBy('msid');
 
         return view('backend.rodeo.channels', ['channels' => MarketingChannel::orderBy('msid')->get(), 'orders' => $orders,
-            'promos' => PromoCode::orderByDesc('active')->orderBy('code')->get(), 'promoUses' => Customer::whereNotNull('promo_code')->selectRaw('upper(promo_code) as code, count(*) as n')->groupBy('code')->pluck('n', 'code')]);
+            'promos' => PromoCode::orderByDesc('active')->orderBy('code')->get(), 'promoUses' => Customer::whereNotNull('promo_code')->selectRaw('upper(promo_code) as code, count(*) as n')->groupBy('code')->pluck('n', 'code'),
+            'repeats' => PromoRepeats::groups()]);
     }
 
     public function saveChannel(Request $request): RedirectResponse

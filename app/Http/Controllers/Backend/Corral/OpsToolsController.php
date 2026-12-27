@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Backend\Corral;
 use App\Http\Controllers\Controller;
 use App\Models\Bill;
 use App\Models\Customer;
+use App\Support\AreaCheck;
 use App\Support\BillDelivery;
 use App\Support\CombinedStatementPdf;
 use App\Support\ServiceOrder;
@@ -23,6 +24,18 @@ class OpsToolsController extends Controller
         $page = max(1, $request->integer('page', 1));
 
         return new LengthAwarePaginator($items->forPage($page, 10)->values(), $items->count(), 10, $page, ['path' => $request->url(), 'query' => $request->query()]);
+    }
+
+    // ---------- Utility area check ----------
+
+    /** Open accounts whose ZIP is in a different utility area than the account's (App\Support\AreaCheck) */
+    public function areaMismatches(Request $request): View
+    {
+        $all = AreaCheck::all();
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $rows = new LengthAwarePaginator($all->forPage($page, 10)->values(), $all->count(), 10, $page, ['path' => $request->url(), 'query' => $request->query()]);
+
+        return view('backend.corral.area-mismatches', ['rows' => $rows]);
     }
 
     // ---------- Bill delivery ----------

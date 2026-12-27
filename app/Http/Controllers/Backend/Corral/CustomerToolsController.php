@@ -40,6 +40,13 @@ class CustomerToolsController extends Controller
                 ->withErrors(['over_limit' => 'This customer has already been tried '.$today.' times today (the limit is '.$cfg['daily_limit'].'). Tick "Log it anyway" to save this one.']);
         }
         ContactAttempt::create($data + ['customer_id' => $customer->id, 'user_id' => $request->user()->id, 'created_at' => now()]);
+        // The number doesn't work: My Account asks the customer for a new one (config corral.contact_attempts.bad_phone)
+        if (in_array($data['outcome'], config('corral.contact_attempts.bad_phone'), true)) {
+            $customer->forceFill(['phone_bad_at' => now(), 'phone_bad_reason' => $data['outcome']])->save();
+        }
+        if (in_array($data['outcome'], config('corral.contact_attempts.bad_email'), true)) {
+            $customer->forceFill(['email_bounced_at' => now()])->save();
+        }
 
         return redirect()->to(route('corral.customers.show', $customer).'#attempts')->with('status', 'Contact attempt logged ('.ucfirst($data['method']).': '.$data['outcome'].').');
     }

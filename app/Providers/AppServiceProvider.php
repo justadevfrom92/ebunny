@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Bill;
+use App\Models\ContactLog;
 use App\Models\Customer;
 use App\Models\ErcotTransaction;
 use App\Models\Payment;
@@ -53,6 +54,13 @@ class AppServiceProvider extends ServiceProvider
     {
         // The first bill on an account: explain it to the customer (App\Support\FirstBill)
         Bill::created(fn ($b) => FirstBill::explain($b));
+        // An email that bounced (dropped or suppressed): My Account asks the customer for a new address
+        ContactLog::saved(function ($l) {
+            if ($l->channel === 'Email' && $l->customer_id && ($l->dropped_at || $l->status === 'suppressed') && ($l->wasRecentlyCreated || $l->wasChanged(['dropped_at', 'status']))) {
+                $c = Customer::find($l->customer_id);
+                $c && ! $c->email_bounced_at && $c->forceFill(['email_bounced_at' => now()])->save();
+            }
+        });
         // A card added to a sign-up still waiting to go to the utility: check it against other recent sign-ups
         PaymentMethod::created(function ($m) {
             $c = $m->customer;

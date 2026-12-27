@@ -155,6 +155,30 @@ class SupportTicket extends Model
         return ! $last ? $this->created_at : ($last->author === 'customer' ? $last->created_at : null);
     }
 
+    /** A ticket from a customer whose ZIP is in the outage on the website right now is tagged with that outage */
+    protected static function booted(): void
+    {
+        static::creating(function (SupportTicket $t) {
+            $zip = $t->customer_id ? Customer::whereKey($t->customer_id)->value('zip') : null;
+            $n = $zip ? SiteNotice::current() : null;
+            if ($n && $n->tone === 'outage' && $n->covers((string) $zip)) {
+                $t->site_notice_id = $n->id;
+            }
+        });
+    }
+
+    public function outage(): BelongsTo
+    {
+        return $this->belongsTo(SiteNotice::class, 'site_notice_id');
+    }
+
+    /** The customer's other ticket on this topic opened in the last config corral.tickets.twin_hours that isn't done, if any */
+    public static function openTwin(?Customer $c, string $topic, ?int $except = null): ?self
+    {
+        return $c ? self::where('customer_id', $c->id)->where('topic', $topic)->whereNotIn('status', ['solved', 'closed'])->when($except, fn ($q) => $q->whereKeyNot($except))
+            ->where('created_at', '>=', now()->subHours((int) config('corral.tickets.twin_hours')))->latest('id')->first() : null;
+    }
+
     /** How long a customer may wait for a reply on this ticket: its topic's time (config corral.tickets.reply_hours), else escalate_after_hours */
     public function replyHours(): int
     {

@@ -27,6 +27,14 @@ class Customer extends Authenticatable
                 $leaving = in_array($c->status, SurveyEmails::LEAVING, true);
                 $c->closed_on = $leaving ? ($c->closed_on ?? today()) : null;
             }
+            // A new email or phone number clears "not reaching them" (My Account asks for a new one until then)
+            if ($c->exists && $c->isDirty('email') && ! $c->isDirty('email_bounced_at')) {
+                $c->email_bounced_at = null;
+            }
+            if ($c->exists && $c->isDirty('phone') && ! $c->isDirty('phone_bad_at')) {
+                $c->phone_bad_at = null;
+                $c->phone_bad_reason = null;
+            }
         });
     }
 
@@ -40,7 +48,7 @@ class Customer extends Authenticatable
 
     protected function casts(): array
     {
-        return ['holiday_notified_for' => 'date', 'hardship_until' => 'date', 'budget_amount' => 'float', 'budget_alerted_for' => 'date', 'autopay_nudged_at' => 'datetime', 'contact_prefs' => 'array', 'peak_alerts' => 'boolean', 'due_reminder_days' => 'integer', 'due_reminded_for' => 'date', 'prepaid' => 'boolean', 'prepaid_alert_days' => 'integer', 'prepaid_alerted_at' => 'datetime', 'paperless_credited_at' => 'datetime', 'closed_on' => 'date', 'closing_checks' => 'array', 'low_income_certified_on' => 'date', 'low_income_expires_on' => 'date', 'low_income_reminded_on' => 'date', 'bill_shock_on' => 'date', 'spike_alert' => 'boolean', 'spike_alerted_on' => 'date', 'written_off_at' => 'datetime', 'collections_at' => 'datetime', 'collections_exported_at' => 'datetime',
+        return ['credit_since' => 'date', 'credit_offer_sent_at' => 'datetime', 'email_bounced_at' => 'datetime', 'phone_bad_at' => 'datetime', 'records_hold_at' => 'datetime', 'anonymized_at' => 'datetime', 'holiday_notified_for' => 'date', 'hardship_until' => 'date', 'budget_amount' => 'float', 'budget_alerted_for' => 'date', 'autopay_nudged_at' => 'datetime', 'contact_prefs' => 'array', 'peak_alerts' => 'boolean', 'due_reminder_days' => 'integer', 'due_reminded_for' => 'date', 'prepaid' => 'boolean', 'prepaid_alert_days' => 'integer', 'prepaid_alerted_at' => 'datetime', 'paperless_credited_at' => 'datetime', 'closed_on' => 'date', 'closing_checks' => 'array', 'low_income_certified_on' => 'date', 'low_income_expires_on' => 'date', 'low_income_reminded_on' => 'date', 'bill_shock_on' => 'date', 'spike_alert' => 'boolean', 'spike_alerted_on' => 'date', 'written_off_at' => 'datetime', 'collections_at' => 'datetime', 'collections_exported_at' => 'datetime',
             'autopay' => 'boolean', 'paperless' => 'boolean', 'peak_perks' => 'boolean',
             'balance' => 'float', 'stars' => 'integer', 'start_date' => 'date',
             'requested_start' => 'date', 'actual_start' => 'date', 'due_date' => 'date', 'marketing_opt_in' => 'boolean',

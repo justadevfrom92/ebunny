@@ -35,6 +35,12 @@
         .' · '.e(\App\Models\SupportTicket::TOPICS[$t->topic] ?? $t->topic).' · opened '.$t->created_at->format('n/j/Y g:i A').' from '.(\App\Models\SupportTicket::CHANNELS[$t->channel] ?? '').' '.e($t->channel),
         'actions' => $actions ?: null])
 
+    @if ($t->outage)
+        <div class="alert bad" id="outage-tag"><b>Outage:</b> opened while “{{ $t->outage->title }}” covered this customer's ZIP ({{ $t->customer?->zip }}). {{ $t->outage->ended_at ? 'That outage ended '.$t->outage->ended_at->setTimezone('America/Chicago')->format('n/j g:i A').'.' : 'It\'s still going.' }}</div>
+    @endif
+    @if ($twin = \App\Models\SupportTicket::openTwin($t->customer, $t->topic, $t->id))
+        <div class="alert info" id="twin-ticket"><b>Same topic:</b> this customer also has <a href="{{ route('ranger.tickets.show', $twin) }}">{{ $twin->number() }}</a> open about {{ strtolower(\App\Models\SupportTicket::TOPICS[$t->topic] ?? 'this') }} ({{ $twin->subject }}).</div>
+    @endif
     @if ($due = $t->replyDueAt())
         <div class="alert {{ $due->isPast() ? 'bad' : 'info' }}" id="reply-due"><b>{{ $due->isPast() ? 'Reply overdue' : 'Reply due' }}:</b> {{ $due->setTimezone('America/Chicago')->format('D n/j g:i A') }}
             ({{ \App\Models\SupportTicket::TOPICS[$t->topic] ?? 'this topic' }} tickets get a reply within {{ $t->replyHours() }} {{ Str::plural('hour', $t->replyHours()) }}).</div>

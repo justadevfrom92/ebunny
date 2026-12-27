@@ -55,6 +55,7 @@ return [
                     ['Service Orders', 'corral.service-orders', 'service_orders_stuck'],
                     ['Sign-up Review', 'corral.signup-reviews', 'signup_reviews_open'],
                     ['Bounced Bills', 'corral.bounced-bills', 'bills_bounced'],
+                    ['Wrong Utility Area', 'corral.area-mismatches'],
                     ['Failed Payments', 'corral.failed-payments', 'payments_failed'],
                     ['Fee Answers', 'corral.fee-answers'],
                     ['Coworker Accounts', 'corral.coworker-views', null, [], 'leads'],
@@ -62,6 +63,7 @@ return [
                     ['Meter Photos', 'corral.meter-photos', 'meter_photos_new'],
                     ['Staff Scorecards', 'corral.scorecards', null, [], 'leads'],
                     ['Live Board', 'corral.live-board', null, [], 'leads'],
+                    ['Queue Forecast', 'corral.queue-forecast', null, [], 'leads'],
                     ['Save Offers', 'corral.save-offers', null, [], 'leads'],
                     ['Call Reviews', 'corral.call-reviews', null, [], 'leads'],
                     ['Weekly KPIs', 'corral.kpis', null, [], 'leads'],
@@ -156,6 +158,7 @@ return [
                     ['Update Rates', 'astro.rates.edit'],
                     ['TDSP Fees', 'astro.fees.index'],
                     ['EFL Price Check', 'astro.efl.index', 'efl_mismatches'],
+                    ['Rate Change Notices', 'astro.rate-notices'],
                 ],
                 'Modifiers' => [
                     ['Term', 'astro.terms.edit'],
@@ -204,9 +207,11 @@ return [
                 'Finance' => [
                     ['Dashboard', 'caboose.dashboard'],
                     ['Payments', 'caboose.payments'],
+                    ['Unmatched Payments', 'caboose.unmatched', 'unmatched_open'],
                     ['Credits & Debits', 'caboose.ledger', 'ledger_pending'],
                     ['Refunds', 'caboose.refunds', 'refunds_pending'],
                     ['Deposits', 'caboose.deposits'],
+                    ['Deposit Interest', 'caboose.deposit-interest'],
                     ['Bad Debt', 'caboose.bad-debt'],
                     ['Low-Income Program', 'caboose.low-income'],
                     ['Disconnect Holds', 'caboose.holds'],
@@ -332,6 +337,7 @@ return [
                 'Config' => [
                     ['Timeline', 'sheriff.timeline'],
                     ['Export Log', 'sheriff.export-log'],
+                    ['Slow Pages', 'sheriff.slow-pages'],
                     ['Holidays', 'sheriff.holidays'],
                     ['Crons', 'sheriff.jobs.index', 'failed_jobs'],
                     ['Cron Automations', 'sheriff.automations'],
@@ -490,10 +496,19 @@ return [
     // the same rows, and keeps the newest this many. Default to confirm.
     'backups_keep' => 7,
 
+    // API error spike alert (et:api-error-spikes): in the last `minutes`, at least `min_failures` failed calls that
+    // are at least `min_percent` of the calls. Defaults to confirm.
+    'api_spikes' => ['minutes' => 15, 'min_failures' => 5, 'min_percent' => 25],
+    // Pages slower than this are logged for Sheriff → Slow Pages
+    'slow_pages' => ['ms' => 2000],
+
     'log_retention' => [
         'heartbeats' => ['Heartbeat checks', 'checked_at', 30],
         'heartbeat_actions' => ['Heartbeat fixes', 'created_at', 180],
         'api_logs' => ['Connection (API) logs', 'created_at', 90],
+        'slow_requests' => ['Slow pages', 'created_at', 30],
+        'sensitive_reveals' => ['Hidden details shown', 'created_at', 0],
+        'caller_checks' => ['Caller checks', 'created_at', 365],
         'job_runs' => ['Job runs', 'started_at', 180],
         'ai_automation_runs' => ['AI automation runs', 'started_at', 180],
         'queue_logs' => ['Work queue history', 'entered_at', 365],
@@ -537,6 +552,10 @@ return [
         'et:callback-overdue' => ['Alert staff about call backs past their promised time', '*/10 * * * *'],
         'et:callback-windows' => ['Hand call backs that are starting to a staff member on shift', '*/5 * * * *'],
         'et:efl-check' => ['Check the prices printed on EFLs against the live rates', '40 12 * * *'],
+        'et:api-error-spikes' => ['Tell Sheriff when an outside connection starts failing', '*/15 * * * *'],
+        'et:closed-account-cleanup' => ['Remove personal details from long-closed accounts', '40 4 1 * *'],
+        'et:credit-refund-offers' => ['Offer long-standing credit balances back to customers', '25 16 * * *'],
+        'et:rate-change-notices' => ['Tell month-to-month customers about an upcoming rate change', '10 15 * * *'],
         'et:missed-jobs' => ['Alert when a scheduled job did not run on time', '*/15 * * * *'],
         'et:log-cleanup' => ['Delete old log rows by the keep-for days', '20 9 * * *'],
         'et:backup' => ['Back up the database and test the copy', '50 8 * * *'],

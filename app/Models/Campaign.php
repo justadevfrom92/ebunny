@@ -44,11 +44,13 @@ class Campaign extends Model
     }
 
     /** Customers the audience filters select. Marketing only goes to customers who opted in. */
-    public function audienceQuery(bool $optedInOnly = true): Builder
+    public function audienceQuery(bool $optedInOnly = true, bool $skipPastDue = true): Builder
     {
         $a = $this->audience ?? [];
 
         return Customer::query()->when($optedInOnly, fn ($q) => $q->where('marketing_opt_in', true))
+            // Past due (a balance and the due date gone by): no marketing until it's paid (config cms.campaigns.pause_past_due)
+            ->when($optedInOnly && $skipPastDue && config('cms.campaigns.pause_past_due'), fn ($q) => $q->where(fn ($w) => $w->where('balance', '<=', 0)->orWhereNull('due_date')->orWhereDate('due_date', '>=', today())))
             ->when($this->channel === 'SMS', fn ($q) => $q->where('phone_type', 'mobile'))
             ->when($this->channel === 'Email', fn ($q) => $q->whereNotNull('email'))
             ->when($a['statuses'] ?? null, fn ($q, $s) => $q->whereIn('status', $s))
@@ -67,9 +69,11 @@ class Campaign extends Model
     {
         $matching = $this->audienceQuery(false);
         $optedIn = $this->audienceQuery();
+        $withPastDue = $this->audienceQuery(true, false)->count();
 
         return [
-            'not_opted_in' => (clone $matching)->count() - (clone $optedIn)->count(),
+            'not_opted_in' => (clone $matching)->count() - $withPastDue,
+            'past_due' => $withPastDue - (clone $optedIn)->count(),
             'suppressed' => $this->channel === 'Email' ? (clone $optedIn)->whereIn(\DB::raw('lower(email)'), EmailSuppression::pluck('email')->map(fn ($e) => strtolower($e)))->count() : 0,
             'recent' => $this->cap_days ? (clone $optedIn)->whereHas('contactLogs', fn ($q) => $q->whereNotNull('campaign_id')->where('created_at', '>=', now()->subDays($this->cap_days)))->count() : 0,
         ];
@@ -107,6 +111,25 @@ class Campaign extends Model
             number_format($count).' '.($this->channel === 'SMS' ? 'texts' : 'emails').', '.number_format($skipped).' skipped', route('rodeo.campaigns.edit', $this));
 
         return [$count, $skipped];
+    }
+
+    /** Text segments for the message: 160 plain characters (153 each when split), 70 with emoji or accents (67 when split) */
+    public function segments(): int
+    {
+        $text = strtr((string) $this->message, ['{{first_name}}' => 'Alexandria', '{{promo_code}}' => (string) $this->promo_code]);
+        $len = mb_strlen($text);
+        $plain = ! preg_match('/[^\x{0A}\x{0D}\x{20}-\x{7E}£¥èéùìòÇØøÅå_ÆæßÉ¡ÄÖÑÜ§¿äöñüà€]/u', $text);
+        [$one, $many] = $plain ? [160, 153] : [70, 67];
+
+        return $len <= $one ? 1 : (int) ceil($len / $many);
+    }
+
+    /** Estimated cost to send to $count customers (config cms.campaigns.cost) */
+    public function estimatedCost(int $count): float
+    {
+        $cost = config('cms.campaigns.cost');
+
+        return round($this->channel === 'SMS' ? $count * $this->segments() * (float) $cost['sms_segment'] : $count * (float) $cost['email'], 2);
     }
 
     /** The text message for one customer, with {{first_name}} and {{promo_code}} filled in. */

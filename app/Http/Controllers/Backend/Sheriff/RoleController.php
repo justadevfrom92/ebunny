@@ -38,7 +38,8 @@ class RoleController extends Controller
             if ($role->isAdministrator()) {
                 continue;
             }
-            $role->update(['perms' => array_values(array_intersect($valid, $data['perms'][$role->id] ?? []))]);
+            // Read-Only: people in the role can look but not change anything (the Administrator role never is)
+            $role->update(['perms' => array_values(array_intersect($valid, $data['perms'][$role->id] ?? [])), 'read_only' => $request->boolean('read_only.'.$role->id)]);
         }
 
         return back()->with('status', 'Roles saved');

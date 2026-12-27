@@ -1073,3 +1073,4 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 .order-track li.done { border-top-color: #2e9d5b; } .order-track li.now { border-top-color: #00a3e0; }
 @media (max-width: 1180px) { .order-track { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 640px) { .order-track { grid-template-columns: 1fr 1fr; } }
+.sp-reply-by { margin: -4px 0 14px; padding: 10px 14px; border-radius: 10px; background: #eef8fd; color: #0b4a6e; font-size: .95rem; }

@@ -26,6 +26,11 @@
         <div class="ma-banner" role="status"><p>Your plan ends {{ $daysLeft === 0 ? 'today' : 'in '.$daysLeft.' '.str('day')->plural($daysLeft) }} ({{ $endingTerm->contract_end->format('M j') }}). Renew now to lock in a new price.</p>
           <a class="btn" href="{{ route('myaccount.plan') }}">See Renewal Plans</a></div>
       @endif
+      {{-- Email bouncing or phone not working: ask for a new one (gone once they save a different one) --}}
+      @if (($c->email_bounced_at || $c->phone_bad_at) && url()->current() !== route('myaccount.profile'))
+        <div class="ma-banner" role="alert"><p>@if ($c->email_bounced_at)Emails to {{ $c->email }} aren't reaching you.@endif @if ($c->phone_bad_at)We can't reach you at {{ $c->phone }}.@endif Please update your {{ $c->email_bounced_at && $c->phone_bad_at ? 'email and phone' : ($c->email_bounced_at ? 'email' : 'phone number') }} so you get bills and alerts.</p>
+          <a class="btn" href="{{ route('myaccount.profile') }}">Update Contact Info</a></div>
+      @endif
       {{ $slot }}
     </div>
     <nav class="ma-nav" aria-label="My Account">
