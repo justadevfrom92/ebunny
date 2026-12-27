@@ -1088,13 +1088,20 @@ input[type=checkbox], input[type=radio] { accent-color: var(--cyan); }
 /* Build Your Own: mostly blue */
 .steps li.active .dot { border-color: var(--cyan); color: var(--cyan); }
 .range-wrap input[type=range] { accent-color: var(--cyan); }
-/* Home: Build Your Own is white with dark blue text, light blue with white text on hover */
-.hero .btn-white { background: var(--white); border-color: var(--white); color: var(--navy); }
-.hero .btn-white:hover { background: var(--cyan); border-color: var(--cyan); color: var(--white) !important; }
+/* Home: Build Your Own (top, next to Shop Plans) is light blue with white text; clear on hover like Shop Plans */
+.hero .btn-white { background: var(--cyan); border-color: var(--cyan); color: var(--white); }
+.hero .btn-white:hover { background: transparent; border-color: var(--white); color: var(--white) !important; }
 /* Home: See All Plans and Plan Details are light blue with white text; the fill clears on hover
    (text turns blue on hover so it can still be read on the light background) */
 .plans-head .btn-outline, .plan .plan-details { background: var(--cyan); border-color: var(--cyan); color: var(--white); }
 .plans-head .btn-outline:hover, .plan .plan-details:hover { background: transparent; border-color: var(--cyan); color: var(--cyan); }
 /* Home: View Plans no longer turns white-on-white on hover */
-.hero .zip-card .btn:hover { background: transparent; border-color: var(--red); color: var(--red); }
-.cta-band .btn:hover { background: transparent; border-color: var(--white); color: var(--white); }
+/* Home: Find your plan box has a light blue border all around and a light blue View Plans button */
+.zip-card { border: 3px solid var(--cyan); }
+.hero .zip-card .btn { background: var(--cyan); border-color: var(--cyan); color: var(--white); }
+.hero .zip-card .btn:hover { background: transparent; border-color: var(--cyan); color: var(--cyan); }
+/* "Ready to switch" (home) and "Let's power your business." (business): dark blue button with white text.
+   Add class btn-red to the band's button for the other option: red with white text. */
+.cta-band .btn { background: var(--navy); border-color: var(--navy); color: var(--white); }
+.cta-band .btn.btn-red { background: var(--red); border-color: var(--red); color: var(--white); }
+.cta-band .btn:hover, .cta-band .btn.btn-red:hover { background: transparent; border-color: var(--white); color: var(--white); }
