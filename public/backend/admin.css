@@ -1218,3 +1218,11 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 .qf-calls { background: var(--navy, #12355b); } .qf-tickets { background: var(--cyan, #1ba3c6); }
 .qf-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin: 0 4px 0 10px; } .qf-key:first-child { margin-left: 0; }
 .caller-form .check-list label { text-transform: none; letter-spacing: normal; font-size: .9rem; font-weight: 400; color: inherit; display: flex; gap: 6px; align-items: flex-start; margin: 0; }
+/* User menu: all your account pages, so it scrolls inside itself on short screens */
+.user-pop { max-height: calc(100vh - 80px); overflow-y: auto; overscroll-behavior: contain; }
+.up-item.on { background: var(--row); font-weight: 600; }
+.up-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; }
+.up-grid .up-item { padding: 7px 10px; }
+.up-notes { max-height: 200px; overflow-y: auto; }
+.user-pop:not([hidden]) { z-index: 130; }
+.topbar:has(.user-pop:not([hidden])) { z-index: 125; }

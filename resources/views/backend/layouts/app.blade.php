@@ -6,8 +6,12 @@
     $appKey = \App\Support\AdminMenu::currentApp();
     \App\Support\AdminMenu::remember($appKey);
     $app = \App\Support\AdminMenu::appInfo($appKey);   // name and home page (the Account area too)
-    $sections = \App\Support\AdminMenu::sections($appKey);
-    $activeItem = collect($sections)->flatten(1)->firstWhere('active', true);
+    // The left menu is only ever an app's menu: on your own Account pages (user menu, top right) it keeps the app you came from
+    $sideKey = $appKey === 'account' ? \App\Support\AdminMenu::sideApp() : $appKey;
+    $side = $sideKey ? \App\Support\AdminMenu::appInfo($sideKey) : ['name' => 'Admin', 'home' => route('admin.launcher')];
+    $sections = $sideKey ? \App\Support\AdminMenu::sections($sideKey) : [];
+    $activeItem = $appKey === 'account' ? collect(\App\Support\AdminMenu::sections('account'))->flatten(1)->firstWhere('active', true)
+        : collect($sections)->flatten(1)->firstWhere('active', true);
     $activeLabel = $activeItem['label'] ?? '';
     $user = auth()->user();
 @endphp
@@ -39,18 +43,18 @@
         {{-- One Admin button back to the launcher (the same page the website's Admin button opens) --}}
         <a class="admin-home" href="{{ route('admin.launcher') }}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-            <span>Admin<small>{{ $app['name'] }}</small></span>
+            <span>Admin<small>{{ $side['name'] }}</small></span>
         </a>
-        <nav class="menu" id="menu" aria-label="{{ $app['name'] }} menu">
+        <nav class="menu" id="menu" data-app="{{ $sideKey ?? 'home' }}" aria-label="{{ $side['name'] }} menu">
             @foreach ($sections as $heading => $items)
                 @if (is_string($heading))<h4>{{ $heading }}</h4>@elseif (! $loop->first)<div class="menu-gap"></div>@endif
                 @foreach ($items as $it)
-                    <a href="{{ $it['url'] }}" @class(['on' => $it['active']]) @if ($it['active']) aria-current="page" @endif>{{ $it['label'] }}@if ($it['badge'])<span class="count hot">{{ $it['badge'] }}</span>@endif</a>
+                    <a href="{{ $it['url'] }}" @class(['on' => $it['active'] && $appKey !== 'account']) @if ($it['active']) aria-current="page" @endif>{{ $it['label'] }}@if ($it['badge'])<span class="count hot">{{ $it['badge'] }}</span>@endif</a>
                 @endforeach
             @endforeach
         </nav>
         {{-- Put the menu back where it was scrolled to before the page paints, so the link you clicked stays where it was (admin.js saves it) --}}
-        <script>(function(m){try{var s=sessionStorage.getItem('admin-sidebar-scroll:'+(location.pathname.split('/')[2]||'home'));if(s!==null){m.scrollTop=+s}else{var on=m.querySelector('a.on');if(on)m.scrollTop=on.offsetTop-m.offsetTop-m.clientHeight/2}}catch(e){}})(document.getElementById('menu'))</script>
+        <script>(function(m){try{var s=sessionStorage.getItem('admin-sidebar-scroll:'+(m.dataset.app||'home'));if(s!==null){m.scrollTop=+s}else{var on=m.querySelector('a.on');if(on)m.scrollTop=on.offsetTop-m.offsetTop-m.clientHeight/2}}catch(e){}})(document.getElementById('menu'))</script>
         <div class="side-foot">
             {{-- Always in the bottom-left corner, outside the scrolling menu --}}
             <a class="side-website" href="/" target="_blank" rel="noopener">Website</a>

@@ -1,9 +1,11 @@
 {{-- Top right: your avatar (with the number of unread notifications on its corner) and name. Clicking your name opens your
-     latest 5 notifications (with the Settings gear by your name), My Files and Logout. --}}
+     latest 5 notifications (with the Settings gear by your name), then every page of your own account (config admin.account.menu:
+     My Profile, My Work…, then Settings, Change Password and Two-Step Sign-in) and Logout. The left menu is only for apps. --}}
 @php
     $unread = $user->adminNotifications()->whereNull('read_at')->count();
     $latest = $user->adminNotifications()->limit(5)->get();
     $myFiles = \App\Models\ReportRun::where('user_id', $user->id)->count();
+    $accountMenu = \App\Support\AdminMenu::sections('account');
 @endphp
 <div class="user-menu" data-user-menu data-notify="{{ route('admin.notifications') }}">
     <button type="button" class="user-chip" aria-haspopup="true" aria-expanded="false" data-user-toggle>
@@ -23,7 +25,15 @@
             @empty <p class="up-empty">Nothing yet.</p> @endforelse
         </div>
         <a class="up-item" href="{{ route('admin.notifications.index') }}"><span>All Notifications</span></a>
-        <a class="up-item" href="{{ route('admin.files') }}"><span>My Files</span><span class="up-count" data-files-total>{{ $myFiles }}</span></a>
+        @foreach ($accountMenu as $heading => $items)
+            <div class="up-label"><span>{{ $heading }}</span></div>
+            <div class="up-grid">
+            @foreach ($items as $it)
+                @continue($it['route'] === 'admin.notifications.index')
+                <a @class(['up-item', 'on' => $it['active'] && \App\Support\AdminMenu::isAccountPage()]) href="{{ $it['url'] }}" @if ($it['active'] && \App\Support\AdminMenu::isAccountPage()) aria-current="page" @endif><span>{{ $it['label'] }}</span>@if ($it['route'] === 'admin.files')<span class="up-count" data-files-total>{{ $myFiles }}</span>@elseif ($it['badge'])<span class="up-count">{{ $it['badge'] }}</span>@endif</a>
+            @endforeach
+            </div>
+        @endforeach
         <form method="post" action="{{ route('admin.logout') }}">@csrf<button class="up-item up-logout">Logout</button></form>
     </div>
 </div>

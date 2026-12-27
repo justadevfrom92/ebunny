@@ -7,6 +7,7 @@ use App\Models\ReportRun;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /** Background reports: the user menu badge, the "report ready" feed, My Files, export columns and formats; Walker folders and ETL feeds. */
@@ -123,10 +124,20 @@ class FilesAndNotificationsTest extends TestCase
         $admin = User::where('email', 'admin@example.com')->firstOrFail();
         $this->actingAs($admin)->get(route('corral.customers.index'))->assertOk()
             ->assertSee('<a href="'.route('corral.customers.index').'">Corral</a>', false);
-        foreach (['admin.notifications.index', 'admin.files', 'admin.settings'] as $r) {
-            $this->get(route($r))->assertOk()->assertSee('<small>Account</small>', false)
+        // Your own pages live in the user menu (top right); the left menu keeps the app you came from (Corral)
+        foreach (['admin.notifications.index', 'admin.files', 'admin.settings', 'admin.account.password', 'admin.account.two-step'] as $r) {
+            $this->get(route($r))->assertOk()->assertSee('<small>Corral</small>', false)->assertDontSee('<small>Account</small>', false)
+                ->assertSee('data-app="corral"', false)
                 ->assertSee('<a href="'.route('admin.account.profile').'">Account</a>', false)
                 ->assertSee('aria-current="page"', false);
+        }
+        // The user menu lists Settings, Change Password and Two-Step Sign-in; the left menu doesn't
+        $html = $this->get(route('admin.account.password'))->getContent();
+        $side = Str::between($html, 'id="menu"', '</nav>');
+        $pop = Str::between($html, 'data-user-pop', 'up-logout');
+        foreach (['admin.settings', 'admin.account.password', 'admin.account.two-step'] as $r) {
+            $this->assertStringContainsString('href="'.route($r).'"', $pop);
+            $this->assertStringNotContainsString('href="'.route($r).'"', $side);
         }
         // Notifications: a real dropdown, and Clear in the user menu marks them read
         $this->get(route('admin.notifications.index'))->assertSee('<select class="pill-select" aria-label="Kind"', false)->assertSee('class="up-clear"', false);

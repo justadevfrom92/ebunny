@@ -20,8 +20,8 @@
   (function () {
     var side = $('#menu');
     if (!side) return;
-    // One saved position per admin app (Corral's menu and Lando's menu scroll separately)
-    var key = 'admin-sidebar-scroll:' + (location.pathname.split('/')[2] || 'home');
+    // One saved position per admin app (Corral's menu and Lando's menu scroll separately; Account pages show the app you came from)
+    var key = 'admin-sidebar-scroll:' + (side.dataset.app || 'home');
     // (the saved position is put back by the inline script under the menu, before the page paints)
     function save() { try { sessionStorage.setItem(key, String(side.scrollTop)); } catch (e) {} }
     side.addEventListener('click', save, true);

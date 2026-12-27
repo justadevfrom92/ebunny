@@ -353,7 +353,8 @@ return [
         ],
     ],
 
-    // Your own pages (user menu): My Profile (with your access and activity), notifications, My Files, settings and password, in their own Account area rather than inside an app
+    // Your own pages: all in the user menu (top right), never the left menu (which is only for the app you're in).
+    // On these pages the left menu keeps showing the app you came from.
     'account' => [
         'name' => 'Account',
         'home' => 'admin.account.profile',   // My Profile is the Account dashboard: your details, access, sign-ins and activity
@@ -368,12 +369,14 @@ return [
                 ['Staff Coaching', 'admin.coaching', null, [], 'leads'],
                 ['Availability', 'admin.account.availability'],
                 ['Schedule', 'admin.schedule'],
-                ['Settings', 'admin.settings'],
                 ['Scheduled Exports', 'admin.scheduled-exports'],
-                ['Change Password', 'admin.account.password'],
-                ['Two-Step Sign-in', 'admin.account.two-step'],
                 ['Staff Guide', 'admin.guide'],
                 ['Training', 'admin.training'],
+            ],
+            'Settings & Security' => [
+                ['Settings', 'admin.settings'],
+                ['Change Password', 'admin.account.password'],
+                ['Two-Step Sign-in', 'admin.account.two-step'],
             ],
         ],
     ],

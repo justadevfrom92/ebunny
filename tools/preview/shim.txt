@@ -37,6 +37,7 @@ window.fetch = function (u) {
   function side() { return document.getElementById('menu') || document.getElementById('sidebar'); }
   document.addEventListener('DOMContentLoaded', function () {
     var s = side(); if (!s) return;
+    if (s.dataset && s.dataset.app) app = s.dataset.app;
     if (saved[app] != null) s.scrollTop = saved[app];
     else { var on = s.querySelector('a.on'); if (on) s.scrollTop = on.offsetTop - s.offsetTop - s.clientHeight / 2; }
     var send = function () { parent.postMessage({ side: [app, s.scrollTop] }, '*'); };

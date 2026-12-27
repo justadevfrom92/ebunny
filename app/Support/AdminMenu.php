@@ -57,6 +57,18 @@ class AdminMenu
         return $user ? collect(array_keys(config('admin.apps')))->first(fn ($k) => $user->hasPerm($k)) : null;
     }
 
+    /** The app whose menu the left side shows on your own Account pages: the app you were last in, else the first you can open */
+    public static function sideApp(): ?string
+    {
+        $user = auth()->user();
+        $last = session('admin.last_app');
+        if ($last && config()->has('admin.apps.'.$last) && $user?->hasPerm($last)) {
+            return $last;
+        }
+
+        return $user ? collect(array_keys(config('admin.apps')))->first(fn ($k) => $user->hasPerm($k)) : null;
+    }
+
     /** Notifications, My Files and Settings (the user menu's pages). */
     public static function isAccountPage(): bool
     {
