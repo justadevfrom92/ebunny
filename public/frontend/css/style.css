@@ -1096,12 +1096,10 @@ input[type=checkbox], input[type=radio] { accent-color: var(--cyan); }
 .plans-head .btn-outline, .plan .plan-details { background: var(--cyan); border-color: var(--cyan); color: var(--white); }
 .plans-head .btn-outline:hover, .plan .plan-details:hover { background: transparent; border-color: var(--cyan); color: var(--cyan); }
 /* Home: View Plans no longer turns white-on-white on hover */
-/* Home: Find your plan box has a light blue border all around and a light blue View Plans button */
-.zip-card { border: 3px solid var(--cyan); }
-.hero .zip-card .btn { background: var(--cyan); border-color: var(--cyan); color: var(--white); }
-.hero .zip-card .btn:hover { background: transparent; border-color: var(--cyan); color: var(--cyan); }
-/* "Ready to switch" (home) and "Let's power your business." (business): dark blue button with white text.
-   Add class btn-red to the band's button for the other option: red with white text. */
+.hero .zip-card .btn:hover { background: transparent; border-color: var(--red); color: var(--red); }
+/* "Ready to switch" (home) and "Let's power your business." (business): two buttons,
+   one dark blue with white text and one red with white text */
+.cta-actions { display: flex; gap: 14px; flex-wrap: wrap; }
 .cta-band .btn { background: var(--navy); border-color: var(--navy); color: var(--white); }
 .cta-band .btn.btn-red { background: var(--red); border-color: var(--red); color: var(--white); }
 .cta-band .btn:hover, .cta-band .btn.btn-red:hover { background: transparent; border-color: var(--white); color: var(--white); }
