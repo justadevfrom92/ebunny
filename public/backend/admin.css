@@ -1226,3 +1226,29 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 .up-notes { max-height: 200px; overflow-y: auto; }
 .user-pop:not([hidden]) { z-index: 130; }
 .topbar:has(.user-pop:not([hidden])) { z-index: 125; }
+/* Rejected orders and estate panels on the account page */
+.rej-row{padding:8px 0;border-bottom:1px solid var(--line,#e5e7eb)}
+.rej-row:last-of-type{margin-bottom:10px}
+.rej-fix{margin:6px 0 0;background:#fff8e6;border-radius:6px;padding:8px 10px}
+.estate-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 12px;margin-top:10px;align-items:end}
+.estate-form .span-all{grid-column:1/-1}
+.change-list{margin:4px 0 0;padding-left:18px;font-size:.85rem}
+.change-list s{color:var(--muted,#6b7280)}
+.lang-pick{border:0;padding:0;margin:10px 0 0}
+.lang-pick legend{font-weight:600;font-size:.85rem;margin-bottom:4px}
+.lang-pick label{display:inline-flex;align-items:center;gap:6px;margin-right:16px}
+.art-suggest{display:flex;flex-direction:column;gap:6px}
+.art-list{display:flex;flex-wrap:wrap;gap:6px}
+/* Rodeo → Landing Pages / Sign-up Drop-off */
+.landing-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;align-items:end}
+.landing-form .span-all{grid-column:1/-1}
+.prefix-input{display:flex;align-items:center}
+.prefix-input span{padding:0 6px 0 0;color:var(--muted,#6b7280);font-family:monospace}
+.prefix-input input{flex:1;min-width:0}
+.funnel{display:flex;flex-direction:column;gap:8px}
+.funnel-step{position:relative;padding:8px 10px;border-radius:6px;background:#f3f4f6;overflow:hidden;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.funnel-step>*{position:relative}
+.funnel-bar{position:absolute;inset:0 auto 0 0;background:#d9f2fc}
+/* Call scoring forms (call review, scoring check): one item per row, full width */
+.review-form.score-form { display: block; max-width: none; min-width: 0; }
+.review-form.score-form textarea { width: 100%; min-height: 70px; }

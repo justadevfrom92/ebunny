@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AiConversation;
+use App\Models\BillCheck;
 use App\Models\BillDispute;
 use App\Models\Callback;
 use App\Models\ContactLog;
@@ -15,6 +16,7 @@ use App\Models\LeadApproval;
 use App\Models\LedgerEntry;
 use App\Models\MaintenanceWindow;
 use App\Models\MeterPhoto;
+use App\Models\OrderRejection;
 use App\Models\PaymentPlan;
 use App\Models\Refund;
 use App\Models\ReportRun;
@@ -179,6 +181,9 @@ class AdminMenu
             $key === 'callbacks_due' => Callback::due()->count(),
             $key === 'meter_photos_new' => MeterPhoto::where('status', 'new')->count(),
             $key === 'service_orders_stuck' => ServiceOrder::stuckCount(),
+            $key === 'rejections_open' => OrderRejection::where('status', 'open')->count(),
+            $key === 'exports_waiting' => ReportRun::where('approval', 'waiting')->count(),
+            $key === 'bill_checks_open' => BillCheck::where('status', 'checking')->count(),
             $key === 'unmatched_open' => UnmatchedPayment::where('status', 'open')->count(),
             $key === 'signup_reviews_open' => SignupReview::where('status', 'open')->count(),
             $key === 'efl_mismatches' => EflCheck::rows()->where('status', 'mismatch')->count(),

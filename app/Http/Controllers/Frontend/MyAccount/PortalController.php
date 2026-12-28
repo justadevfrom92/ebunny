@@ -31,6 +31,7 @@ use App\Support\ContactPrefs;
 use App\Support\CustomerReminders;
 use App\Support\CustomerText;
 use App\Support\DuplicatePayment;
+use App\Support\Feature;
 use App\Support\MoveDate;
 use App\Support\PaymentExtensions;
 use App\Support\PaymentHistoryPdf;
@@ -43,6 +44,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -109,7 +111,7 @@ class PortalController extends Controller
     {
         $c = $this->c($request);
 
-        return view('frontend.myaccount.bills', ['c' => $c, 'bills' => $c->bills()->orderByDesc('billed_on')->get(), 'payments' => $c->payments()->orderByDesc('paid_on')->limit(24)->get()]);
+        return view('frontend.myaccount.bills', ['c' => $c, 'bills' => $c->bills()->whereNull('held_at')->orderByDesc('billed_on')->get(), 'payments' => $c->payments()->orderByDesc('paid_on')->limit(24)->get()]);
     }
 
     /** Pick the day of the month bills are due */
@@ -154,7 +156,7 @@ class PortalController extends Controller
     public function insights(Request $request): View
     {
         $c = $this->c($request);
-        $bills = $c->bills()->orderBy('billed_on')->get();
+        $bills = $c->bills()->whereNull('held_at')->orderBy('billed_on')->get();
 
         return view('frontend.myaccount.insights', ['c' => $c, 'bills' => $bills->take(-12)->values(), 'avg' => $bills->avg('kwh'), 'max' => max(1, (int) $bills->max('kwh'))]);
     }
@@ -175,7 +177,7 @@ class PortalController extends Controller
     /** The amounts offered on Pay Bill: key => [label, amount, note]. */
     private function amounts(Customer $c): array
     {
-        $last = $c->bills()->orderByDesc('billed_on')->first();
+        $last = $c->bills()->whereNull('held_at')->orderByDesc('billed_on')->first();
         $pastDue = $c->due_date && $c->due_date->isPast() ? max(0, (float) $c->balance) : 0;
 
         return array_filter([
@@ -285,6 +287,34 @@ class PortalController extends Controller
         return redirect()->to(route('myaccount.methods').'#autopay-day')->with('status', 'Saved. AutoPay runs '.((int) $data['autopay_days_before'] ? $data['autopay_days_before'].' days before your due date.' : 'on your due date.'));
     }
 
+    /** Skip AutoPay for the next bill only (config billing.autopay_skip_min_days before AutoPay would run) */
+    public function skipAutopay(Request $request): RedirectResponse
+    {
+        $c = $this->c($request);
+        abort_unless(Feature::on('skip_autopay'), 404);
+        $due = BillingChoices::nextDue($c);
+        $runs = $due?->copy()->subDays((int) $c->autopay_days_before);
+        abort_unless($c->paymentMethods()->whereNull('removed_at')->where('autopay', true)->exists() && $due, 422, 'AutoPay isn\'t set up, or there\'s no bill due.');
+        if ((int) today()->diffInDays($runs, false) < (int) config('billing.autopay_skip_min_days')) {
+            return redirect()->to(route('myaccount.methods').'#autopay-day')->withErrors(['skip' => 'AutoPay runs '.$runs->format('l, F j').', too soon to skip it. Call us at '.config('brand.phone').' if you need help.']);
+        }
+        $c->forceFill(['autopay_skip_due' => $due->toDateString()])->save();
+        $c->notes()->create(['author' => 'MyAccount', 'category' => 'Billing', 'action' => 'AutoPay Skipped', 'body' => 'Customer skipped AutoPay for the bill due '.$due->format('n/j/Y').'. They pay that one another way; AutoPay continues after.']);
+
+        return redirect()->to(route('myaccount.methods').'#autopay-day')->with('status', 'AutoPay is skipped for the bill due '.$due->format('F j').'. Please pay that bill another way. AutoPay picks up again with your next bill.');
+    }
+
+    public function unskipAutopay(Request $request): RedirectResponse
+    {
+        $c = $this->c($request);
+        if ($c->autopay_skip_due) {
+            $c->notes()->create(['author' => 'MyAccount', 'category' => 'Billing', 'action' => 'AutoPay Skip Undone', 'body' => 'Customer undid the AutoPay skip for the bill due '.$c->autopay_skip_due->format('n/j/Y').'.']);
+            $c->forceFill(['autopay_skip_due' => null])->save();
+        }
+
+        return redirect()->to(route('myaccount.methods').'#autopay-day')->with('status', 'AutoPay will pay your next bill as usual.');
+    }
+
     public function removeMethod(Request $request, PaymentMethod $method): RedirectResponse
     {
         abort_unless($method->customer_id === $this->c($request)->id, 404);
@@ -335,11 +365,42 @@ class PortalController extends Controller
         if ($on && $name === 'Balanced Billing' && BillingChoices::balanced($c)[0] === null) {
             return back()->withErrors(['enroll' => 'Balanced Billing needs at least '.BillingChoices::MIN_BILLS.' bills to work out your monthly amount.']);
         }
+        // Paperless: the email address is checked first. Bills only start going by email once the customer clicks the link we send.
+        if ($on && $name === 'Paperless Billing' && Feature::on('paperless_confirm')) {
+            if (! $c->email || $c->email_bounced_at) {
+                return back()->withErrors(['enroll' => $c->email ? 'Emails to '.$c->email.' aren\'t getting through. Update your email in Profile & Preferences first.' : 'Add an email address in Profile & Preferences first.']);
+            }
+            $link = URL::temporarySignedRoute('paperless.confirm', now()->addDays(7), ['customer' => $c->account, 'e' => substr(hash('sha256', mb_strtolower($c->email)), 0, 16)]);
+            (new AccountActions($c, null, 'MyAccount'))->alert('Email', 'Paperless email check', CustomerText::get($c, 'paperless_confirm', ['url' => $link]));
+            $c->forceFill(['paperless_pending_at' => now(), 'paperless_pending_email' => $c->email])->save();
+            $c->notes()->create(['author' => 'Customer (MyAccount)', 'category' => 'Products', 'action' => 'Paperless Requested', 'priority' => 'Low',
+                'body' => 'Asked for Paperless Billing in My Account. Confirmation link emailed to '.$c->email.'; paperless starts when they click it.']);
+
+            return redirect()->to(route('myaccount.products').'#'.$product)->with('status', 'We emailed a link to '.$c->email.'. Paperless Billing starts when you click it (the link works for 7 days).');
+        }
+        if (! $on && $name === 'Paperless Billing') {
+            $c->forceFill(['paperless_pending_at' => null, 'paperless_pending_email' => null])->save();
+        }
         $on ? Products::add($c, $name) : Products::remove($c, $name);
         $c->notes()->create(['author' => 'Customer (MyAccount)', 'category' => 'Products', 'action' => ($on ? 'Add ' : 'Remove ').$name, 'priority' => 'Low',
             'body' => ($on ? 'Enrolled in ' : 'Un-enrolled from ').$name.' in My Account.']);
 
         return redirect()->to(route('myaccount.products').'#'.$product)->with('status', $on ? 'You\'re enrolled in '.$name.'.' : $name.' is turned off.');
+    }
+
+    /** The link in the paperless email: turns Paperless Billing on (signed; no sign-in needed) */
+    public function confirmPaperless(Request $request, Customer $customer): View
+    {
+        $ok = $customer->paperless_pending_at && $customer->email && $customer->paperless_pending_email === $customer->email
+            && hash_equals(substr(hash('sha256', mb_strtolower($customer->email)), 0, 16), (string) $request->query('e'));
+        if ($ok) {
+            Products::add($customer, 'Paperless Billing');
+            $customer->forceFill(['paperless_pending_at' => null, 'paperless_pending_email' => null])->save();
+            $customer->notes()->create(['author' => 'Customer (email link)', 'category' => 'Products', 'action' => 'Add Paperless Billing', 'priority' => 'Low',
+                'body' => 'Confirmed '.$customer->email.' from the email link. Paperless Billing is on.']);
+        }
+
+        return view('frontend.paperless-confirm', ['ok' => $ok, 'already' => ! $ok && $customer->hasProduct('Paperless Billing'), 'email' => $customer->email]);
     }
 
     // ---------- Profile, password, authorized users, linked accounts ----------

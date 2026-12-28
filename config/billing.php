@@ -130,4 +130,15 @@ return [
     // first_bill_full_days is explained as a partial month. Defaults to confirm.
     'first_bill_explainer' => (bool) env('FIRST_BILL_EXPLAINER', true),
     'first_bill_full_days' => 28,
+
+    // Utility delivery charge changes (Lando → Fees): customers in that utility area get one text (or email) this
+    // many days before a new delivery charge starts. increases_only: only when it goes up. Defaults to confirm.
+    'delivery_change' => ['notice_days' => 14, 'increases_only' => true],
+
+    // My Account → Payment Methods: skip AutoPay for one bill (the next one due); the customer pays that one another way.
+    // Not within this many days of the due date. Default to confirm.
+    'autopay_skip_min_days' => 2,
+
+    // Caboose → Bill Check: how many bills from each bill run are picked to look over before the run is released.
+    'bill_check_sample' => 10,
 ];

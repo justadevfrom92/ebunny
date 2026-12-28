@@ -25,6 +25,9 @@ class BillDelivery
     /** [label, tone, email or null, how many times sent] */
     public static function status(Bill $b, ?ContactLog $e = null): array
     {
+        if ($b->held_at) {
+            return ['Held for checking', 'warn', null];
+        }
         $e ??= self::email($b);
         if (! $e) {
             return $b->customer?->paperless ? ['No email', 'warn', null] : ['Mailed', '', null];
@@ -37,6 +40,9 @@ class BillDelivery
     /** Send the bill's Bill Ready email again (through the same email service as every other email) */
     public static function resend(Bill $b, User $by): string
     {
+        if ($b->held_at) {
+            return 'Bill '.($b->invoice ?: $b->reference).' is held in Caboose → Bill Check; release the bill run first.';
+        }
         $c = $b->customer;
         $said = (new AccountActions($c, $by))->alert('Email', self::TEMPLATE, 'Your bill '.($b->invoice ?: $b->reference).' dated '.$b->billed_on->format('M j, Y').' for $'.number_format((float) $b->amount, 2).' is ready in My Account.');
         ContactLog::where('customer_id', $c->id)->where('template', self::TEMPLATE)->whereNull('bill_id')->where('created_at', '>=', now()->subMinute())->update(['bill_id' => $b->id, 'to_address' => $c->email]);

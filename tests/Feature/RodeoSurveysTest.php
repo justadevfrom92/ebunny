@@ -45,7 +45,8 @@ class RodeoSurveysTest extends TestCase
         $this->get(route('rodeo.surveys.categories'))->assertOk()->assertSee('Getting Started');
         $csv = $this->get(route('rodeo.surveys.export', $survey))->assertOk()->streamedContent();
         $this->assertStringContainsString('How likely are you to recommend us', $csv);
-        $this->assertSame($survey->responses()->count() + 1, substr_count(trim($csv), "\n") + 1);   // header + one row per response
+        $this->assertSame($survey->responses()->count() + 2, substr_count(trim($csv), "\n") + 1);   // header + one row per response + the "Exported by" line
+        $this->assertStringContainsString('Exported by ', $csv);
     }
 
     public function test_build_a_survey_from_the_bank_and_custom_questions(): void

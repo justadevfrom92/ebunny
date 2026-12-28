@@ -72,7 +72,7 @@ class AccountSeeder extends Seeder
             'first_name' => $parts[0], 'last_name' => $parts[1] ?? '',
             'phone_type' => ['mobile', 'mobile', 'landline', 'voip'][mt_rand(0, 3)],
             'username' => strtolower(substr($parts[0], 0, 1).($parts[1] ?? 'user')).mt_rand(10, 99),
-            'tec_score' => mt_rand(540, 820), 'ssn_last4' => str_pad((string) mt_rand(0, 9999), 4, '0', STR_PAD_LEFT),
+            'tec_score' => mt_rand(540, 820),
             'ip' => '203.0.113.'.mt_rand(2, 254), 'ip_location' => 'United States, Texas',
             'meter_number' => 'M'.mt_rand(10000000, 99999999),
             'load_profile' => ($biz ? 'BUSMEDLF_' : 'RESLOWR_').$profileZone.'_IDR_WS_NOTOU', 'load_zone' => $zone,

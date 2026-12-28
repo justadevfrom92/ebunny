@@ -7,6 +7,7 @@ use App\Models\Refund;
 use App\Services\AccountActions;
 use App\Support\CustomerReminders;
 use App\Support\CustomerText;
+use App\Support\Feature;
 
 /**
  * Daily: keeps track of when each account's credit balance started, and once a credit of at least
@@ -20,6 +21,9 @@ class CreditRefundOffersCommand extends TrackedCommand
 
     protected function work(): array
     {
+        if (! Feature::on('credit_refund_offers')) {
+            return ['OK', 'Credit refund offers are turned off (Sheriff → Feature Switches).'];
+        }
         $cfg = config('billing.credit_refund_offer');
         // A balance back at zero or owing: the next credit starts fresh
         Customer::where('balance', '>=', 0)->whereNotNull('credit_since')->update(['credit_since' => null, 'credit_offer_sent_at' => null]);

@@ -27,9 +27,8 @@ class MoneyPrivacyBlockedTest extends TestCase
         return Customer::where('account', '1219000000')->firstOrFail();
     }
 
-    public function test_signed_out_people_cannot_reveal_or_refund(): void
+    public function test_signed_out_people_cannot_ask_for_a_refund(): void
     {
-        $this->post(route('corral.customers.reveal', [$this->demo(), 'ssn']))->assertRedirect(route('admin.login'));
         $this->post(route('myaccount.credit-refund'), ['method' => 'Check'])->assertRedirect(route('myaccount.login'));
     }
 
@@ -53,7 +52,6 @@ class MoneyPrivacyBlockedTest extends TestCase
         $this->actingAs($this->user('auditor@example.com'))->post(route('caboose.unmatched.store'), ['received_on' => today()->toDateString(), 'amount' => 5, 'method' => 'Check', 'payer' => 'Blocked'])
             ->assertSessionHasErrors('read_only');
         $this->assertDatabaseMissing('unmatched_payments', ['payer' => 'Blocked']);
-        $this->postJson(route('corral.customers.reveal', [$this->demo(), 'ssn']))->assertForbidden();
     }
 
     public function test_a_customer_cannot_see_another_customers_ticket_twin(): void

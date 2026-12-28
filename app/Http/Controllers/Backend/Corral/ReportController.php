@@ -8,6 +8,7 @@ use App\Models\ReportRun;
 use App\Models\User;
 use App\Reports\Report;
 use App\Support\Export;
+use App\Support\ExportApproval;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -58,6 +59,7 @@ class ReportController extends Controller
     public function download(Request $request, ReportRun $run)
     {
         abort_unless($run->user_id === $request->user()->id && $run->file && Storage::disk('local')->exists($run->file), 404);
+        abort_if(ExportApproval::blocked($run) && ! ExportApproval::exempt(request()->user()), 403, $run->approval === 'denied' ? 'A Lead denied this export.' : 'This export is over '.number_format((int) config('admin.export_approval.rows')).' rows and is waiting for a Lead to approve it.');
         $run->forceFill(['seen_at' => $run->seen_at ?? now()])->save();
 
         return Storage::disk('local')->download($run->file, basename($run->file));

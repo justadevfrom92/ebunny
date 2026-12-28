@@ -3,6 +3,7 @@
 use App\Http\Controllers\Backend;
 use App\Http\Controllers\Frontend\ArticleRatingController;
 use App\Http\Controllers\Frontend\CartController;
+use App\Http\Controllers\Frontend\LandingController;
 use App\Http\Controllers\Frontend\MyAccount;
 use App\Http\Controllers\Frontend\PlanController;
 use App\Http\Controllers\Frontend\ShopController;
@@ -71,6 +72,8 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::get('products', [MyAccount\PortalController::class, 'products'])->name('products');
         Route::get('bill-and-payments/payment-methods', [MyAccount\PortalController::class, 'methods'])->name('methods');
         Route::put('bill-and-payments/autopay-day', [MyAccount\PortalController::class, 'autopayDays'])->name('autopay-days');
+        Route::post('bill-and-payments/skip-autopay', [MyAccount\PortalController::class, 'skipAutopay'])->middleware('throttle:10,1')->name('autopay-skip');
+        Route::delete('bill-and-payments/skip-autopay', [MyAccount\PortalController::class, 'unskipAutopay'])->name('autopay-unskip');
         Route::put('dashboard/move-date', [MyAccount\PortalController::class, 'moveDate'])->name('move-date');
         Route::delete('payment-methods/{method}', [MyAccount\PortalController::class, 'removeMethod'])->name('methods.remove');
         Route::post('payment-methods/{method}/default', [MyAccount\PortalController::class, 'defaultMethod'])->name('methods.default');
@@ -148,6 +151,12 @@ Route::post('rate-ticket/{ticket}', [TicketRatingController::class, 'store'])->m
 // Customer surveys (built in Rodeo → Surveys)
 Route::get('survey/{survey:slug}', [SurveyController::class, 'show'])->name('survey.show');
 Route::post('survey/{survey:slug}', [SurveyController::class, 'store'])->middleware('throttle:10,1')->name('survey.store');
+
+// Campaign landing pages (Rodeo → Landing Pages)
+Route::get('go/{slug}', [LandingController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('landing.show');
+
+// The link in the "confirm your email for paperless billing" email (signed, no sign-in)
+Route::get('paperless/confirm/{customer}', [MyAccount\PortalController::class, 'confirmPaperless'])->middleware(['signed', 'throttle:10,1'])->name('paperless.confirm');
 
 Route::prefix('checkout')->name('checkout')->middleware(PauseForMaintenance::class)->group(function () {
     Route::get('/', [SignupController::class, 'start']);
@@ -363,7 +372,6 @@ Route::prefix('admin')->group(function () {
             Route::delete('do-not-call/{number}', [Backend\Corral\CorralToolsController::class, 'dncDestroy'])->name('dnc.destroy');
             Route::post('work-items/{item}/assign', [Backend\Corral\CorralToolsController::class, 'assign'])->name('queues.assign');
             Route::post('customers/{customer}/tags', [Backend\Corral\CustomerToolsController::class, 'addTag'])->name('customers.tags.add');
-            Route::post('customers/{customer}/reveal/{field}', [Backend\Corral\PrivacyController::class, 'reveal'])->middleware('throttle:30,1')->name('customers.reveal');
             Route::get('customers/{customer}/open-reason', [Backend\Corral\PrivacyController::class, 'reasonForm'])->name('customers.open-reason');
             Route::post('customers/{customer}/open-reason', [Backend\Corral\PrivacyController::class, 'giveReason'])->name('customers.open-reason.save');
             Route::post('customers/{customer}/records-hold', [Backend\Corral\PrivacyController::class, 'recordsHold'])->name('customers.records-hold');
@@ -491,6 +499,19 @@ Route::prefix('admin')->group(function () {
             Route::put('save-offers/{offer}', [Backend\Corral\FloorToolsController::class, 'storeSaveOffer'])->name('save-offers.update');
             Route::post('customers/{customer}/save-attempt', [Backend\Corral\FloorToolsController::class, 'attempt'])->name('customers.save-attempt');
             Route::get('call-reviews', [Backend\Corral\CallReviewController::class, 'index'])->name('call-reviews');
+            Route::get('scoring-checks', [Backend\Corral\CalibrationController::class, 'index'])->name('calibrations');
+            Route::post('scoring-checks', [Backend\Corral\CalibrationController::class, 'store'])->name('calibrations.store');
+            Route::get('scoring-checks/{calibration}', [Backend\Corral\CalibrationController::class, 'show'])->name('calibrations.show');
+            Route::post('scoring-checks/{calibration}/score', [Backend\Corral\CalibrationController::class, 'score'])->name('calibrations.score');
+            Route::post('scoring-checks/{calibration}/close', [Backend\Corral\CalibrationController::class, 'close'])->name('calibrations.close');
+            Route::get('export-approvals', [Backend\Corral\ExportApprovalController::class, 'index'])->name('export-approvals');
+            Route::post('export-approvals/{run}', [Backend\Corral\ExportApprovalController::class, 'decide'])->name('export-approvals.decide');
+            Route::get('rejected-orders', [Backend\Corral\RejectionController::class, 'index'])->name('rejections');
+            Route::post('customers/{customer}/rejections', [Backend\Corral\RejectionController::class, 'store'])->name('rejections.store');
+            Route::post('rejected-orders/{rejection}', [Backend\Corral\RejectionController::class, 'resolve'])->name('rejections.resolve');
+            Route::get('estate-accounts', [Backend\Corral\EstateController::class, 'index'])->name('estates');
+            Route::put('customers/{customer}/estate', [Backend\Corral\EstateController::class, 'save'])->name('estates.save');
+            Route::delete('customers/{customer}/estate', [Backend\Corral\EstateController::class, 'destroy'])->name('estates.destroy');
             Route::get('weekly-kpis', [Backend\Corral\CallReviewController::class, 'kpis'])->name('kpis');
             Route::post('calls/{call}/review', [Backend\Corral\CallReviewController::class, 'store'])->name('calls.review');
             Route::get('payment-plans', [Backend\Corral\PaymentPlanController::class, 'index'])->name('payment-plans');
@@ -585,6 +606,7 @@ Route::prefix('admin')->group(function () {
             Route::get('fees', [Backend\Lando\FeeController::class, 'index'])->name('fees.index');
             Route::get('efl-check', [Backend\Lando\EflPriceController::class, 'index'])->name('efl.index');
             Route::get('rate-change-notices', [Backend\Lando\RateNoticeController::class, 'index'])->name('rate-notices');
+            Route::post('rate-change-notices/delivery', [Backend\Lando\RateNoticeController::class, 'sendDelivery'])->middleware('throttle:5,1')->name('rate-notices.delivery');
             Route::get('efl-check/{plan}/{market}', [Backend\Lando\EflPriceController::class, 'edit'])->name('efl.edit');
             Route::put('efl-check/{plan}/{market}', [Backend\Lando\EflPriceController::class, 'update'])->name('efl.update');
             Route::put('fees', [Backend\Lando\FeeController::class, 'update'])->name('fees.update');
@@ -613,6 +635,7 @@ Route::prefix('admin')->group(function () {
             Route::get('tickets/{ticket}', [Backend\Ranger\TicketController::class, 'show'])->name('tickets.show');
             Route::post('tickets/{ticket}/reply', [Backend\Ranger\TicketController::class, 'reply'])->middleware('throttle:60,1')->name('tickets.reply');
             Route::patch('tickets/{ticket}', [Backend\Ranger\TicketController::class, 'update'])->name('tickets.update');
+            Route::get('article-suggestions', [Backend\Ranger\TicketController::class, 'suggest'])->name('tickets.suggest');
             Route::post('tickets/{ticket}/take-over', [Backend\Ranger\TicketController::class, 'takeOver'])->name('tickets.take-over');
             Route::post('tickets/{ticket}/join', [Backend\Ranger\TicketController::class, 'join'])->name('tickets.join');
             Route::post('tickets/{ticket}/leave', [Backend\Ranger\TicketController::class, 'leave'])->name('tickets.leave');
@@ -711,6 +734,10 @@ Route::prefix('admin')->group(function () {
             Route::get('unmatched-payments', [Backend\Caboose\UnmatchedPaymentController::class, 'index'])->name('unmatched');
             Route::post('unmatched-payments', [Backend\Caboose\UnmatchedPaymentController::class, 'store'])->name('unmatched.store');
             Route::post('unmatched-payments/{payment}', [Backend\Caboose\UnmatchedPaymentController::class, 'resolve'])->name('unmatched.resolve');
+            Route::get('bill-check', [Backend\Caboose\BillCheckController::class, 'index'])->name('bill-check');
+            Route::post('bill-check', [Backend\Caboose\BillCheckController::class, 'start'])->name('bill-check.start');
+            Route::post('bill-check/{check}/bills/{bill}', [Backend\Caboose\BillCheckController::class, 'mark'])->name('bill-check.mark');
+            Route::post('bill-check/{check}/decide', [Backend\Caboose\BillCheckController::class, 'decide'])->name('bill-check.decide');
             Route::get('deposit-interest', [Backend\Caboose\DepositInterestController::class, 'index'])->name('deposit-interest');
             Route::get('deposit-interest/export', [Backend\Caboose\DepositInterestController::class, 'export'])->name('deposit-interest.export');
             Route::post('deposit-interest/credited', [Backend\Caboose\DepositInterestController::class, 'credited'])->name('deposit-interest.credited');
@@ -839,6 +866,10 @@ Route::prefix('admin')->group(function () {
             Route::delete('peak-days/{peakDay}', [Backend\Rodeo\PeakDayController::class, 'destroy'])->name('peak-days.destroy');
             Route::get('referrals', [Backend\Rodeo\CustomerController::class, 'referrals'])->name('referrals');
             Route::get('unfinished-sign-ups', [Backend\Rodeo\CustomerController::class, 'signups'])->name('signups');
+            Route::get('sign-up-drop-off', [Backend\Rodeo\LandingController::class, 'dropoff'])->name('dropoff');
+            Route::get('landing-pages', [Backend\Rodeo\LandingController::class, 'index'])->name('landings');
+            Route::post('landing-pages', [Backend\Rodeo\LandingController::class, 'store'])->name('landings.store');
+            Route::put('landing-pages/{landing}', [Backend\Rodeo\LandingController::class, 'update'])->name('landings.update');
             Route::get('win-back-emails', [Backend\Rodeo\CustomerController::class, 'winBack'])->name('win-back');
             Route::put('win-back-emails/{offer}', [Backend\Rodeo\CustomerController::class, 'saveWinBack'])->name('win-back.save');
             Route::post('survey-emails/send', [Backend\Rodeo\SurveyEmailController::class, 'send'])->middleware('throttle:5,1')->name('survey-emails.send');
@@ -919,6 +950,9 @@ Route::prefix('admin')->group(function () {
             Route::delete('users/{user}/two-step', [Backend\Sheriff\UserController::class, 'twoStepOff'])->name('users.two-step-off');
             Route::put('users/{user}/ip-anywhere', [Backend\Sheriff\AllowedIpController::class, 'anywhere'])->name('users.ip-anywhere');
             Route::get('allowed-ips', [Backend\Sheriff\AllowedIpController::class, 'index'])->name('allowed-ips');
+            Route::get('feature-switches', [Backend\Sheriff\FeatureSwitchController::class, 'index'])->name('features');
+            Route::put('feature-switches/{key}', [Backend\Sheriff\FeatureSwitchController::class, 'update'])->where('key', '[a-z_]+')->name('features.update');
+            Route::get('settings-history', [Backend\Sheriff\FeatureSwitchController::class, 'history'])->name('settings-history');
             Route::get('export-log', [Backend\Sheriff\AllowedIpController::class, 'exports'])->name('export-log');
             Route::get('shared-sign-ins', [Backend\StaffToolsController::class, 'sharedLogins'])->name('shared-logins');
             Route::get('unused-accounts', [Backend\StaffToolsController::class, 'unusedStaff'])->name('unused-staff');

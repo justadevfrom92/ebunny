@@ -34,7 +34,7 @@ class ClosedAccountCleanupCommand extends TrackedCommand
             foreach ($rows as $c) {
                 DB::transaction(function () use ($c) {
                     $c->forceFill(['name' => 'Closed Account #'.$c->id, 'first_name' => null, 'last_name' => null, 'email' => null, 'phone' => null, 'username' => null,
-                        'ssn_last4' => null, 'ip' => null, 'ip_location' => null, 'address' => 'Removed', 'unit' => null, 'billing_street' => null, 'billing_unit' => null,
+                        'ip' => null, 'ip_location' => null, 'address' => 'Removed', 'unit' => null, 'billing_street' => null, 'billing_unit' => null,
                         'authorized_users' => null, 'linked_accounts' => null, 'password' => null, 'remember_token' => null, 'birth_month' => null, 'birth_day' => null,
                         'contact_prefs' => null, 'hardship_note' => null, 'anonymized_at' => now()])->saveQuietly();
                     DB::table('payment_methods')->where('customer_id', $c->id)->update(['removed_at' => DB::raw('COALESCE(removed_at, CURRENT_TIMESTAMP)')]);

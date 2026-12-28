@@ -687,13 +687,3 @@
   m.addEventListener('change', sync); sync();
 })();
 
-// Hidden details (Corral account → SSN): shown on click; the server logs who looked
-(function () {
-  document.querySelectorAll('.reveal-btn').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var span = b.previousElementSibling, t = (document.querySelector('input[name=_token]') || {}).value || '';
-      fetch(span.dataset.url, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ _token: t }) })
-        .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) { span.textContent = j.value; b.remove(); } });
-    });
-  });
-})();

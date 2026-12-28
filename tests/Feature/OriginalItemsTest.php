@@ -56,9 +56,12 @@ class OriginalItemsTest extends TestCase
         $this->get(route('corral.customers.log', [$c, 'emails']))->assertOk()->assertSee('ItemEmailEnergytexasWelcome_model');
         $this->get(route('corral.customers.log', [$c, 'attributes']))->assertOk()->assertSee('pool = ');
 
-        $c->update(['ssn_last4' => '4321']);
+        // No SSN, card number or CVV field on the original-system pages
         $html = $this->get(route('corral.items.show', [$c->id, 'ItemPersonShopper_model']))->assertOk()->getContent();
-        $this->assertStringContainsString('•••• 4321', $html);
+        $this->assertStringNotContainsString('>ssn<', strtolower($html));
+        $pay = strtolower($this->get(route('corral.items.show', [$c->id, 'ItemPayaccountCredit_model']))->getContent());
+        $this->assertStringNotContainsString('cc_acct', $pay);
+        $this->assertStringNotContainsString('cvv', $pay);
         $this->get(route('corral.items.show', [$c->id, 'ItemMyaccountLogin_model']))->assertOk()->assertSee('(set — hidden)')->assertDontSee($c->password);
     }
 

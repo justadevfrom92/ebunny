@@ -18,8 +18,12 @@ class DueRemindersCommand extends TrackedCommand
     protected function work(): array
     {
         $n = 0;
-        Customer::whereNotNull('due_reminder_days')->where('autopay', false)->where('balance', '>', 0)->each(function (Customer $c) use (&$n) {
+        // AutoPay customers aren't reminded, unless they skipped AutoPay for this bill
+        Customer::whereNotNull('due_reminder_days')->where(fn ($q) => $q->where('autopay', false)->orWhereNotNull('autopay_skip_due'))->where('balance', '>', 0)->each(function (Customer $c) use (&$n) {
             $due = BillingChoices::nextDue($c);
+            if ($c->autopay && ! BillingChoices::autopaySkipped($c, $due)) {
+                return;
+            }
             if (! $due || (int) today()->diffInDays($due, false) !== $c->due_reminder_days || ($c->due_reminded_for && $c->due_reminded_for->isSameDay($due))) {
                 return;
             }

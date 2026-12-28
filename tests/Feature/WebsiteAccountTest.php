@@ -37,7 +37,9 @@ class WebsiteAccountTest extends TestCase
         $this->post('/checkout/review', ['agree_efl' => 1, 'agree_tos' => 1, 'agree_yrac' => 1, 'paperless' => 1])->assertRedirect('/checkout/accepted');
 
         $c = Customer::where('email', 'jamie@example.com')->firstOrFail();
-        $this->assertSame(['Submitted', 'Website', 'Move-In', '3001', 'AVER0000', '1234'], [$c->status, $c->source, $c->enrollment_type, $c->msid, $c->referred_by, $c->ssn_last4]);
+        $this->assertSame(['Submitted', 'Website', 'Move-In', '3001', 'AVER0000'], [$c->status, $c->source, $c->enrollment_type, $c->msid, $c->referred_by]);
+        // An SSN sent anyway is never kept
+        $this->assertArrayNotHasKey('ssn_last4', $c->fresh()->getAttributes());
         $this->assertTrue($c->paperless);
         $this->assertTrue(WorkItem::where('customer_id', $c->id)->where('queue', 'unprocessed-orders')->exists());
         $this->assertSame(1, $c->planTerms()->count());

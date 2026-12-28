@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Backend;
 use App\Http\Controllers\Controller;
 use App\Jobs\RunReport;
 use App\Models\ReportRun;
+use App\Support\ExportApproval;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,7 @@ class FilesController extends Controller
     {
         $this->own($request, $run);
         abort_unless($run->file && Storage::disk('local')->exists($run->file), 404);
+        abort_if(ExportApproval::blocked($run) && ! ExportApproval::exempt(request()->user()), 403, $run->approval === 'denied' ? 'A Lead denied this export.' : 'This export is over '.number_format((int) config('admin.export_approval.rows')).' rows and is waiting for a Lead to approve it.');
         $run->forceFill(['seen_at' => $run->seen_at ?? now()])->save();
 
         return Storage::disk('local')->download($run->file, basename($run->file));

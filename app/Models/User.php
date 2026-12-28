@@ -18,7 +18,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 
-#[Fillable(['name', 'email', 'password', 'role_id', 'active', 'last_login_at', 'employee_id', 'title', 'department', 'manager_id', 'phone_ext', 'location', 'hired_on', 'company', 'access_ends_on', 'extra_perms', 'denied_perms', 'access_note', 'notification_prefs', 'availability', 'out_until', 'out_note', 'start_page', 'signature', 'password_changed_at', 'ip_anywhere', 'ip_anywhere_reason', 'quiet_start', 'quiet_end'])]
+#[Fillable(['name', 'email', 'password', 'role_id', 'active', 'last_login_at', 'employee_id', 'title', 'department', 'manager_id', 'phone_ext', 'location', 'hired_on', 'company', 'access_ends_on', 'extra_perms', 'denied_perms', 'access_note', 'notification_prefs', 'availability', 'out_until', 'out_note', 'start_page', 'signature', 'password_changed_at', 'ip_anywhere', 'ip_anywhere_reason', 'quiet_start', 'quiet_end', 'languages'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
@@ -37,6 +37,7 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'active' => 'boolean',
+            'languages' => 'array',
             'hired_on' => 'date',
             'access_ends_on' => 'date',
             'extra_perms' => 'array',
@@ -270,5 +271,11 @@ class User extends Authenticatable
     public function initials(): string
     {
         return collect(explode(' ', $this->name))->map(fn ($w) => mb_substr($w, 0, 1))->take(2)->implode('');
+    }
+
+    /** Languages this person speaks with customers (Sheriff → Staff Directory); English when none are set */
+    public function speaks(?string $language): bool
+    {
+        return in_array($language ?: 'English', $this->languages ?: ['English'], true);
     }
 }

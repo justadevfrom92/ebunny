@@ -7,6 +7,7 @@ use App\Models\Refund;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
@@ -71,10 +72,10 @@ class MoneyPrivacyRefusedTest extends TestCase
         $this->assertNull($c->fresh()->records_hold_at);
     }
 
-    public function test_hidden_detail_that_does_not_exist_is_not_found(): void
+    public function test_sign_up_ignores_an_ssn_sent_anyway(): void
     {
-        $this->actingAs($this->user('admin@example.com'))->postJson(route('corral.customers.reveal', [$this->demo(), 'password']))->assertNotFound();
-        $this->assertSame(0, DB::table('sensitive_reveals')->where('field', 'password')->count());
+        $this->assertNotContains('ssn_last4', Schema::getColumnListing('customers'));
+        $this->assertSame([], array_values(array_filter(array_keys(config('corral.caller_check.checks')), fn ($k) => str_contains($k, 'ssn'))));
     }
 
     public function test_cleanup_skips_closed_accounts_with_a_balance_or_too_recent(): void

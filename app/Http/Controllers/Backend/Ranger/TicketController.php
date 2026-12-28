@@ -4,13 +4,16 @@ namespace App\Http\Controllers\Backend\Ranger;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
+use App\Models\Page;
 use App\Models\RangerAgent;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketAttachment;
 use App\Models\SupportTicketMessage;
 use App\Models\TicketMacro;
 use App\Models\User;
+use App\Support\Feature;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -299,5 +302,30 @@ class TicketController extends Controller
     private function teamTickets(string $team): Builder
     {
         return SupportTicket::whereIn('assigned_to', RangerAgent::where('team', $team)->select('user_id'));
+    }
+
+    /** Help articles that match what the staff member is typing (or the ticket subject), for the reply box */
+    public function suggest(Request $request): JsonResponse
+    {
+        if (! Feature::on('article_suggestions')) {
+            return response()->json([]);
+        }
+        $request->validate(['q' => ['nullable', 'string', 'max:2000']]);
+        $q = mb_strtolower((string) $request->query('q'));
+        $stop = ['the', 'and', 'for', 'you', 'your', 'our', 'with', 'this', 'that', 'have', 'has', 'was', 'are', 'can', 'not', 'but', 'what', 'how', 'why', 'when', 'from', 'about', 'will', 'just', 'please', 'thanks', 'thank', 'hi', 'hello'];
+        $words = collect(preg_split('/[^\p{L}\p{N}]+/u', $q))->filter(fn ($w) => mb_strlen($w) >= 3 && ! in_array($w, $stop, true))->unique()->take(40);
+        if ($words->isEmpty()) {
+            return response()->json([]);
+        }
+        $pages = Page::where('status', 'Published')->where(fn ($w) => collect(config('corral.article_rating_prefixes'))->each(fn ($p) => $w->orWhere('path', 'like', $p.'%')))->get(['id', 'path', 'title', 'meta_description']);
+
+        return response()->json($pages->map(function ($p) use ($words) {
+            $title = mb_strtolower($p->title);
+            $meta = mb_strtolower((string) $p->meta_description);
+            $score = $words->sum(fn ($w) => (str_contains($title, $w) ? 2 : 0) + (str_contains($meta, $w) ? 1 : 0)
+                + (mb_strlen($w) >= 5 && str_contains($title, mb_substr($w, 0, 5)) ? 1 : 0));
+
+            return ['title' => $p->title, 'url' => url($p->path), 'score' => $score];
+        })->where('score', '>', 0)->sortByDesc('score')->take(5)->values()->map(fn ($r) => ['title' => $r['title'], 'url' => $r['url']]));
     }
 }

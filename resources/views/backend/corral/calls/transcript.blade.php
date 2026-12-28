@@ -21,7 +21,7 @@
             <div class="panel-body" style="border-top:1px solid var(--line)" id="review"><h3>Quality Review @if ($rev)<span class="approval {{ $rev->percent >= 85 ? 'ok' : ($rev->percent >= 70 ? 'warn' : 'bad') }}">{{ rtrim(rtrim(number_format($rev->percent, 1), '0'), '.') }}%</span>@endif</h3>
                 @if ($rev)<p class="help" style="margin:0 0 8px">By {{ $rev->reviewer?->name }} · {{ $rev->updated_at->format('n/j/Y') }}</p>@endif
                 @if ($canReview)
-                    <form method="post" action="{{ route('corral.calls.review', $call) }}" class="review-form">@csrf
+                    <form method="post" action="{{ route('corral.calls.review', $call) }}" class="review-form score-form">@csrf
                         @foreach (config('corral.call_review') as $k => $label)
                             <fieldset class="review-item"><legend>{{ $label }}</legend><div class="chips small">
                                 @foreach ([2 => 'Yes', 1 => 'Partly', 0 => 'No'] as $v => $l)<label><input type="radio" name="scores[{{ $k }}]" value="{{ $v }}" required @checked((string) old('scores.'.$k, $rev?->scores[$k] ?? '') === (string) $v)><span>{{ $l }}</span></label>@endforeach

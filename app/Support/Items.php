@@ -317,7 +317,7 @@ class Items
             return '';
         }
 
-        return in_array($field, ['ssn', 'cc_acct'], true) ? '•••• '.substr($v, -4) : '(set — hidden)';
+        return '(set — hidden)';
     }
 
     /** Original field => value, from the app's own record. */
@@ -359,14 +359,14 @@ class Items
                 'active_date' => $date($r->created_at), 'inactive_date' => $date($r->removed_at)] + collect($r->data ?? [])->map(fn ($v) => self::text($v))->all() + ['source' => 'Corral'],
             'paymethod' => ['address_1' => $c?->billing_street ?: $c?->address, 'city' => $c?->billing_city ?: $c?->city, 'state' => $c?->billing_state ?: 'TX', 'zip' => $c?->billing_zip ?: $c?->zip,
                 'last_4' => $r->last4, 'method_name' => $r->nickname ?: $r->type, 'autopay' => $yn($r->autopay), 'status' => $r->removed_at ? 'removed' : 'active',
-                'cc_acct' => $r->type === 'Card' ? $r->last4 : '', 'cc_exp_month' => $r->expires ? Str::before($r->expires, '/') : '', 'cc_exp_year' => $r->expires ? Str::after($r->expires, '/') : '',
+                'cc_exp_month' => $r->expires ? Str::before($r->expires, '/') : '', 'cc_exp_year' => $r->expires ? Str::after($r->expires, '/') : '',
                 'card_type' => $r->vendor, 'name_on_card' => $c?->name],
             'file' => ['file_name' => $r->name, 'file_path' => $r->path, 'file_type' => Str::afterLast((string) $r->path, '.') ?: 'pdf', 'status' => 'generated', 'plan_id' => $c?->plan_id],
             'address' => ['address_1' => $r->street, 'city' => $r->city, 'state' => 'TX', 'zip' => $r->zip, 'market_id' => $c?->market_id, 'uan1' => $r->esiid, 'esiid' => $r->esiid,
                 'start_date' => $date($r->ordered_at), 'service_start' => $date($r->service_start), 'service_end' => $date($r->service_end), 'load_zone' => $c?->load_zone,
                 'billing_same' => $yn(! $c?->billing_street)],
             'person' => ['first_name' => $r->first_name, 'last_name' => $r->last_name, 'email' => $r->email, 'phone_1' => $r->phone, 'sms' => $yn($r->phone_type === 'mobile'),
-                'lang' => $r->language, 'ssn' => $r->ssn_last4, 'communication_method' => 'email', 'customer_name' => $r->name, 'ter_username' => $r->username,
+                'lang' => $r->language, 'communication_method' => 'email', 'customer_name' => $r->name, 'ter_username' => $r->username,
                 'credit_level' => $r->tec_score, 'ip' => $r->ip, 'ip_state' => $r->ip_location, 'site_id' => 1, 'allow_marketing' => $yn($r->marketing_opt_in), 'person_id' => $r->id,
                 'phone_type' => $r->phone_type],
             'postal' => ['address_1' => $r->billing_street ?: $r->address, 'address_2' => $r->billing_unit ?: $r->unit, 'city' => $r->billing_city ?: $r->city,

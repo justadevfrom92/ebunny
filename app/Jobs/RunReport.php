@@ -7,6 +7,8 @@ use App\Models\ReportRun;
 use App\Models\SavedReport;
 use App\Reports\Report;
 use App\Support\Export;
+use App\Support\ExportApproval;
+use App\Support\ExportStamp;
 use App\Support\HeartbeatControl;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -45,17 +47,22 @@ class RunReport implements ShouldQueue
         $rows = collect($rows)->values();
         $format = array_key_exists($run->format, Export::FORMATS) ? $run->format : 'xlsx';
         $file = 'reports/'.$run->report.($run->summary ? '-summary' : '').'-'.$run->id.'.'.Export::FORMATS[$format][1];
-        $content = Export::build($format, $header, $rows, $run->title ?? $run->report);
+        $content = Export::build($format, $header, $rows, $run->title ?? $run->report, ExportStamp::text($run->user));
         Storage::disk('local')->put($file, $content);
 
         // The first rows are kept with the run so its page can show them without running the report again
         $run->update(['status' => 'done', 'file' => $file, 'file_size' => strlen($content), 'rows' => $records->count(), 'finished_at' => now(),
             'duration_ms' => (int) round((microtime(true) - $started) * 1000),
             'preview' => ['header' => $header, 'rows' => $rows->take(25)->map(fn ($r) => array_values((array) $r))->all()]]);
+        // Big exports wait for a Lead to approve them (config admin.export_approval)
+        ExportApproval::check($run->fresh());
+        $waiting = ExportApproval::blocked($run->fresh());
         // Walker reports are "reports done"; Corral exports are "files finished"
         AdminNotification::notify($run->user, $run->app === 'walker' ? 'report' : 'file', ($run->app === 'walker' ? 'Report ready: ' : 'Export ready: ').$run->label(),
-            number_format($run->rows).' rows · '.$run->formatLabel(), route('admin.files.show', $run));
-        $this->copyToSubscribers($run->fresh());
+            number_format($run->rows).' rows · '.$run->formatLabel().($waiting ? ' · waiting for a Lead to approve the download' : ''), route('admin.files.show', $run));
+        if (! $waiting) {
+            $this->copyToSubscribers($run->fresh());
+        }
     }
 
     /** A saved report someone subscribed to (Walker → Saved Reports): their own copy in My Files, and a notification. */

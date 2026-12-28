@@ -42,6 +42,9 @@ class RateChangeNotices
     /** Send the notices not sent yet; returns how many */
     public static function send(): int
     {
+        if (! Feature::on('rate_change_notices')) {
+            return 0;
+        }
         $n = 0;
         foreach (self::upcoming() as $u) {
             $r = $u['rate'];

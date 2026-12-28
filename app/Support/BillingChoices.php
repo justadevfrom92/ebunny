@@ -91,4 +91,10 @@ class BillingChoices
 
         return 'Moved from '.$raw->format('D n/j').' ('.($holiday ?: 'weekend').')';
     }
+
+    /** The customer chose to skip AutoPay for the bill due that day (My Account → Payment Methods); they pay that one another way */
+    public static function autopaySkipped(Customer $c, ?Carbon $due): bool
+    {
+        return $due && $c->autopay_skip_due && $c->autopay_skip_due->isSameDay($due);
+    }
 }

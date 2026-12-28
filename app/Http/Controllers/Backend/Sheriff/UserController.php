@@ -160,6 +160,8 @@ class UserController extends Controller
             'access' => ['array'],
             'access.*' => [Rule::in(['role', 'allow', 'deny'])],
             'access_note' => ['nullable', 'string', 'max:250'],
+            'languages' => ['nullable', 'array'],
+            'languages.*' => [Rule::in(config('corral.staff_languages'))],
             'password' => [$user ? 'nullable' : 'required', ...PasswordRules::rules($user)],
         ]);
         // Per-person access: "allow" adds what the role lacks, "deny" takes away what it has
@@ -177,6 +179,7 @@ class UserController extends Controller
             }
         }
         unset($data['access']);
+        $data['languages'] = array_values(array_unique($data['languages'] ?? [])) ?: null;
         if (! $data['extra_perms'] && ! $data['denied_perms']) {
             $data['access_note'] = null;   // no exceptions, nothing to explain
         }

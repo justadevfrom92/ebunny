@@ -81,6 +81,27 @@
     @if ($c->anonymized_at)
         <div class="alert info"><b>Personal details removed</b> {{ $c->anonymized_at->format('n/j/Y') }}: closed over {{ config('corral.closed_cleanup.years') }} years. Bills and payments are kept.</div>
     @endif
+    {{-- Account holder passed away: estate contact, where the final bill goes; marketing stops --}}
+    @php $estate = $c->estate; @endphp
+    <div class="panel {{ $estate ? 'hold-on' : '' }}" id="estate"><div class="panel-head"><h2>Account Holder Passed Away</h2>@if ($estate)@include('backend.partials.pill', ['text' => 'Estate account', 'tone' => 'warn'])@endif</div><div class="panel-body">
+        @if ($estate)<p style="margin:0 0 8px">Estate contact <b>{{ $estate->contact_name }}</b>{{ $estate->relation ? ' ('.$estate->relation.')' : '' }}@if ($estate->passed_on) · passed away {{ $estate->passed_on->format('n/j/Y') }}@endif. Final bill and letters go to {{ $estate->mail_to }}. Marketing is off. Put the death certificate or letters in Files.</p>@endif
+        <details @if ($errors->has('contact_name') || $errors->has('mail_to')) open @endif><summary>{{ $estate ? 'Change estate details' : 'Record that the account holder passed away' }}</summary>
+        <form method="post" action="{{ route('corral.estates.save', $c) }}" class="estate-form">@csrf @method('PUT')
+            <div class="field"><label for="es-name">Estate contact name</label><input id="es-name" name="contact_name" required maxlength="150" value="{{ old('contact_name', $estate?->contact_name) }}"></div>
+            <div class="field"><label for="es-rel">Relation</label><input id="es-rel" name="relation" maxlength="60" placeholder="e.g. Spouse, Executor" value="{{ old('relation', $estate?->relation) }}"></div>
+            <div class="field"><label for="es-phone">Phone</label><input id="es-phone" name="phone" type="tel" maxlength="30" value="{{ old('phone', $estate?->phone) }}"></div>
+            <div class="field"><label for="es-email">Email</label><input id="es-email" name="email" type="email" maxlength="200" value="{{ old('email', $estate?->email) }}"></div>
+            <div class="field"><label for="es-date">Date passed away</label><input id="es-date" name="passed_on" type="date" max="{{ today()->toDateString() }}" value="{{ old('passed_on', $estate?->passed_on?->toDateString()) }}"></div>
+            <div class="field span-all"><label for="es-mail">Mail the final bill and letters to</label><input id="es-mail" name="mail_to" required maxlength="300" value="{{ old('mail_to', $estate?->mail_to) }}"></div>
+            <div class="field span-all"><label for="es-note">Note</label><input id="es-note" name="note" maxlength="1000" value="{{ old('note', $estate?->note) }}"></div>
+            <div><button class="btn sm">Save</button></div>
+        </form>
+        @error('contact_name')<div class="err">{{ $message }}</div>@enderror @error('mail_to')<div class="err">{{ $message }}</div>@enderror
+        </details>
+        @if ($estate && (auth()->user()->isLead() || auth()->user()->can('configure')))
+            <form method="post" action="{{ route('corral.estates.destroy', $c) }}" style="margin-top:8px" data-confirm="Remove estate details?|Use this only if they were entered by mistake.|Remove">@csrf @method('DELETE')<button class="btn sm ghost">Remove (entered by mistake)</button></form>
+        @endif
+    </div></div>
     {{-- Records hold (Leads): keeps this account out of closed account cleanup --}}
     @if ($c->records_hold_at || auth()->user()->isLead())
         <div class="panel {{ $c->records_hold_at ? 'hold-on' : '' }}" id="records-hold"><div class="panel-head"><h2>Records Hold</h2>@if ($c->records_hold_at)@include('backend.partials.pill', ['text' => 'On hold', 'tone' => 'warn'])@endif</div><div class="panel-body">
@@ -252,7 +273,6 @@
                     @endif</dd>
                 <dt>Phone type</dt><dd>{{ $c->phone_type ?? '—' }}</dd>
                 <dt>Texts</dt><dd>{{ \App\Support\TextHours::windowLabel($c) }} their time{{ $c->text_start_hour === null ? ' (usual)' : '' }} <a href="{{ route('corral.customers.action', [$c, 'text-hours']) }}">[ change ]</a></dd>
-                <dt>SSN</dt><dd class="mono">@if ($c->ssn_last4)<span class="reveal" data-url="{{ route('corral.customers.reveal', [$c, 'ssn']) }}">***-**-****</span> <button type="button" class="link-btn reveal-btn">[ show ]</button>@else — @endif</dd>
                 <dt>TEC Score</dt><dd>{{ $c->tec_score ?? '—' }}</dd>
                 <dt>Status Info</dt><dd>{{ $c->status_info ?? '—' }}</dd>
                 <dt>Language</dt><dd>{{ $c->language }} <a href="{{ route('corral.customers.action', [$c, 'language']) }}">[ change ]</a></dd>
@@ -580,6 +600,25 @@
     <div class="panel" id="service-order"><div class="panel-head"><h2>Service Order{{ $order['kind'] ? ': '.$order['kind'] : '' }}</h2>
         @if ($order['rejected'])@include('backend.partials.pill', ['text' => 'Rejected', 'tone' => 'bad'])@elseif ($order['stuck'])@include('backend.partials.pill', ['text' => 'Stuck: '.$order['stuck'], 'tone' => 'bad'])@elseif ($order['complete'])@include('backend.partials.pill', ['text' => 'Service on', 'tone' => 'ok'])@else @include('backend.partials.pill', ['text' => 'On track', 'tone' => 'ok'])@endif</div>
         <div class="panel-body">@include('backend.partials.order-steps', ['o' => $order])</div></div>
+    @endif
+    {{-- Rejected orders: why the utility turned the order down and how to fix it (Corral → Rejected Orders) --}}
+    @php $rejects = $c->rejections()->with(['user', 'resolver'])->latest('id')->get(); @endphp
+    @if ($rejects->isNotEmpty() || ($order['rejected'] ?? false))
+    <div class="panel" id="rejections"><div class="panel-head"><h2>Rejected Orders</h2><a class="btn sm ghost" href="{{ route('corral.rejections') }}">All Rejected Orders</a></div><div class="panel-body">
+        @foreach ($rejects as $r)
+            <div class="rej-row"><div><b>#{{ $r->id }} {{ $r->reason }}</b> @include('backend.partials.pill', ['text' => \App\Models\OrderRejection::STATUSES[$r->status][0], 'tone' => \App\Models\OrderRejection::STATUSES[$r->status][1]])
+                <div class="help">{{ $r->created_at->format('n/j/Y') }} · {{ $r->user?->name ?? 'System' }}@if ($r->note) · {{ $r->note }}@endif</div></div>
+                @if ($r->status === 'open')<p class="rej-fix"><b>How to fix:</b> {{ $r->fix() }}</p>@endif</div>
+        @endforeach
+        @if (! $rejects->contains('status', 'open'))
+        <form method="post" action="{{ route('corral.rejections.store', $c) }}" class="form-row">@csrf
+            <div class="field"><label for="rej-reason">Why the utility rejected it</label><select id="rej-reason" name="reason" required>@foreach (config('corral.rejections') as $reason => $fix)<option>{{ $reason }}</option>@endforeach</select></div>
+            <div class="field"><label for="rej-note">Note</label><input id="rej-note" name="note" maxlength="500"></div>
+            <div><button class="btn sm">Save Reason</button></div>
+        </form>
+        @error('reason')<div class="err">{{ $message }}</div>@enderror
+        @endif
+    </div></div>
     @endif
     <div class="panel" id="ercot"><div class="panel-head"><h2>ERCOT Transactions</h2><span class="mono muted">{{ strtoupper($c->address) }}, {{ strtoupper($c->city) }} {{ $c->zip }} · {{ $c->esiid }}</span></div><div class="table-wrap"><table data-page="10">
         <thead><tr><th>ID</th><th>Date Saved</th><th>Trans Date</th><th>Purpose</th><th>Scheduled</th><th>Trans Type</th><th>Tracking</th><th>Status</th><th></th></tr></thead>

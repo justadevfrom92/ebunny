@@ -12,7 +12,7 @@ use Illuminate\View\View;
 /** Corral → Call Backs: calls customers booked in My Account (or staff booked for them), soonest first. */
 class CallbackController extends Controller
 {
-    public const SHOW = ['all' => 'All waiting', 'mine' => 'Taken by me', 'unclaimed' => 'Nobody\'s taken', 'overdue' => 'Overdue'];
+    public const SHOW = ['all' => 'All waiting', 'mine' => 'Taken by me', 'unclaimed' => 'Nobody\'s taken', 'overdue' => 'Overdue', 'speak' => 'In my languages'];
 
     public function index(Request $request): View
     {
@@ -22,6 +22,7 @@ class CallbackController extends Controller
             'mine' => $q->where('claimed_by', $request->user()->id),
             'unclaimed' => $q->whereNull('claimed_by'),
             'overdue' => $q->overdue(),
+            'speak' => $q->whereHas('customer', fn ($c) => $c->whereIn('language', $request->user()->languages ?: ['English'])),
             default => null,
         };
 

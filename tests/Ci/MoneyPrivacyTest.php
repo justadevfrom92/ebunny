@@ -15,6 +15,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
@@ -139,14 +140,15 @@ class MoneyPrivacyTest extends TestCase
         $this->assertEqualsWithDelta(1000 * 2 * config('cms.campaigns.cost.sms_segment'), $camp->estimatedCost(1000), 0.01);
     }
 
-    public function test_hidden_ssn_shows_on_click_and_is_logged(): void
+    public function test_no_ssn_is_asked_for_kept_or_shown(): void
     {
-        $c = $this->demo();
-        $c->forceFill(['ssn_last4' => '4321'])->saveQuietly();
-        $this->actingAs($this->user('admin@example.com'))->get(route('corral.customers.show', $c))->assertOk()->assertDontSee('***-**-4321');
-        $this->postJson(route('corral.customers.reveal', [$c, 'ssn']))->assertOk()->assertJson(['value' => '***-**-4321']);
-        $this->assertDatabaseHas('sensitive_reveals', ['customer_id' => $c->id, 'field' => 'ssn']);
-        $this->get(route('corral.customers.view-log', $c))->assertOk()->assertSee('Hidden Details Shown');
+        $this->assertFalse(Schema::hasColumn('customers', 'ssn_last4'));
+        $this->assertFalse(Schema::hasTable('sensitive_reveals'));
+        $this->assertArrayNotHasKey('ssn', config('corral.caller_check.checks'));
+        $html = $this->actingAs($this->user('admin@example.com'))->get(route('corral.customers.show', $this->demo()))->assertOk()->getContent();
+        $this->assertStringNotContainsString('SSN', $html);
+        $this->assertStringNotContainsString('Hidden Details Shown', $this->get(route('corral.customers.view-log', $this->demo()))->getContent());
+        $this->assertStringNotContainsString('SSN', file_get_contents(resource_path('views/frontend/checkout/about.blade.php')));
     }
 
     public function test_flagged_account_asks_for_a_reason_before_opening(): void

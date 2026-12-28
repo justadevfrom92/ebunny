@@ -49,6 +49,8 @@ return [
     'holiday_due' => 'Hi :name, :holiday falls on :hday, so your $:amount bill is due :date instead. Pay any time in My Account: :url',
     'first_bill' => 'Hi :name, your first bill is ready: $:amount, due :due. It covers :days days of service (:from to :to):partial See each charge in My Account: :url',
     'rate_change' => 'Hi :name, your :plan energy rate changes on :date from :old¢ to :new¢ per kWh. You can switch plans any time in My Account: :url',
+    'paperless_confirm' => 'Hi :name, please confirm this is the right email for your bills. Click to turn on Paperless Billing: :url (the link works for 7 days). If you didn\'t ask for this, you can ignore this email.',
+    'delivery_change' => 'Hi :name, :utility, the utility that delivers your power, is changing its delivery charges on :date to :kwh¢ per kWh plus $:bill a month. These pass through on your bill. Details: :url',
     'credit_offer' => 'Hi :name, your account has a $:amount credit. Want it back? Ask for a refund in My Account: :url (or leave it to pay future bills).',
     'contact_fix_email' => 'Hi :name, emails to your address on file are bouncing. Please update it in My Account: :url',
     'first_bill_partial' => ' that is less than a full month because it starts on the day your service began, so it is lower than a usual bill.',

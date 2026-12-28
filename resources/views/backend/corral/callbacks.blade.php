@@ -14,7 +14,7 @@
             @php $late = $cb->call_at->lt(now()); @endphp
             <tr @class(['row-late' => $late])><td class="nowrap"><b>#{{ $cb->id }}</b></td>
                 <td class="nowrap"><b @class(['bad-text' => $late])>{{ $cb->whenLabel() }}</b>@if ($late)<div class="help bad-text">{{ $cb->call_at->diffForHumans(['parts' => 1]) }}</div>@endif</td>
-                <td>@include('backend.partials.account-link', ['c' => $cb->customer]) {{ $cb->customer->name }}<div class="help mono">{{ $cb->phone }}</div></td>
+                <td>@include('backend.partials.account-link', ['c' => $cb->customer]) {{ $cb->customer->name }}@if (($cb->customer->language ?: 'English') !== 'English') @include('backend.partials.pill', ['text' => $cb->customer->language, 'tone' => 'info'])@endif<div class="help mono">{{ $cb->phone }}</div></td>
                 <td class="wrap">{{ $cb->reason }}@if ($cb->details)<div class="help">“{{ $cb->details }}”</div>@endif</td>
                 <td class="nowrap">@if ($cb->claimer){{ $cb->claimed_by === auth()->id() ? 'You' : $cb->claimer->name }}@else<span class="help">Nobody yet</span>@endif
                     @if (! $cb->claimed_by || $cb->claimed_by === auth()->id() || auth()->user()->isLead())

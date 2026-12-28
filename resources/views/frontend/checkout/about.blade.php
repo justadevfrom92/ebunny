@@ -19,7 +19,6 @@
     <div class="form-3" style="margin-top:16px">
       <div class="field"><label for="phone_type">Phone Type *</label><select id="phone_type" name="phone_type">@foreach (['mobile' => 'Mobile', 'landline' => 'Landline', 'voip' => 'Internet / VoIP'] as $v => $l)<option value="{{ $v }}" @selected(old('phone_type', $d['phone_type'] ?? 'mobile') === $v)>{{ $l }}</option>@endforeach</select></div>
       <div class="field"><label for="language">Language *</label><select id="language" name="language">@foreach (['English', 'Spanish'] as $l)<option @selected(old('language', $d['language'] ?? 'English') === $l)>{{ $l }}</option>@endforeach</select></div>
-      <div class="field"><label for="ssn_last4">Last 4 of SSN *</label><input id="ssn_last4" name="ssn_last4" required inputmode="numeric" maxlength="4" autocomplete="off"></div>
     </div>
     <label class="check" style="margin-top:16px"><input type="hidden" name="credit_frozen" value="0"><input type="checkbox" name="credit_frozen" value="1"> My credit file is frozen</label>
 

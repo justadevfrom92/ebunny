@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A website sign-up kept so it can be finished later: saved with "finish later", or kept once they reach the review
- * step. Card, password and SSN details are never saved here. Unfinished ones get one email with a link to pick up
+ * step. Card and password details are never saved here. Unfinished ones get one email with a link to pick up
  * where they left off (et:signup-follow-ups; Rodeo → Unfinished Sign-Ups).
  */
 class Signup extends Model

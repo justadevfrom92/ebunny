@@ -116,11 +116,8 @@ class MoneyPrivacySeeder extends Seeder
             'role_id' => $auditor->id, 'active' => true, 'title' => 'Outside Auditor', 'department' => 'Finance', 'location' => 'Remote', 'extra_perms' => [], 'denied_perms' => []]);
 
         if ($demo) {
-            // An earlier caller check and two looks at the hidden SSN
-            DB::table('caller_checks')->insert(['customer_id' => $demo->id, 'user_id' => $csr->id, 'caller' => $demo->name, 'checks' => json_encode(['name', 'address', 'ssn']), 'created_at' => now()->subDays(2)]);
-            foreach ([[$csr, 2], [$lead, 26]] as [$who, $h]) {
-                DB::table('sensitive_reveals')->insert(['customer_id' => $demo->id, 'user_id' => $who->id, 'field' => 'ssn', 'ip' => '10.0.0.'.(20 + $h), 'created_at' => now()->subHours($h)]);
-            }
+            // An earlier caller check
+            DB::table('caller_checks')->insert(['customer_id' => $demo->id, 'user_id' => $csr->id, 'caller' => $demo->name, 'checks' => json_encode(['name', 'address']), 'created_at' => now()->subDays(2)]);
         }
         // A reason given to open a flagged account
         if ($flagged = Customer::whereHas('flags', fn ($q) => $q->whereIn('flag', config('corral.open_reason_flags')))->first()) {

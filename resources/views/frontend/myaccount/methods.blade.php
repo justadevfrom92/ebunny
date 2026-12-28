@@ -23,6 +23,17 @@
       @if ($due)<p class="muted-text">Your next bill is due {{ $due->format('l, F j') }}{{ $daysBefore ? ', so AutoPay runs '.$due->copy()->subDays($daysBefore)->format('l, F j') : '' }}.</p>@endif
       <button class="btn">Save</button>
     </form>
+    @if ($due && \App\Support\Feature::on('skip_autopay'))
+      <div class="ap-skip" id="skip-autopay">
+        @if (\App\Support\BillingChoices::autopaySkipped($c, $due))
+          <p class="site-alert"><b>AutoPay is skipped for the bill due {{ $due->format('F j') }}.</b> Please pay that bill another way. AutoPay picks up again with your next bill.</p>
+          <form method="post" action="{{ route('myaccount.autopay-unskip') }}">@csrf @method('delete')<button class="btn btn-outline">Undo the Skip</button></form>
+        @else
+          <p class="muted-text">Need to pay the bill due {{ $due->format('F j') }} a different way? You can skip AutoPay for that one bill.</p>
+          <form method="post" action="{{ route('myaccount.autopay-skip') }}">@csrf<button class="btn btn-outline">Skip AutoPay for This Bill</button></form>
+        @endif
+      </div>
+    @endif
   </div>
   @endif
 </x-frontend.myaccount>

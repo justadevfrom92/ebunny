@@ -27,6 +27,7 @@
             <dt>{{ $u->company ? 'Our Contact' : 'Manager' }}</dt><dd>@if ($u->manager)<a href="{{ route('sheriff.users.show', $u->manager) }}">{{ $u->manager->name }}</a>@else — @endif</dd>
             <dt>Started</dt><dd>{{ $u->hired_on?->format('n/j/Y') ?? '—' }}@if ($u->tenure()) <span class="muted">({{ $u->tenure() }})</span>@endif</dd>
             <dt>Location</dt><dd>{{ $u->location ?? '—' }}</dd>
+            <dt>Languages</dt><dd>{{ implode(", ", $u->languages ?: ["English"]) }}</dd>
         </dl></div></div>
 
         <div class="panel"><div class="panel-head"><h2>Contact &amp; Sign-in</h2></div><div class="panel-body"><dl class="kv">

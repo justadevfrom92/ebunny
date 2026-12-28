@@ -17,7 +17,7 @@ class ReportRun extends Model
 
     protected function casts(): array
     {
-        return ['params' => 'array', 'preview' => 'array', 'created_at' => 'datetime', 'started_at' => 'datetime', 'finished_at' => 'datetime',
+        return ['params' => 'array', 'preview' => 'array', 'created_at' => 'datetime', 'started_at' => 'datetime', 'finished_at' => 'datetime', 'approved_at' => 'datetime',
             'seen_at' => 'datetime', 'summary' => 'boolean'];
     }
 
@@ -46,6 +46,11 @@ class ReportRun extends Model
     public function formatLabel(): string
     {
         return Export::FORMATS[$this->format][0] ?? strtoupper((string) $this->format);
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
     }
 
     public function user(): BelongsTo

@@ -187,7 +187,7 @@ class AccountActions
     {
         $ok = $this->configured('experian');
         ApiLog::create(['customer_id' => $this->c->id, 'api' => 'Experian', 'action' => 'credit.check', 'status' => $ok ? 'not built' : 'skipped', 'created_at' => now(),
-            'request' => ['body' => ['account' => $this->c->account, 'zip' => $this->c->zip, 'ssn' => '•••• hidden']], 'response' => ['status' => $ok ? 'not built' : 'skipped', 'body' => ['message' => $ok ? 'The credit check client has not been built yet: nothing was sent.' : 'Experian is not configured: nothing was sent.']]]);
+            'request' => ['body' => ['account' => $this->c->account, 'zip' => $this->c->zip]], 'response' => ['status' => $ok ? 'not built' : 'skipped', 'body' => ['message' => $ok ? 'The credit check client has not been built yet: nothing was sent.' : 'Experian is not configured: nothing was sent.']]]);
 
         return $ok ? 'Experian credentials are set, but the credit check client has not been built yet.' : 'Credit not run: Experian is not configured.';
     }

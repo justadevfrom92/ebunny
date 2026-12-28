@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\WinBackOffer;
 use App\Models\WinBackSend;
 use App\Services\AccountActions;
+use App\Support\Feature;
 use App\Support\SurveyEmails;
 
 /**
@@ -21,6 +22,9 @@ class WinBackEmails extends TrackedCommand
 
     protected function work(): array
     {
+        if (! Feature::on('win_back_emails')) {
+            return ['OK', 'Win-back emails are turned off (Sheriff → Feature Switches).'];
+        }
         $sent = 0;
         foreach (WinBackOffer::where('active', true)->orderBy('days')->get() as $offer) {
             Customer::whereIn('status', SurveyEmails::LEAVING)->where('marketing_opt_in', true)->whereNotNull('email')

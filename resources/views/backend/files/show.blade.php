@@ -7,9 +7,12 @@
 @section('content')
     @include('backend.partials.page-head', ['title' => $run->label(), 'sub' => 'Run #'.$run->id.' · '.view('backend.partials.pill', ['text' => \App\Models\ReportRun::stateLabel($run->state())[0], 'tone' => \App\Models\ReportRun::stateLabel($run->state())[1]])->render(),
         'actions' => '<a class="btn ghost" href="'.route('admin.files').'">All My Files</a>'.view('backend.partials.report-actions', ['size' => 'page', 'downloadLabel' => 'Download '.$run->formatLabel(),
-            'download' => $run->file ? route('admin.files.download', $run) : null, 'why' => in_array($run->status, ['queued', 'running'], true) ? 'still running' : 'no file saved',
+            'download' => $run->file && (! \App\Support\ExportApproval::blocked($run) || \App\Support\ExportApproval::exempt(auth()->user())) ? route('admin.files.download', $run) : null, 'why' => in_array($run->status, ['queued', 'running'], true) ? 'still running' : ($run->approval === 'waiting' ? 'waiting for a Lead to approve' : ($run->approval === 'denied' ? 'denied by a Lead' : 'no file saved')),
             'rerun' => route('admin.files.rerun', $run)])->render()])
     @if (in_array($run->state(), ['queued', 'running']))<div class="alert info"><b>{{ $run->state() === 'queued' ? 'Waiting to start' : 'Running' }}</b> You'll get a notice at the top right when the file is ready; this page refreshes itself.</div><meta http-equiv="refresh" content="6">@endif
+    @if ($run->approval === 'waiting')<div class="alert warn"><b>Waiting for approval</b> This export has {{ number_format($run->rows) }} rows, over the {{ number_format((int) config('admin.export_approval.rows')) }}-row limit. A Lead was asked to approve it; you'll get a notice when they do.</div>@endif
+    @if ($run->approval === 'denied')<div class="alert bad"><b>Denied</b> {{ $run->approver?->name ?? 'A Lead' }} denied this export{{ $run->approval_note ? ': '.$run->approval_note : '.' }}</div>@endif
+    @if ($run->approval === 'approved')<div class="alert ok"><b>Approved</b> by {{ $run->approver?->name ?? 'a Lead' }} on {{ $run->approved_at?->format('n/j/Y g:i A') }}.</div>@endif
     @if ($run->state() === 'failed')<div class="alert bad"><b>Error</b> {{ $run->error ?? 'The report stopped with an error.' }}</div>@endif
 
     <div class="grid-2">

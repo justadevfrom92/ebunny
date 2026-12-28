@@ -65,6 +65,7 @@ class DatabaseSeeder extends Seeder
             DeskExtrasSeeder::class,     // watched accounts, coaching notes, article votes, read receipts, AutoPay timing, Spanish macros
             FloorChecksSeeder::class,    // contact attempts, a skipped late fee, EFL prices, a held sign-up, a birthday, a call back window
             MoneyPrivacySeeder::class,   // rate change notices, unmatched payments, credit ages, deposit interest, bounced email, slow pages, records hold, Auditor
+            OpsRoundTwoSeeder::class,    // rejected orders, AutoPay skip, delivery charge change, export approval, landing page, sign-up steps, switches, estate, bill check, scoring check
             AdminNotificationSeeder::class,   // last: points at tickets, reports, files, emails and campaigns
         ]);
     }

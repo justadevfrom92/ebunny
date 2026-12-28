@@ -13,8 +13,14 @@ class Export
         'json' => ['JSON (.json)', 'json', 'application/json'],
     ];
 
-    public static function build(string $format, array $header, iterable $rows, string $title = 'Report'): string
+    /** $stamp: the "Exported by …" line added as the last row (spreadsheets, CSV and tab files); defaults to the person signed in */
+    public static function build(string $format, array $header, iterable $rows, string $title = 'Report', ?string $stamp = null): string
     {
+        $stamp ??= ExportStamp::text();
+        if ($stamp && $format !== 'json') {
+            $rows = collect($rows)->values()->push([$stamp]);
+        }
+
         return match ($format) {
             'csv' => self::delimited($header, $rows, ','),
             'txt' => self::delimited($header, $rows, "\t"),

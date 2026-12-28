@@ -115,6 +115,9 @@
                         <input type="hidden" name="topic" value="" data-macro-topic>
                         @endif
                         <textarea name="body" required maxlength="5000" style="min-height:120px" aria-label="Message" placeholder="Hi {{ \Illuminate\Support\Str::before($t->name, ' ') }}, …"></textarea>
+                        @if (\App\Support\Feature::on('article_suggestions'))
+                        <div class="art-suggest" data-suggest="{{ route('ranger.tickets.suggest') }}" data-subject="{{ $t->subject }} {{ \Illuminate\Support\Str::limit((string) $t->messages->where('author', 'customer')->first()?->body, 600, '') }}" hidden><span class="help">Help articles that may answer this (click to add the link):</span><div class="art-list"></div></div>
+                        @endif
                         <div class="field" style="max-width:280px"><label for="rt-then">Then set the ticket to</label><select id="rt-then" name="status"><option value="">Leave as is</option><option value="waiting">Waiting on Customer</option><option value="solved">Solved</option></select></div>
                         <div><button class="btn cyan">Save</button> <span class="help">Messages and emails reach the customer; call notes stay with the team.</span></div>
                     </div>
@@ -226,6 +229,14 @@
         </div>
     </div>
 
+    <script>(function () { var box = document.querySelector('[data-suggest]'); if (!box) return; var ta = box.parentNode.querySelector('textarea[name=body]'), list = box.querySelector('.art-list'), timer, last = null;
+        function load(text) { if (text === last) return; last = text;
+            fetch(box.dataset.suggest + '?q=' + encodeURIComponent(text), { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+                list.innerHTML = ''; rows.forEach(function (r) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm ghost'; b.textContent = r.title;
+                    b.addEventListener('click', function () { var add = r.title + ': ' + r.url; var s = ta.selectionStart || ta.value.length; ta.value = ta.value.slice(0, s) + (s && !/\s$/.test(ta.value.slice(0, s)) ? '\n' : '') + add + '\n' + ta.value.slice(s); ta.focus(); });
+                    list.appendChild(b); }); box.hidden = rows.length === 0; }).catch(function () {}); }
+        load(box.dataset.subject);
+        ta.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { load(box.dataset.subject + ' ' + ta.value); }, 600); }); })();</script>
     <script>(function () { var m = document.querySelector('[data-macro]'); if (!m) return; var f = m.form;
         m.addEventListener('change', function () { var o = m.selectedOptions[0];
             if (!o.value) { f.querySelector('[data-macro-topic]').value = ''; return; }

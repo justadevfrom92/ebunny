@@ -5,33 +5,17 @@ namespace App\Http\Controllers\Backend\Corral;
 use App\Http\Controllers\Controller;
 use App\Models\AccountView;
 use App\Models\Customer;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * Account privacy: sensitive details shown only on click (logged), a reason before opening a flagged
+ * Account privacy: a reason before opening a flagged
  * account (config corral.open_reason_flags), and the caller check before changes (config corral.caller_check).
  */
 class PrivacyController extends Controller
 {
-    /** Details hidden until clicked: field => how to read it */
-    public const FIELDS = ['ssn' => 'Last 4 of SSN'];
-
-    /** Show a hidden detail and log who looked */
-    public function reveal(Request $request, Customer $customer, string $field): JsonResponse
-    {
-        abort_unless(isset(self::FIELDS[$field]), 404);
-        DB::table('sensitive_reveals')->insert(['customer_id' => $customer->id, 'user_id' => $request->user()->id, 'field' => $field, 'ip' => $request->ip(), 'created_at' => now()]);
-        $value = match ($field) {
-            'ssn' => $customer->ssn_last4 ? '***-**-'.$customer->ssn_last4 : '—',
-        };
-
-        return response()->json(['value' => $value]);
-    }
-
     /** Flags that need a reason before the account opens; empty when this account has none */
     public static function reasonFlags(Customer $c): array
     {

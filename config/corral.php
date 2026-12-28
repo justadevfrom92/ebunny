@@ -39,7 +39,7 @@ return [
     'flags' => [
         'VIP - PUC Complaint', 'VIP - Critical Care', 'VIP - Payment Arrangement', 'VIP - Deferred Payment Plan',
         'VIP - Inadvertent Gain', 'VIP - Inadvertent Loss', 'VIP - Billing Error', 'VIP - Friends & Family', 'VIP - Other',
-        'SOLAR CUSTOMER', 'Returned Mail', 'Fraudulent Order', 'Multiple Enrollments', 'Order has been cancelled manually',
+        'SOLAR CUSTOMER', 'Returned Mail', 'Fraudulent Order', 'Multiple Enrollments', 'Order has been cancelled manually', 'Deceased',
     ],
 
     // Queue Forecast (Leads): average of the same weekday over this many past weeks, for these hours (Central, open-close)
@@ -60,7 +60,7 @@ return [
         'roles' => ['Customer Service', 'Customer Service Lead'],
         'min' => 2,
         'minutes' => 30,
-        'checks' => ['name' => 'Full name on the account', 'address' => 'Service address', 'ssn' => 'Last 4 of SSN', 'phone' => 'Phone or email on file', 'account' => 'Account number or last payment amount'],
+        'checks' => ['name' => 'Full name on the account', 'address' => 'Service address', 'phone' => 'Phone or email on file', 'account' => 'Account number or last payment amount'],
     ],
 
     // Banner shown at the top of the account when the flag is present: [title, message]
@@ -545,4 +545,20 @@ return [
         'QueueProduct',
         'Queue',
     ],
+
+    // Corral → Rejected Orders: why the utility rejected a switch or move-in, and how to fix it. Staff pick the reason;
+    // the fix shows next to it. Defaults to confirm.
+    'rejections' => [
+        'Switch hold on the address' => 'Ask the customer to clear the hold with the utility (usually an unpaid balance or a tampering hold), then resend.',
+        'Another provider has a pending order' => 'Ask the customer which provider they also signed up with and have them cancel it, then resend.',
+        'Address not found' => 'Check the street, unit and ZIP with the customer and fix the service address, then resend.',
+        'Name does not match utility records' => 'Confirm the name on the utility account with the customer, update the account name, then resend.',
+        'Requested date too soon' => 'Pick a start date at least 2 business days out with the customer, then resend.',
+        'Customer cancelled with the utility' => 'Call the customer to confirm they still want service; cancel the order if not.',
+        'Other' => 'Read the utility response under ERCOT on the account and call the customer.',
+    ],
+
+    // Language matching: tickets auto-assign to staff who speak the customer's language when one is free, and
+    // Corral → Call Backs can show only the ones in your languages. Staff languages are set in Sheriff → Staff Directory.
+    'staff_languages' => ['English', 'Spanish'],
 ];

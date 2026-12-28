@@ -12,6 +12,7 @@ use App\Models\Signup;
 use App\Models\Site;
 use App\Services\Catalog;
 use App\Services\Enrollment;
+use App\Support\SignupSteps;
 use App\Support\SiteContent;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,6 +70,7 @@ class SignupController extends Controller
         if ($pre) {
             $this->put($request, $pre);
         }
+        SignupSteps::reached($request, 'started', $this->data($request)['msid'] ?? null);
 
         return $this->view($request, 'address');
     }
@@ -90,6 +92,7 @@ class SignupController extends Controller
             return back()->withInput()->withErrors(['zip' => 'We don\'t serve '.$data['zip'].' yet. It may be outside the deregulated Texas market.']);
         }
         $this->put($request, $data + ['market_id' => $market, 'biz' => $request->boolean('biz')]);
+        SignupSteps::reached($request, 'address', $this->data($request)['msid'] ?? null);
 
         return redirect()->route('checkout.plan');
     }
@@ -121,6 +124,7 @@ class SignupController extends Controller
     {
         $data = $request->validate(['plan_id' => ['required', Rule::exists('plans', 'id')->where('active', true)]]);
         $this->put($request, $data);
+        SignupSteps::reached($request, 'plan', $this->data($request)['msid'] ?? null);
 
         return redirect()->route('checkout.about');
     }
@@ -143,7 +147,6 @@ class SignupController extends Controller
             'phone' => ['required', 'regex:/^\D*(\d\D*){10}$/'],
             'phone_type' => ['required', Rule::in(['mobile', 'landline', 'voip'])],
             'language' => ['required', Rule::in(['English', 'Spanish'])],
-            'ssn_last4' => ['required', 'digits:4'],
             'credit_frozen' => ['boolean'],
             'marketing_opt_in' => ['boolean'],
             'username' => ['nullable', 'string', 'min:4', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:customers,username'],
@@ -156,14 +159,15 @@ class SignupController extends Controller
         }
         $this->put($request, $data);
         $this->keep($request, 'review', $data['email']);
+        SignupSteps::reached($request, 'about', $this->data($request)['msid'] ?? null);
 
         return redirect()->route('checkout.review');
     }
 
-    /** Keep the sign-up so far (no password or SSN), so someone who doesn't finish can get a link to pick up where they left off */
+    /** Keep the sign-up so far (no password), so someone who doesn't finish can get a link to pick up where they left off */
     private function keep(Request $request, string $step, string $email): void
     {
-        $values = collect($this->data($request))->except(['password', 'password_confirmation', 'ssn_last4'])->all();
+        $values = collect($this->data($request))->except(['password', 'password_confirmation'])->all();
         $token = $request->session()->get('signup_token');
         $row = $token ? Signup::where('token', $token)->whereNull('customer_id')->first() : null;
         if ($row) {
@@ -206,7 +210,7 @@ class SignupController extends Controller
             'name' => $name, 'autopay' => $request->boolean('autopay'), 'paperless' => $request->boolean('paperless'), 'peak_perks' => $request->boolean('peak_perks'),
             'ip' => $request->ip(), 'channel' => isset($d['msid']) ? 'Website - '.$d['msid'] : 'Website',
         ], 'Website');
-        $customer->update(['ssn_last4' => $d['ssn_last4']]);
+        SignupSteps::reached($request, 'done', $d['msid'] ?? null);
         Signup::where('token', $request->session()->get('signup_token'))->update(['customer_id' => $customer->id, 'step' => 'submitted']);
         $request->session()->forget(['signup', 'signup_token']);
         $request->session()->put('signup_done', $customer->id);
@@ -228,7 +232,7 @@ class SignupController extends Controller
         $data = $request->validate(['email' => ['required', 'email', 'max:200']]);
         $token = Str::random(48);
         Signup::create(['token' => $token, 'step' => $request->input('step', 'address'), 'email' => $data['email'],
-            'data' => collect($this->data($request))->except(['password', 'password_confirmation', 'ssn_last4'])->all()]);
+            'data' => collect($this->data($request))->except(['password', 'password_confirmation'])->all()]);
         $request->session()->put('signup_token', $token);
         $link = route('checkout.resume', $token);
         Mail::raw('Finish signing up for '.config('brand.name')." electricity:\n\n$link\n", fn ($m) => $m->to($data['email'])->subject('Finish your sign-up'));

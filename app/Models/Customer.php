@@ -6,6 +6,7 @@ use App\Models\Concerns\RecordsHistory;
 use App\Support\SurveyEmails;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -51,7 +52,7 @@ class Customer extends Authenticatable
         return ['credit_since' => 'date', 'credit_offer_sent_at' => 'datetime', 'email_bounced_at' => 'datetime', 'phone_bad_at' => 'datetime', 'records_hold_at' => 'datetime', 'anonymized_at' => 'datetime', 'holiday_notified_for' => 'date', 'hardship_until' => 'date', 'budget_amount' => 'float', 'budget_alerted_for' => 'date', 'autopay_nudged_at' => 'datetime', 'contact_prefs' => 'array', 'peak_alerts' => 'boolean', 'due_reminder_days' => 'integer', 'due_reminded_for' => 'date', 'prepaid' => 'boolean', 'prepaid_alert_days' => 'integer', 'prepaid_alerted_at' => 'datetime', 'paperless_credited_at' => 'datetime', 'closed_on' => 'date', 'closing_checks' => 'array', 'low_income_certified_on' => 'date', 'low_income_expires_on' => 'date', 'low_income_reminded_on' => 'date', 'bill_shock_on' => 'date', 'spike_alert' => 'boolean', 'spike_alerted_on' => 'date', 'written_off_at' => 'datetime', 'collections_at' => 'datetime', 'collections_exported_at' => 'datetime',
             'autopay' => 'boolean', 'paperless' => 'boolean', 'peak_perks' => 'boolean',
             'balance' => 'float', 'stars' => 'integer', 'start_date' => 'date',
-            'requested_start' => 'date', 'actual_start' => 'date', 'due_date' => 'date', 'marketing_opt_in' => 'boolean',
+            'requested_start' => 'date', 'actual_start' => 'date', 'due_date' => 'date', 'autopay_skip_due' => 'date', 'paperless_pending_at' => 'datetime', 'marketing_opt_in' => 'boolean',
             'authorized_users' => 'array', 'linked_accounts' => 'array',
             'password' => 'hashed', 'deposit_due' => 'float',
             'usage_alert' => 'boolean', 'usage_alerted_on' => 'date', 'text_start_hour' => 'integer', 'text_end_hour' => 'integer', 'bill_due_day' => 'integer', 'balanced_amount' => 'decimal:2', 'balanced_since' => 'date',
@@ -283,5 +284,15 @@ class Customer extends Authenticatable
     public function pinnedNotes(): HasMany
     {
         return $this->hasMany(Note::class)->whereNotNull('pinned_at')->latest('pinned_at');
+    }
+
+    public function estate(): HasOne
+    {
+        return $this->hasOne(CustomerEstate::class);
+    }
+
+    public function rejections(): HasMany
+    {
+        return $this->hasMany(OrderRejection::class);
     }
 }

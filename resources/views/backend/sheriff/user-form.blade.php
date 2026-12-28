@@ -29,6 +29,8 @@
                     @foreach ($managers as $m)<tr><td><input type="radio" id="mgr{{ $m->id }}" name="manager_id" value="{{ $m->id }}" @checked(old('manager_id', $u->manager_id) == $m->id)></td><td><label for="mgr{{ $m->id }}"><b>{{ $m->name }}</b></label>@if ($m->title) <span class="help">{{ $m->title }}</span>@endif</td></tr>@endforeach
                 </tbody></table></div>
                 <label for="location">Location</label><input id="location" name="location" maxlength="100" value="{{ old('location', $u->location) }}">
+                <fieldset class="lang-pick"><legend>Languages they speak with customers</legend>@foreach (config('corral.staff_languages') as $lg)<label><input type="checkbox" name="languages[]" value="{{ $lg }}" @checked(in_array($lg, old('languages', $u->languages ?: ['English']), true))> {{ $lg }}</label>@endforeach
+                    <div class="help">Tickets from customers who use Spanish go to staff who speak it first.</div></fieldset>
                 <label for="phone_ext">Phone ext.</label><input id="phone_ext" name="phone_ext" maxlength="10" value="{{ old('phone_ext', $u->phone_ext) }}" style="max-width:10ch">
                 <label for="customer_account">Their Own Customer Account #</label><input id="customer_account" name="customer_account" maxlength="20" inputmode="numeric" value="{{ old('customer_account', $u->customer_account) }}" style="max-width:16ch" placeholder="If they're a customer">
                 @error('customer_account')<div class="help" style="color:var(--red)">No customer has that account number.</div>@enderror

@@ -350,9 +350,7 @@ class AccountController extends Controller
     public function viewLog(Customer $customer): View
     {
         return view('backend.corral.account.view-log', ['c' => $customer,
-            'views' => AccountView::with(['user.role', 'impersonator'])->where('customer_id', $customer->id)->latest('id')->paginate(10),
-            'reveals' => DB::table('sensitive_reveals as r')->leftJoin('users as u', 'u.id', '=', 'r.user_id')->where('r.customer_id', $customer->id)
-                ->select('r.*', 'u.name as staff')->orderByDesc('r.id')->paginate(10, ['*'], 'looks')]);
+            'views' => AccountView::with(['user.role', 'impersonator'])->where('customer_id', $customer->id)->latest('id')->paginate(10)]);
     }
 
     public function apiLog(Customer $customer): View

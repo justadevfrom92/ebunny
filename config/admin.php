@@ -53,6 +53,8 @@ return [
                     ['Bill Disputes', 'corral.disputes', 'disputes_open'],
                     ['ESIID Conflicts', 'corral.esiid-conflicts'],
                     ['Service Orders', 'corral.service-orders', 'service_orders_stuck'],
+                    ['Rejected Orders', 'corral.rejections', 'rejections_open'],
+                    ['Estate Accounts', 'corral.estates'],
                     ['Sign-up Review', 'corral.signup-reviews', 'signup_reviews_open'],
                     ['Bounced Bills', 'corral.bounced-bills', 'bills_bounced'],
                     ['Wrong Utility Area', 'corral.area-mismatches'],
@@ -66,6 +68,8 @@ return [
                     ['Queue Forecast', 'corral.queue-forecast', null, [], 'leads'],
                     ['Save Offers', 'corral.save-offers', null, [], 'leads'],
                     ['Call Reviews', 'corral.call-reviews', null, [], 'leads'],
+                    ['Scoring Checks', 'corral.calibrations', null, [], 'leads'],
+                    ['Export Approvals', 'corral.export-approvals', 'exports_waiting', [], 'leads'],
                     ['Weekly KPIs', 'corral.kpis', null, [], 'leads'],
                 ],
                 'CRM' => [
@@ -208,6 +212,7 @@ return [
                     ['Dashboard', 'caboose.dashboard'],
                     ['Payments', 'caboose.payments'],
                     ['Unmatched Payments', 'caboose.unmatched', 'unmatched_open'],
+                    ['Bill Check', 'caboose.bill-check', 'bill_checks_open'],
                     ['Credits & Debits', 'caboose.ledger', 'ledger_pending'],
                     ['Refunds', 'caboose.refunds', 'refunds_pending'],
                     ['Deposits', 'caboose.deposits'],
@@ -260,11 +265,13 @@ return [
                 'Marketing' => [
                     ['Dashboard', 'rodeo.dashboard'],
                     ['Campaigns', 'rodeo.campaigns'],
+                    ['Landing Pages', 'rodeo.landings'],
                 ],
                 'Customers' => [
                     ['Leaving Reasons', 'rodeo.leave-reasons'],
                     ['Win-Back Emails', 'rodeo.win-back'],
                     ['Unfinished Sign-Ups', 'rodeo.signups'],
+                    ['Sign-up Drop-off', 'rodeo.dropoff'],
                     ['Referrals', 'rodeo.referrals'],
                     ['Weather Notices', 'rodeo.weather'],
                     ['Peak Days', 'rodeo.peak-days'],
@@ -337,6 +344,8 @@ return [
                 'Config' => [
                     ['Timeline', 'sheriff.timeline'],
                     ['Export Log', 'sheriff.export-log'],
+                    ['Settings History', 'sheriff.settings-history'],
+                    ['Feature Switches', 'sheriff.features'],
                     ['Slow Pages', 'sheriff.slow-pages'],
                     ['Holidays', 'sheriff.holidays'],
                     ['Crons', 'sheriff.jobs.index', 'failed_jobs'],
@@ -510,7 +519,6 @@ return [
         'heartbeat_actions' => ['Heartbeat fixes', 'created_at', 180],
         'api_logs' => ['Connection (API) logs', 'created_at', 90],
         'slow_requests' => ['Slow pages', 'created_at', 30],
-        'sensitive_reveals' => ['Hidden details shown', 'created_at', 0],
         'caller_checks' => ['Caller checks', 'created_at', 365],
         'job_runs' => ['Job runs', 'started_at', 180],
         'ai_automation_runs' => ['AI automation runs', 'started_at', 180],
@@ -559,6 +567,7 @@ return [
         'et:closed-account-cleanup' => ['Remove personal details from long-closed accounts', '40 4 1 * *'],
         'et:credit-refund-offers' => ['Offer long-standing credit balances back to customers', '25 16 * * *'],
         'et:rate-change-notices' => ['Tell month-to-month customers about an upcoming rate change', '10 15 * * *'],
+        'et:delivery-change-notices' => ['Tell customers about an upcoming utility delivery charge change', '20 15 * * *'],
         'et:missed-jobs' => ['Alert when a scheduled job did not run on time', '*/15 * * * *'],
         'et:log-cleanup' => ['Delete old log rows by the keep-for days', '20 9 * * *'],
         'et:backup' => ['Back up the database and test the copy', '50 8 * * *'],
@@ -603,4 +612,21 @@ return [
         'local_models' => $integration('Local Models', 'Downloaded open-weight models for Deputy, served by Ollama on your own server', ['LOCAL_MODELS_URL']),
     ],
 
+    // Exports over this many rows wait for a Lead (or admin) to approve them before they can be downloaded.
+    // Leads and admins don't need approval. Default to confirm.
+    'export_approval' => ['rows' => 5000],
+
+    // Sheriff → Feature Switches: features that can be turned off without a code change. key => [app, name, what turning it off does]
+    'feature_switches' => [
+        'ticket_auto_assign' => ['Ranger', 'Ticket auto-assign', 'New tickets wait in the queue for someone to pick them up.'],
+        'article_suggestions' => ['Ranger', 'Help article suggestions', 'No article suggestions under the ticket reply box.'],
+        'rate_change_notices' => ['Astro', 'Rate change notices', 'No texts or emails about month-to-month rate changes.'],
+        'delivery_change_notices' => ['Astro', 'Delivery charge notices', 'No texts or emails about utility delivery charge changes.'],
+        'credit_refund_offers' => ['Caboose', 'Credit refund offers', 'No offers to send credit balances back.'],
+        'win_back_emails' => ['Rodeo', 'Win-back emails', 'No win-back emails to former customers.'],
+        'campaign_landings' => ['Rodeo', 'Campaign landing pages', 'Landing page links show the home page instead.'],
+        'myaccount_chat' => ['My Account', 'Chat bubble', 'No chat bubble in My Account.'],
+        'skip_autopay' => ['My Account', 'Skip AutoPay for one bill', 'Customers can\'t skip AutoPay; skips already made stay.'],
+        'paperless_confirm' => ['My Account', 'Confirm email before paperless', 'Paperless turns on right away, without the email link.'],
+    ],
 ];

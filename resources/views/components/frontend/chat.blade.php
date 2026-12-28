@@ -1,4 +1,5 @@
 {{-- My Account chat bubble, bottom right. The bot answers; "Talk to a person" (or asking for one) hands the chat to an agent in Deputy. --}}
+@if (\App\Support\Feature::on('myaccount_chat'))
 <div class="chatw" id="chatw" data-url="{{ route('myaccount.chat') }}" data-send="{{ route('myaccount.chat.send') }}" data-person="{{ route('myaccount.chat.person') }}">
   <button type="button" class="chatw-open" aria-expanded="false" aria-controls="chatw-panel"><span aria-hidden="true">💬</span> Chat with us</button>
   <section class="chatw-panel" id="chatw-panel" hidden aria-label="Chat">
@@ -77,3 +78,4 @@
 })();
 </script>
 @endonce
+@endif

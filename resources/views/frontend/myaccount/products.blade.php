@@ -28,9 +28,10 @@
             @elseif (! $enrolled)<p class="site-alert" style="margin:0">We need at least {{ \App\Support\BillingChoices::MIN_BILLS }} bills to work out your amount.</p>@endif
           @endif
           @if ($slug === 'autopay' && ! $hasMethod && ! $enrolled)<p class="site-alert" style="margin:0">Add a payment method first (<a href="{{ route('myaccount.methods') }}">Payment Methods</a>).</p>@endif
+          @if ($name === 'Paperless Billing' && ! $enrolled && $c->paperless_pending_at)<p class="site-alert" style="margin:0">We emailed a link to {{ $c->paperless_pending_email }} on {{ $c->paperless_pending_at->format('F j') }}. Paperless Billing starts when you click it.</p>@endif
           <form method="post" action="{{ route('myaccount.product.toggle', $slug) }}">@csrf
             <input type="hidden" name="enroll" value="{{ $enrolled ? 0 : 1 }}">
-            <button class="btn {{ $enrolled ? 'btn-outline' : '' }}">{{ $enrolled ? 'Turn Off' : 'Turn On' }}</button>
+            <button class="btn {{ $enrolled ? 'btn-outline' : '' }}">{{ $enrolled ? 'Turn Off' : ($name === 'Paperless Billing' && $c->paperless_pending_at ? 'Send the Link Again' : 'Turn On') }}</button>
           </form>
         @elseif ($how === 'call')
           <p class="how">{{ $enrolled ? 'To change it, ' : 'To add it, ' }}call <a href="tel:{{ preg_replace('/[^\d+]/', '', config('brand.phone')) }}">{{ config('brand.phone') }}</a> or ask in the chat.</p>

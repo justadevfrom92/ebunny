@@ -16,7 +16,7 @@ class Bill extends Model
     protected function casts(): array
     {
         return ['amount' => 'float', 'kwh' => 'integer', 'billed_on' => 'date', 'period_start' => 'date', 'period_end' => 'date',
-            'due_on' => 'date', 'paid_on' => 'date', 'amount_paid' => 'float', 'balance_after' => 'float', 'ontime' => 'boolean'];
+            'due_on' => 'date', 'paid_on' => 'date', 'amount_paid' => 'float', 'balance_after' => 'float', 'ontime' => 'boolean', 'held_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo

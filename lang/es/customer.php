@@ -46,6 +46,8 @@ return [
     'holiday_due' => 'Hola :name, :holiday cae el :hday, así que su factura de $:amount vence el :date. Pague cuando quiera en Mi Cuenta: :url',
     'first_bill' => 'Hola :name, su primera factura está lista: $:amount, vence el :due. Cubre :days días de servicio (:from al :to):partial Vea cada cargo en Mi Cuenta: :url',
     'rate_change' => 'Hola :name, la tarifa de energía de su plan :plan cambia el :date de :old¢ a :new¢ por kWh. Puede cambiar de plan cuando quiera en Mi Cuenta: :url',
+    'paperless_confirm' => 'Hola :name, confirme que este es el correo correcto para sus facturas. Haga clic para activar la Factura sin Papel: :url (el enlace funciona por 7 días). Si no lo pidió, puede ignorar este correo.',
+    'delivery_change' => 'Hola :name, :utility, la empresa que entrega su electricidad, cambia sus cargos de entrega el :date a :kwh¢ por kWh más $:bill al mes. Estos cargos pasan a su factura. Detalles: :url',
     'credit_offer' => 'Hola :name, su cuenta tiene un crédito de $:amount. ¿Lo quiere de vuelta? Pida un reembolso en Mi Cuenta: :url (o déjelo para pagar facturas futuras).',
     'contact_fix_email' => 'Hola :name, los correos a su dirección registrada están rebotando. Actualícela en Mi Cuenta: :url',
     'first_bill_partial' => ', menos de un mes completo porque empieza el día en que comenzó su servicio, así que es más baja que una factura normal.',

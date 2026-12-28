@@ -6,6 +6,7 @@ use App\Models\ByopProduct;
 use App\Models\ContactMessage;
 use App\Models\ContentBlock;
 use App\Models\Customer;
+use App\Models\CustomerEstate;
 use App\Models\Market;
 use App\Models\Note;
 use App\Models\Page;
@@ -35,6 +36,7 @@ return [
 
     'models' => [
         Customer::class => ['TicketCustomer_model', 'Account Attributes'],
+        CustomerEstate::class => ['CustomerEstate_model', 'Account Attributes'],
         Payment::class => ['ItemPayment_model', 'Payments'],
         Bill::class => ['ItemFileBill_model', 'Billing & Files'],
         Note::class => ['ItemNote_model', 'Notes'],
