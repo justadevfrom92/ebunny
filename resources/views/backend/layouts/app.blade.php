@@ -36,7 +36,7 @@
 <div class="shell">
     <aside class="sidebar" id="sidebar">
         <div class="brand">
-            <img src="/shared/img/logo-mark-on-dark.svg" alt="" width="36" height="36">
+            <img src="/shared/img/logo-mark-on-dark.svg" alt="{{ config('brand.name') }} logo" width="36" height="36">
             <div><strong>{{ config('brand.wordmark') }}</strong><span>Admin Tools</span></div>
         </div>
         <span class="env">{{ strtoupper(app()->environment()) }}</span>
@@ -70,6 +70,7 @@
         </header>
         <main class="content">
             @include('backend.partials.flash')
+            @include('backend.partials.policy-banner')
             @yield('content')
         </main>
         {{-- Pill rows → dropdowns now, before the page paints (see pills.js) --}}

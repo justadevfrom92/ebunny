@@ -49,6 +49,7 @@
       <form method="post" action="{{ route('myaccount.support.reply', $t->id) }}" enctype="multipart/form-data">@csrf
         <div class="field"><label for="sp-reply">{{ $t->isDone() ? 'Still need help? Reply and we\'ll reopen it' : 'Reply' }}</label><textarea id="sp-reply" name="body" required maxlength="5000"></textarea></div>
         <div class="field"><label for="sp-files">Attach files (optional)</label><input id="sp-files" type="file" name="attachments[]" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.heic,.txt,.csv,.doc,.docx,.xls,.xlsx"></div>
+    <div class="field"><label for="sp-desc">Describe any pictures you attach</label><input id="sp-desc" name="image_description" maxlength="300" value="{{ old('image_description') }}"></div>
         <div class="sp-actions"><a class="btn btn-outline btn-back" href="{{ route('myaccount.support') }}">Back</a><button class="btn">Send</button></div>
       </form>
     @else

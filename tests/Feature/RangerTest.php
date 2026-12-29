@@ -136,7 +136,7 @@ class RangerTest extends TestCase
         $c = Customer::whereNotNull('password')->firstOrFail();
         // The customer opens a ticket with a photo of their bill
         $this->actingAs($c, 'customer')->post(route('myaccount.support.store'), ['topic' => 'billing', 'subject' => 'Bill photo attached', 'body' => 'See attached.', 'new_anyway' => 1,
-            'attachments' => [UploadedFile::fake()->image('my-bill.png')]])->assertRedirect();
+            'attachments' => [UploadedFile::fake()->image('my-bill.png')], 'image_description' => 'Photo of my November bill'])->assertRedirect();
         $t = SupportTicket::latest('id')->firstOrFail();
         $a = $t->attachments()->firstOrFail();
         $this->assertTrue($a->from_customer);

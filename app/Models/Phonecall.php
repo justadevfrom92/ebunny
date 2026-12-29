@@ -31,6 +31,11 @@ class Phonecall extends Model
         return ['ItemCall_model', 'Contact'];
     }
 
+    public function callback(): BelongsTo
+    {
+        return $this->belongsTo(Callback::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

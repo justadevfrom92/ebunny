@@ -13,9 +13,11 @@ use App\Models\Site;
 use App\Models\SiteBlock;
 use App\Models\SiteVisit;
 use App\Models\Template;
+use App\Rules\ImagesDescribed;
 use App\Support\SiteTraffic;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -224,7 +226,7 @@ class PageController extends Controller
             'html_title' => ['nullable', 'string', 'max:200'],
             'meta_description' => ['nullable', 'string', 'max:300'],
             'meta_keywords' => ['nullable', 'string', 'max:300'],
-            'head_content' => ['nullable', 'string', 'max:20000'],
+            'head_content' => ['nullable', 'string', 'max:20000', new ImagesDescribed],
             'promo_code' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]*$/'],
             'phone' => ['nullable', 'string', 'max:20'],
             'market_id' => ['nullable', 'exists:markets,id'],
@@ -246,7 +248,9 @@ class PageController extends Controller
             'rating_formula' => ['nullable', Rule::in(array_keys(config('cms.rating_formulas')))],
             'copy_from_id' => ['nullable', 'integer', Rule::exists('pages', 'id')->whereNull('file'), Rule::notIn(array_filter([$page?->id]))],
             'copy_mode' => ['required_with:copy_from_id', 'nullable', Rule::in(['once', 'sync'])],
+            'publish_at' => ['nullable', 'date', 'after:now'],
         ], [
+            'publish_at.after' => 'Pick a time that hasn\'t passed yet.',
             'copy_from_id.not_in' => 'A page can\'t copy itself.',
             'copy_from_id.exists' => 'Enter the ID of a page built in Lando (not a built-in file page).',
             'pricegrid_group_id.required_with' => 'Pick the plan group the price grid lists.',
@@ -254,6 +258,9 @@ class PageController extends Controller
             'redirect.regex' => 'Start the redirect with / or http(s)://.',
         ]);
         unset($data['site_id']);
+        // Go Live At: a draft that publishes itself at that time (et:publish-scheduled, every 5 minutes)
+        $data['publish_at'] = ($data['status'] ?? null) === 'Draft' && ! empty($data['publish_at']) ? Carbon::parse($data['publish_at'], 'America/Chicago')->utc() : null;
+        $data['publish_by'] = $data['publish_at'] ? $request->user()->id : null;
 
         // Copy From Page ID: "copy contents one time" copies now; "keep contents in sync" shows that page's content
         $mode = $data['copy_mode'] ?? null;

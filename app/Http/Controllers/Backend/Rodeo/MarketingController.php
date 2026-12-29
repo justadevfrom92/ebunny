@@ -14,6 +14,7 @@ use App\Models\MarketingChannel;
 use App\Models\PromoCode;
 use App\Models\Survey;
 use App\Models\SurveyResponse;
+use App\Rules\ImagesDescribed;
 use App\Support\PromoRepeats;
 use App\Support\SurveyStats;
 use Illuminate\Http\JsonResponse;
@@ -221,9 +222,9 @@ class MarketingController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100', Rule::unique('email_templates')->ignore($template)],
             'subject' => ['required', 'string', 'max:150'],
-            'body' => ['required', 'string', 'max:100000'],
+            'body' => ['required', 'string', 'max:100000', new ImagesDescribed],
             'subject_es' => ['nullable', 'string', 'max:150'],
-            'body_es' => ['nullable', 'string', 'max:100000'],
+            'body_es' => ['nullable', 'string', 'max:100000', new ImagesDescribed],
             'email_category_id' => ['nullable', 'exists:email_categories,id'],
             'email_header_id' => ['nullable', Rule::exists('email_parts', 'id')->where('kind', 'header')],
             'email_footer_id' => ['nullable', Rule::exists('email_parts', 'id')->where('kind', 'footer')],

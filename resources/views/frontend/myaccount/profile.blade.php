@@ -10,6 +10,9 @@
       <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" required value="{{ old('phone', $c->phone) }}"></div>
     </div>
     <div class="form-2" style="margin-top:16px">
+      <div class="field"><label for="preferred_name">Preferred Name (optional)</label><input id="preferred_name" name="preferred_name" maxlength="60" value="{{ old('preferred_name', $c->preferred_name) }}" placeholder="What you like to be called"></div>
+    </div>
+    <div class="form-2" style="margin-top:16px">
       <div class="field"><label for="phone_type">Phone Type</label><select id="phone_type" name="phone_type">@foreach (['mobile' => 'Mobile', 'landline' => 'Landline', 'voip' => 'Internet / VoIP'] as $v => $l)<option value="{{ $v }}" @selected(old('phone_type', $c->phone_type) === $v)>{{ $l }}</option>@endforeach</select></div>
       <div class="field"><label for="language">Language</label><select id="language" name="language">@foreach (['English', 'Spanish'] as $l)<option @selected(old('language', $c->language) === $l)>{{ $l }}</option>@endforeach</select></div>
     </div>
@@ -73,6 +76,7 @@
       </select></div>
     </div>
     <label class="check" style="margin-top:12px"><input type="checkbox" name="spike_alert" value="1" @checked(old('spike_alert', $c->spike_alert))> Also tell me when one day's use is much higher than usual (at most once a week)</label>
+    <label class="check" style="margin-top:12px"><input type="checkbox" name="weekly_usage_email" value="1" @checked(old('weekly_usage_email', $c->weekly_usage_email))> Email me a weekly usage summary every Monday</label>
     @error('usage_alert_kwh')<p class="err">{{ $message }}</p>@enderror
     <button class="btn" style="margin-top:16px">Save Usage Alerts</button>
   </form>

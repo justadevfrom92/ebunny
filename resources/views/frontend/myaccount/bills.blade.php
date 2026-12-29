@@ -14,7 +14,9 @@
       </select></div>
     </div>
     @error('day')<p class="err">{{ $message }}</p>@enderror
-    <button class="btn" style="margin-top:16px">Save Due Date</button>
+    @php $dueLeft = \App\Support\DueDayLimit::left($c); @endphp
+    <p class="muted" style="margin:12px 0 0">Due date changes left this year: <b>{{ $dueLeft }}</b></p>
+    @if ($dueLeft > 0)<button class="btn" style="margin-top:16px">Save Due Date</button>@endif
     <p class="muted" style="margin:12px 0 0">A due date on a weekend or holiday moves to the next business day.</p>
   </form>
   {{-- Due date reminder: a text (or email) N days before the bill is due; not needed on AutoPay --}}

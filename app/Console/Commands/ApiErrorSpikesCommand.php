@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\AdminNotification;
 use App\Models\ApiLog;
+use App\Support\OnCall;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -42,7 +43,7 @@ class ApiErrorSpikesCommand extends TrackedCommand
                 continue;
             }
             $key = collect(config('admin.integrations'))->search(fn ($i) => $i['name'] === $api);
-            AdminNotification::notify(AdminNotification::appUsers('sheriff'), 'api_spike', $api.' is failing',
+            OnCall::alert(AdminNotification::appUsers('sheriff'), 'api_spike', $api.' is failing',
                 $failed.' of '.$calls.' calls failed ('.$pct.'%) in the last '.config('admin.api_spikes.minutes').' minutes.', $key ? route('sheriff.integrations.show', $key) : route('sheriff.integrations.index'));
             $told++;
         }

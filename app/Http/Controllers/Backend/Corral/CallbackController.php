@@ -49,7 +49,7 @@ class CallbackController extends Controller
         abort_unless($callback->status === 'open', 404);
         $data = $request->validate(['status' => ['required', Rule::in(array_keys(Callback::OUTCOMES))], 'outcome' => ['nullable', 'string', 'max:500']]);
         $callback->update($data + ['done_by' => $request->user()->id, 'done_at' => now()]);
-        $callback->customer->notes()->create(['user_id' => $request->user()->id, 'author' => $request->user()->name, 'category' => 'Contact', 'action' => 'Call Back',
+        $callback->customer?->notes()->create(['user_id' => $request->user()->id, 'author' => $request->user()->name, 'category' => 'Contact', 'action' => 'Call Back',
             'priority' => 'Low', 'body' => 'Call back #'.$callback->id.' ('.$callback->reason.', '.$callback->whenLabel().'): '.Callback::OUTCOMES[$data['status']].'.'.($data['outcome'] ? ' '.$data['outcome'] : '')]);
 
         return back()->with('status', 'Call back #'.$callback->id.': '.Callback::OUTCOMES[$data['status']].'.');

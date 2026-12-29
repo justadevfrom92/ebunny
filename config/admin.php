@@ -37,6 +37,7 @@ return [
                     ['SMS', 'corral.sms', 'sms'],
                     ['Phone Calls', 'corral.calls'],
                     ['Call Backs', 'corral.callbacks', 'callbacks_due'],
+                    ['Missed Calls', 'corral.missed-calls'],
                     ['Lead Approvals', 'corral.approvals', 'approvals_pending'],
                     ['Payment Plans', 'corral.payment-plans', 'plans_missed'],
                     ['SMS Replies', 'corral.sms-replies'],
@@ -68,6 +69,7 @@ return [
                     ['Queue Forecast', 'corral.queue-forecast', null, [], 'leads'],
                     ['Save Offers', 'corral.save-offers', null, [], 'leads'],
                     ['Call Reviews', 'corral.call-reviews', null, [], 'leads'],
+                    ['Wrap-up Time', 'corral.wrap-up', null, [], 'leads'],
                     ['Scoring Checks', 'corral.calibrations', null, [], 'leads'],
                     ['Export Approvals', 'corral.export-approvals', 'exports_waiting', [], 'leads'],
                     ['Weekly KPIs', 'corral.kpis', null, [], 'leads'],
@@ -100,6 +102,8 @@ return [
                     ['Dashboard', 'ranger.dashboard'],
                     ['Tickets', 'ranger.tickets', 'ranger_unassigned'],
                     ['Macros', 'ranger.macros'],
+                    ['Auto Tags', 'ranger.auto-tags'],
+                    ['Bad Ratings', 'ranger.bad-ratings', 'bad_ratings_open'],
                 ],
                 'Website' => [
                     ['Web Messages', 'ranger.messages.index', 'messages'], // the website's contact form inbox
@@ -124,6 +128,7 @@ return [
                     ['Outage History', 'lando.outages'],
                     ['Maintenance Mode', 'lando.maintenance', 'maintenance_on'],
                     ['Site Health', 'lando.health'],
+                    ['Website Checks', 'lando.website-checks', 'website_problems'],
                     ['Visitors', 'lando.visitors'],
                     ['Blocked Areas', 'lando.blocked.areas'],
                     ['Blocked IPs', 'lando.blocked.ips'],
@@ -134,6 +139,7 @@ return [
                     ['Add a Page', 'lando.pages.create'],
                     ['Page Templates', 'lando.templates.index'],
                     ['Article Ratings', 'lando.ratings'],
+                    ['Help Articles', 'lando.help-articles', 'help_gaps_open'],
                 ],
                 'Content' => [
                     ['Content Blocks', 'lando.blocks.index'],
@@ -340,6 +346,8 @@ return [
                     ['Allowed IPs', 'sheriff.allowed-ips'],
                     ['Shared Sign-ins', 'sheriff.shared-logins'],
                     ['Unused Accounts', 'sheriff.unused-staff'],
+                    ['On-Call', 'sheriff.on-call'],
+                    ['Policy Updates', 'sheriff.policies'],
                 ],
                 'Config' => [
                     ['Timeline', 'sheriff.timeline'],
@@ -569,6 +577,13 @@ return [
         'et:rate-change-notices' => ['Tell month-to-month customers about an upcoming rate change', '10 15 * * *'],
         'et:delivery-change-notices' => ['Tell customers about an upcoming utility delivery charge change', '20 15 * * *'],
         'et:missed-jobs' => ['Alert when a scheduled job did not run on time', '*/15 * * * *'],
+        'et:lead-digest' => ['Email Leads a morning digest of what is waiting on them', '30 13 * * 1-5'],
+        'et:promo-end-warnings' => ['Warn Caboose a week before a promo code ends', '35 14 * * *'],
+        'et:link-check' => ['Check the website for broken links', '15 10 * * 1'],
+        'et:help-gaps' => ['Monthly report of customer issues with no help article', '30 11 1 * *'],
+        'et:publish-scheduled' => ['Publish website pages scheduled to go live', '*/5 * * * *'],
+        'et:weekly-usage' => ['Email the weekly usage summary to customers who asked for it', '20 15 * * 1'],
+        'et:missed-calls' => ['Turn missed calls into call backs', '*/10 * * * *'],
         'et:log-cleanup' => ['Delete old log rows by the keep-for days', '20 9 * * *'],
         'et:backup' => ['Back up the database and test the copy', '50 8 * * *'],
         'et:budget-alerts' => ['Tell customers when their next bill is on pace to go over their budget', '15 15 * * *'],
@@ -629,4 +644,8 @@ return [
         'skip_autopay' => ['My Account', 'Skip AutoPay for one bill', 'Customers can\'t skip AutoPay; skips already made stay.'],
         'paperless_confirm' => ['My Account', 'Confirm email before paperless', 'Paperless turns on right away, without the email link.'],
     ],
+
+    // After-hours system alerts also go to the person on call (Sheriff → On-Call). Business hours, Central. Defaults to confirm.
+    'on_call' => ['timezone' => 'America/Chicago', 'days' => [1, 2, 3, 4, 5], 'hours' => [8, 18]],
+
 ];

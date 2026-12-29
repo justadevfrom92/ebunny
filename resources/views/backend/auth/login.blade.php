@@ -9,7 +9,7 @@
     <form class="login" method="post" action="{{ route('admin.login.attempt') }}">
         @csrf
         <div class="brand">
-            <img src="/shared/img/logo-mark-on-dark.svg" alt="" width="36" height="36">
+            <img src="/shared/img/logo-mark-on-dark.svg" alt="{{ config('brand.name') }} logo" width="36" height="36">
             <div><strong>{{ config('brand.wordmark') }}</strong><span>Admin Tools</span></div>
         </div>
         @if (session('status'))<div class="flash ok">{{ session('status') }}</div>@endif

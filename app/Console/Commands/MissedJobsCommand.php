@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\AdminNotification;
 use App\Support\MissedJobs;
+use App\Support\OnCall;
 use Illuminate\Support\Facades\Cache;
 
 /** Every 15 minutes: tell Sheriff once about each scheduled job that didn't run when it was due. */
@@ -18,7 +19,7 @@ class MissedJobsCommand extends TrackedCommand
         $missed = MissedJobs::all();
         $new = $missed->filter(fn ($due, $command) => Cache::add('missed-job.'.$command.'.'.$due->timestamp, true, now()->addDays(2)));
         if ($new->isNotEmpty()) {
-            AdminNotification::notify(AdminNotification::appUsers('sheriff'), 'missed_job', $new->count().' scheduled '.str('job')->plural($new->count()).' didn\'t run on time',
+            OnCall::alert(AdminNotification::appUsers('sheriff'), 'missed_job', $new->count().' scheduled '.str('job')->plural($new->count()).' didn\'t run on time',
                 $new->map(fn ($due, $command) => (config('admin.jobs.'.$command)[0] ?? $command).' (due '.$due->copy()->setTimezone('America/Chicago')->format('n/j g:i A').' Central)')->implode(', ').'.',
                 route('sheriff.jobs.index'));
         }

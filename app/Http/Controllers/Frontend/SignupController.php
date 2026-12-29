@@ -12,6 +12,7 @@ use App\Models\Signup;
 use App\Models\Site;
 use App\Services\Catalog;
 use App\Services\Enrollment;
+use App\Support\CreditCheck;
 use App\Support\SignupSteps;
 use App\Support\SiteContent;
 use Illuminate\Http\RedirectResponse;
@@ -147,11 +148,19 @@ class SignupController extends Controller
             'phone' => ['required', 'regex:/^\D*(\d\D*){10}$/'],
             'phone_type' => ['required', Rule::in(['mobile', 'landline', 'voip'])],
             'language' => ['required', Rule::in(['English', 'Spanish'])],
+            'ssn_last4' => ['required', 'digits:4'],
             'credit_frozen' => ['boolean'],
             'marketing_opt_in' => ['boolean'],
             'username' => ['nullable', 'string', 'min:4', 'max:40', 'regex:/^[A-Za-z0-9._-]+$/', 'unique:customers,username'],
             'password' => ['nullable', 'required_with:username', 'string', 'min:8', 'max:100', 'confirmed'],
-        ], ['phone.regex' => 'Enter a 10-digit phone number.']);
+        ], ['phone.regex' => 'Enter a 10-digit phone number.', 'ssn_last4.digits' => 'Enter the last 4 digits of your SSN.']);
+        // The SSN is used for the credit check right here and then dropped: only the outcome is kept
+        $ssn = $data['ssn_last4'];
+        unset($data['ssn_last4']);
+        $credit = CreditCheck::run($data + ['zip' => $this->data($request)['zip'] ?? null], $ssn);
+        unset($ssn);
+        $data['credit_check'] = $credit['outcome'];
+        $data['credit_checked_at'] = $credit['checked_at'];
         if ($request->boolean('credit_frozen')) {
             $this->put($request, collect($data)->except(['password', 'password_confirmation'])->all());
 
@@ -210,6 +219,9 @@ class SignupController extends Controller
             'name' => $name, 'autopay' => $request->boolean('autopay'), 'paperless' => $request->boolean('paperless'), 'peak_perks' => $request->boolean('peak_perks'),
             'ip' => $request->ip(), 'channel' => isset($d['msid']) ? 'Website - '.$d['msid'] : 'Website',
         ], 'Website');
+        if (! empty($d['credit_check'])) {
+            $customer->update(['credit_check' => $d['credit_check'], 'credit_checked_at' => $d['credit_checked_at'] ?? now()]);
+        }
         SignupSteps::reached($request, 'done', $d['msid'] ?? null);
         Signup::where('token', $request->session()->get('signup_token'))->update(['customer_id' => $customer->id, 'step' => 'submitted']);
         $request->session()->forget(['signup', 'signup_token']);

@@ -10,6 +10,7 @@
     <div class="field"><label for="sp-subject">Subject</label><input id="sp-subject" name="subject" required maxlength="200" value="{{ old('subject') }}" placeholder="e.g. Question about my last bill"></div>
     <div class="field"><label for="sp-body">Tell us more</label><textarea id="sp-body" name="body" required maxlength="5000" placeholder="The more detail, the faster we can help.">{{ old('body') }}</textarea></div>
     <div class="field"><label for="sp-files">Attach files (optional)</label><input id="sp-files" type="file" name="attachments[]" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.heic,.txt,.csv,.doc,.docx,.xls,.xlsx"><small>A photo of your bill or meter, a lease, a screenshot… up to 5 files, 10 MB each.</small></div>
+    <div class="field"><label for="sp-desc">Describe any pictures you attach</label><input id="sp-desc" name="image_description" maxlength="300" value="{{ old('image_description') }}"></div>
     <p><small>For a power outage, call your utility first. We'll still follow up here.</small></p>
     @if (session('twin') && ($twin = \App\Models\SupportTicket::where('customer_id', $c->id)->find(session('twin'))))
       <div class="ma-banner" role="alert"><p>You already have ticket <b>{{ $twin->number() }}</b> about {{ strtolower(\App\Models\SupportTicket::TOPICS[$twin->topic] ?? 'this') }}, opened {{ $twin->created_at->diffForHumans() }}. Adding to it gets you a faster answer than a new ticket.</p>

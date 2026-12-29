@@ -9,6 +9,7 @@ use App\Models\PdfGeneration;
 use App\Models\PdfPart;
 use App\Models\PdfTemplate;
 use App\Models\PdfTestSend;
+use App\Rules\ImagesDescribed;
 use App\Support\CustomerFinder;
 use App\Support\PdfTemplateRenderer;
 use Illuminate\Http\RedirectResponse;
@@ -55,7 +56,7 @@ class PdfTemplateController extends Controller
             'name' => ['required', 'string', 'max:100', Rule::unique('pdf_templates')->ignore($template)],
             'category' => ['nullable', Rule::in(PdfTemplate::CATEGORIES)],
             'title' => ['required', 'string', 'max:120'],
-            'body' => ['required', 'string', 'max:50000'],
+            'body' => ['required', 'string', 'max:50000', new ImagesDescribed],
             'footer' => ['nullable', 'string', 'max:600'],
             'pdf_header_id' => ['nullable', Rule::exists('pdf_parts', 'id')->where('kind', 'header')],
             'pdf_footer_id' => ['nullable', Rule::exists('pdf_parts', 'id')->where('kind', 'footer')],

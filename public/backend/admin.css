@@ -1252,3 +1252,8 @@ li.up .bw-bar i { background: #f97066; } li.down .bw-bar i { background: #32d583
 /* Call scoring forms (call review, scoring check): one item per row, full width */
 .review-form.score-form { display: block; max-width: none; min-width: 0; }
 .review-form.score-form textarea { width: 100%; min-height: 70px; }
+/* Ranger → Auto Tags: one rule per row, editable in place */
+.rule-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) 60px auto auto; gap: 8px; align-items: center; }
+.rule-row input:not([type=checkbox]) { padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+@media (max-width: 760px) { .rule-row { grid-template-columns: 1fr 1fr; } }
+.row-hi td { background: #e8f8fe; }

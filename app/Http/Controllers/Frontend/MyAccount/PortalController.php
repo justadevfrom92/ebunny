@@ -420,6 +420,7 @@ class PortalController extends Controller
             'phone' => ['required', 'regex:/^\D*(\d\D*){10}$/'],
             'phone_type' => ['required', Rule::in(['mobile', 'landline', 'voip'])],
             'language' => ['required', Rule::in(['English', 'Spanish'])],
+            'preferred_name' => ['nullable', 'string', 'max:60'],
             'billing_street' => ['required', 'string', 'max:200'],
             'billing_city' => ['required', 'string', 'max:100'],
             'billing_state' => ['required', 'string', 'size:2'],
@@ -469,7 +470,7 @@ class PortalController extends Controller
     {
         $c = $this->c($request);
         $data = $request->validate(['usage_alert_kwh' => ['required', 'integer', 'min:100', 'max:20000'], 'usage_alert_channel' => ['required', Rule::in(['sms', 'email'])]]);
-        $c->update($data + ['usage_alert' => $request->boolean('usage_alert'), 'spike_alert' => $request->boolean('spike_alert')]);
+        $c->update($data + ['usage_alert' => $request->boolean('usage_alert'), 'spike_alert' => $request->boolean('spike_alert'), 'weekly_usage_email' => $request->boolean('weekly_usage_email')]);
 
         return redirect()->to(route('myaccount.profile').'#usage-alerts')->with('status', $c->usage_alert ? 'Usage alerts on: we\'ll '.($data['usage_alert_channel'] === 'sms' ? 'text' : 'email').' you if you\'re on pace for more than '.number_format($data['usage_alert_kwh']).' kWh.' : 'Usage alerts off.');
     }

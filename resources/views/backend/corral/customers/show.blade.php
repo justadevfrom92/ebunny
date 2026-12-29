@@ -7,13 +7,14 @@
     @php $money = fn ($v) => $v < 0 ? '($'.number_format(abs($v), 2).')' : '$'.number_format($v, 2); @endphp
 
     @include('backend.partials.page-head', [
-        'title' => $c->name,
+        'title' => $c->name.($c->preferred_name ? ' ('.$c->preferred_name.')' : ''),
         'sub' => 'Account <span class="mono">'.e($c->account).'</span> · Ticket <span class="mono">'.e($c->ticket).'</span> · '
             .view('backend.partials.pill', ['text' => $c->status, 'tone' => $c->statusTone()])->render(),
         'actions' => '<form method="post" action="'.route('corral.customers.bookmark', $c).'" class="inline">'.csrf_field().'<button class="btn ghost">'.($bookmarked ? '★ Bookmarked' : '☆ Bookmark').'</button></form>'
             .'<form method="post" action="'.route('corral.customers.watch', $c).'" class="inline">'.csrf_field().'<button class="btn ghost" title="Get a notification when a payment, ticket, service order or status changes">'.($watching ? '👁 Watching' : 'Watch').'</button></form>'
             .'<a class="btn ghost" href="'.route('corral.customers.ticket', $c).'">Account Ticket</a>'
-            .'<a class="btn ghost" href="'.route('corral.customers.timeline', $c).'">Timeline</a>',
+            .'<a class="btn ghost" href="'.route('corral.customers.timeline', $c).'">Timeline</a>'
+            .'<a class="btn ghost" href="'.route('corral.customers.summary', $c).'" target="_blank" rel="noopener">Print Summary</a>',
     ])
 
     <nav class="jump" aria-label="Sections">
@@ -177,10 +178,10 @@
             @error('expires_on')<div class="help" style="color:var(--red)">{{ $message }}</div>@enderror
         </div></div>
 
-        <div class="panel" id="balances"><div class="panel-head"><h2>Balances</h2><a class="btn sm ghost" href="{{ route('corral.customers.panel-log', [$c, 'balances']) }}">Log</a></div><div class="panel-body">
+        <div class="panel" id="balances"><div class="panel-head"><h2>Balances</h2><form method="post" action="{{ route('corral.customers.text-pay-link', $c) }}" class="inline">@csrf<button class="btn sm ghost" title="Text a QuickPay link to {{ $c->phone }}">Text Pay Link</button></form><a class="btn sm ghost" href="{{ route('corral.customers.panel-log', [$c, 'balances']) }}">Log</a></div><div class="panel-body">
             @php $dueOn = $c->due_date ? \App\Models\Holiday::nextBusinessDay($c->due_date) : null; @endphp
             <dl class="kv"><dt>Current Balance</dt><dd><b>{{ $money($c->balance) }}</b></dd><dt>Due Date</dt><dd>{{ $dueOn?->format('n/j/Y') ?? '—' }}@if ($dueOn && ! $dueOn->isSameDay($c->due_date))<div class="help">Moved from {{ $c->due_date->format('D n/j') }} ({{ \App\Models\Holiday::whereDate('date', $c->due_date->toDateString())->value('name') ?? 'weekend' }})</div>@endif</dd>
-                <dt>Due Day</dt><dd>{{ $c->bill_due_day ? \App\Support\BillingChoices::dayLabel($c->bill_due_day).' of each month' : 'Usual date' }} <a class="link-btn" href="{{ route('corral.customers.action', [$c, 'due-day']) }}">[ change ]</a>@if ($c->bill_due_day)<div class="help">Next: {{ \App\Support\BillingChoices::nextDue($c)?->format('D n/j/Y') }}@if ($moved = \App\Support\BillingChoices::movedNote($c)) · {{ $moved }}@endif</div>@endif</dd>
+                <dt>Due Day</dt><dd>{{ $c->bill_due_day ? \App\Support\BillingChoices::dayLabel($c->bill_due_day).' of each month' : 'Usual date' }} <a class="link-btn" href="{{ route('corral.customers.action', [$c, 'due-day']) }}">[ change ]</a><div class="help">Changes left this year: {{ \App\Support\DueDayLimit::left($c) }}</div>@if ($c->bill_due_day)<div class="help">Next: {{ \App\Support\BillingChoices::nextDue($c)?->format('D n/j/Y') }}@if ($moved = \App\Support\BillingChoices::movedNote($c)) · {{ $moved }}@endif</div>@endif</dd>
                 @if ($c->low_income_certified_on)
                     @php $openDispute = \App\Models\BillDispute::where('customer_id', $c->id)->where('status', 'open')->latest('id')->first(); $lastExt = \App\Models\PaymentExtension::where('customer_id', $c->id)->latest('id')->first(); @endphp
                     @if ($openDispute)<dt>Bill Dispute</dt><dd><a href="{{ route('corral.disputes.show', $openDispute) }}">#{{ $openDispute->id }}</a> · ${{ number_format($openDispute->amount, 2) }} · due {{ $openDispute->due_by->format('n/j/Y') }}<div class="help">Past-due reminders paused</div></dd>@endif
@@ -255,7 +256,7 @@
 
     {{-- General Information --}}
     <div class="grid-2" id="general">
-        <div class="panel"><div class="panel-head"><h2>Contact Information</h2><a class="btn sm ghost" href="{{ route('corral.customers.contact-log', $c) }}">Contact Log</a></div><div class="panel-body">
+        <div class="panel" id="account-info"><div class="panel-head"><h2>Contact Information</h2><a class="btn sm ghost" href="{{ route('corral.customers.contact-log', $c) }}">Contact Log</a></div><div class="panel-body">
             <dl class="kv">
                 <dt>IP</dt><dd class="mono">{{ $c->ip ?? '—' }}</dd>
                 <dt>IP Location</dt><dd>{{ $c->ip_location ?? '—' }}</dd>
@@ -276,11 +277,15 @@
                 <dt>TEC Score</dt><dd>{{ $c->tec_score ?? '—' }}</dd>
                 <dt>Status Info</dt><dd>{{ $c->status_info ?? '—' }}</dd>
                 <dt>Language</dt><dd>{{ $c->language }} <a href="{{ route('corral.customers.action', [$c, 'language']) }}">[ change ]</a></dd>
+                <dt>Credit Check</dt><dd>{{ \App\Support\CreditCheck::label($c->credit_check) }}@if ($c->credit_checked_at)<div class="help">{{ $c->credit_checked_at->format('n/j/Y g:i A') }} · SSN used once, not kept</div>@endif</dd>
                 @php $contactChanges = \App\Support\CustomerTimeline::contactChanges($c); @endphp
                 <dt>Contact Changes</dt><dd>@if ($contactChanges->isEmpty())<span class="muted">(none)</span>@else
                     @foreach ($contactChanges->take(3) as $ch)<div>{{ $ch['label'] }}: {{ Str::limit($ch['old'] ?: '(blank)', 30) }} → <b>{{ Str::limit($ch['new'] ?: '(blank)', 30) }}</b><div class="help">{{ $ch['at']->format('n/j/Y g:i A') }} · {{ $ch['who'] }}</div></div>@endforeach
                     <a href="{{ route('corral.customers.timeline', [$c, 'type' => 'change']) }}">[ all {{ $contactChanges->count() }} ]</a>@endif</dd>
-                <dt>Username</dt><dd>{{ $c->username ?? '—' }} <a href="{{ route('corral.customers.action', [$c, 'reset-login']) }}">[ reset ]</a></dd>
+                <dt>Username</dt><dd>{{ $c->username ?? '—' }} <a href="{{ route('corral.customers.action', [$c, 'reset-login']) }}">[ reset ]</a>
+                    @if ($c->login_locked_at)<div class="help"><span class="pill bad">Locked</span> after {{ $c->failed_logins }} wrong passwords, {{ $c->login_locked_at->format('n/j/Y g:i A') }}</div>
+                        <form method="post" action="{{ route('corral.customers.unlock-login', $c) }}" class="inline">@csrf<button class="btn sm">Unlock Login</button></form>@endif</dd>
+                <dt>Preferred Name</dt><dd><form method="post" action="{{ route('corral.customers.preferred-name', $c) }}" class="form-row">@csrf @method('patch')<input name="preferred_name" maxlength="60" value="{{ $c->preferred_name }}" aria-label="Preferred name" placeholder="What they like to be called"><button class="btn sm ghost">Save</button></form></dd>
                 <dt>Linked Accounts</dt><dd>{{ collect($c->linked_accounts)->implode(', ') ?: '(none)' }}@if ($c->properties()->count() > 1) · <a href="{{ route('corral.customers.statement', $c) }}" target="_blank" rel="noopener">Combined statement</a>@endif</dd>
                 <dt>Authorized Users</dt><dd>
                     @forelse ($c->authorized_users ?? [] as $u){{ $u['name'] }}@if (! empty($u['relationship'])) <span class="muted">({{ $u['relationship'] }})</span>@endif · {{ $u['phone'] }}<br>@empty <span class="muted">(none)</span> @endforelse
@@ -391,7 +396,7 @@
     {{-- Files --}}
     <div class="panel" id="files"><div class="panel-head"><h2>Files</h2><span class="muted">{{ $c->files->count() }}</span></div><div class="panel-body">
         <form method="post" action="{{ route('corral.customers.files.upload', $c) }}" enctype="multipart/form-data" class="form-row" style="margin-bottom:12px">@csrf
-            <input type="file" name="file" required aria-label="File to upload"><button class="btn sm">Upload</button><span class="help">PDF, image, text or Word, up to 10 MB.</span>
+            <input type="file" name="file" required aria-label="File to upload"><input name="image_description" maxlength="300" placeholder="Picture description (for photos)" aria-label="Picture description"><button class="btn sm">Upload</button><span class="help">PDF, image, text or Word, up to 10 MB.</span>
         </form>
         <div class="table-wrap"><table data-page="10"><tbody>@foreach ($c->files->sortByDesc('created_at') as $f)
             <tr class="click" data-href="{{ route('corral.files.show', $f) }}"><td style="width:18ch">{{ $f->created_at->format('n/j/Y g:i A') }}</td>

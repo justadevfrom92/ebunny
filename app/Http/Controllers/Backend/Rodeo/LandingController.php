@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Backend\Rodeo;
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\CampaignLanding;
+use App\Rules\ImagesDescribed;
 use App\Support\SignupSteps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ class LandingController extends Controller
             'slug' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('campaign_landings', 'slug')->ignore($l)],
             'campaign_id' => ['nullable', 'exists:campaigns,id'],
             'headline' => ['required', 'string', 'max:160'],
-            'body' => ['nullable', 'string', 'max:3000'],
+            'body' => ['nullable', 'string', 'max:3000', new ImagesDescribed],
             'button_text' => ['required', 'string', 'max:40'],
             'msid' => ['nullable', 'string', 'max:20', 'regex:/^\d+$/'],
             'promo_code' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],

@@ -14,7 +14,7 @@
             @php $late = $cb->call_at->lt(now()); @endphp
             <tr @class(['row-late' => $late])><td class="nowrap"><b>#{{ $cb->id }}</b></td>
                 <td class="nowrap"><b @class(['bad-text' => $late])>{{ $cb->whenLabel() }}</b>@if ($late)<div class="help bad-text">{{ $cb->call_at->diffForHumans(['parts' => 1]) }}</div>@endif</td>
-                <td>@include('backend.partials.account-link', ['c' => $cb->customer]) {{ $cb->customer->name }}@if (($cb->customer->language ?: 'English') !== 'English') @include('backend.partials.pill', ['text' => $cb->customer->language, 'tone' => 'info'])@endif<div class="help mono">{{ $cb->phone }}</div></td>
+                <td>@include('backend.partials.account-link', ['c' => $cb->customer]) {{ $cb->customer?->name ?? 'Not on an account' }}@if (($cb->customer?->language ?: 'English') !== 'English') @include('backend.partials.pill', ['text' => $cb->customer->language, 'tone' => 'info'])@endif<div class="help mono">{{ $cb->phone }}</div></td>
                 <td class="wrap">{{ $cb->reason }}@if ($cb->details)<div class="help">“{{ $cb->details }}”</div>@endif</td>
                 <td class="nowrap">@if ($cb->claimer){{ $cb->claimed_by === auth()->id() ? 'You' : $cb->claimer->name }}@else<span class="help">Nobody yet</span>@endif
                     @if (! $cb->claimed_by || $cb->claimed_by === auth()->id() || auth()->user()->isLead())
@@ -33,7 +33,7 @@
         <thead><tr><th>Call Back #</th><th>Was For</th><th>Customer</th><th>Reason</th><th>Outcome</th><th>By</th></tr></thead>
         <tbody>@forelse ($closed as $cb)
             <tr><td class="nowrap"><b>#{{ $cb->id }}</b></td><td class="nowrap">{{ $cb->whenLabel() }}</td>
-                <td>@include('backend.partials.account-link', ['c' => $cb->customer]) {{ $cb->customer->name }}</td><td>{{ $cb->reason }}</td>
+                <td>@include('backend.partials.account-link', ['c' => $cb->customer]) {{ $cb->customer?->name ?? 'Not on an account' }}</td><td>{{ $cb->reason }}</td>
                 <td class="wrap"><b>{{ \App\Models\Callback::OUTCOMES[$cb->status] ?? ucfirst($cb->status) }}</b>@if ($cb->outcome)<div class="help">{{ $cb->outcome }}</div>@endif</td>
                 <td class="nowrap">{{ $cb->doneBy?->name ?? ($cb->status === 'cancelled' ? 'Customer' : '—') }}<div class="help">{{ $cb->done_at?->format('n/j/Y g:i A') }}</div></td></tr>
         @empty <tr><td colspan="6" class="empty">None yet.</td></tr> @endforelse</tbody>

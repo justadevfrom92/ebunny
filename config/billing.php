@@ -141,4 +141,16 @@ return [
 
     // Caboose → Bill Check: how many bills from each bill run are picked to look over before the run is released.
     'bill_check_sample' => 10,
+
+    // How often the bill due date can be changed (My Account and staff together). Defaults to confirm.
+    'due_day_changes' => [
+        'per_year' => (int) env('DUE_DAY_CHANGES_PER_YEAR', 3),
+        'total' => (int) env('DUE_DAY_CHANGES_TOTAL', 9),
+    ],
+
+    // Tell Caboose this many days before a promo code ends. Default to confirm.
+    'promo_end_warning_days' => 7,
+
+    // Astro → Update Rates: a rate changing by more than this % asks for a second look before saving. Default to confirm.
+    'rate_change_warn_pct' => 20,
 ];

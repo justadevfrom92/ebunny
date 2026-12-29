@@ -20,7 +20,7 @@ return [
         'TicketBillUsageTx_model' => ['Bill Details', null],
     ],
 
-    'secret' => ['ter_password', 'password_hash', 'reset_code', 'reset_code_mobile', 'cc_token', 'app_hash', 'dl_number', 'authnet_profile_id', 'stripe_profile_id', 'plaid_profile_id'],
+    'secret' => ['ter_password', 'password_hash', 'reset_code', 'reset_code_mobile', 'cc_token', 'app_hash', 'authnet_profile_id', 'stripe_profile_id', 'plaid_profile_id'],
 
     'actions' => [
         'edit' => 'Edit',
@@ -286,7 +286,7 @@ return [
             'source' => 'person',
             'parents' => ['TicketCart_model'],
             'actions' => ['edit', 'delete'],
-            'fields' => ['id', 'error_log', 'first_name', 'last_name', 'email', 'phone_1', 'phone_2', 'sms', 'lang', 'communication_method', 'customer_name', 'ter_username', 'ter_password', 'lando_session', 'visitor_session_id', 'partner_person_id', 'credit_level', 'birthdate', 'birthdate_day', 'birthdate_month', 'birthdate_year', 'dl_number', 'dl_state', 'timezone_offset', 'ip', 'ip_state', 'ip_country', 'site_id', 'fax', 'allow_marketing', 'authnet_profile_id', 'stripe_profile_id', 'plaid_profile_id', 'person_id', 'salesforce_id', 'phone_carrier', 'phone_type', 'cobrowse'],
+            'fields' => ['id', 'error_log', 'first_name', 'last_name', 'email', 'phone_1', 'phone_2', 'sms', 'lang', 'communication_method', 'customer_name', 'ter_username', 'ter_password', 'lando_session', 'visitor_session_id', 'partner_person_id', 'credit_level', 'birthdate', 'birthdate_day', 'birthdate_month', 'birthdate_year', 'timezone_offset', 'ip', 'ip_state', 'ip_country', 'site_id', 'fax', 'allow_marketing', 'authnet_profile_id', 'stripe_profile_id', 'plaid_profile_id', 'person_id', 'salesforce_id', 'phone_carrier', 'phone_type', 'cobrowse'],
         ],
         'ItemProductAutopay_model' => [
             'label' => 'Product',

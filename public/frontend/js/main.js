@@ -9,7 +9,7 @@
   document.documentElement.classList.add('js');
 
   var LOGO =
-    '<img class="logo-mark" src="' + ET.root + 'shared/img/logo-mark.svg" alt="" width="44" height="44">' +
+    '<img class="logo-mark" src="' + ET.root + 'shared/img/logo-mark.svg" alt="' + esc(B.name) + ' logo" width="44" height="44">' +
     '<span class="logo-text"><strong>' + esc(B.wordmark) + '</strong><span>' + esc(B.tagline) + '</span></span>';
 
   var DEFAULT_MARKET = 'TX-E-ONCOR';

@@ -26,7 +26,7 @@ class SupportTicket extends Model
 
     protected function casts(): array
     {
-        return ['first_response_at' => 'datetime', 'solved_at' => 'datetime', 'rated_at' => 'datetime', 'rating_asked_at' => 'datetime', 'escalated_at' => 'datetime', 'auto_assigned_at' => 'datetime', 'auto_closed_at' => 'datetime', 'last_activity_at' => 'datetime', 'manager_requested_at' => 'datetime'];
+        return ['tags' => 'array', 'first_response_at' => 'datetime', 'solved_at' => 'datetime', 'rated_at' => 'datetime', 'rating_asked_at' => 'datetime', 'escalated_at' => 'datetime', 'auto_assigned_at' => 'datetime', 'auto_closed_at' => 'datetime', 'last_activity_at' => 'datetime', 'manager_requested_at' => 'datetime'];
     }
 
     public function number(): string
@@ -165,6 +165,12 @@ class SupportTicket extends Model
                 $t->site_notice_id = $n->id;
             }
         });
+        // A bad rating opens a follow-up for the Leads (Ranger → Bad Ratings)
+        static::updated(function (SupportTicket $t) {
+            if ($t->wasChanged('rating') && $t->rating === 'bad') {
+                RatingFollowup::open($t);
+            }
+        });
     }
 
     public function outage(): BelongsTo
@@ -203,6 +209,9 @@ class SupportTicket extends Model
     public function post(string $author, string $body, ?User $user = null, array $extra = []): SupportTicketMessage
     {
         $m = $this->messages()->create(['author' => $author, 'body' => $body, 'user_id' => $user?->id, 'created_at' => now()] + $extra);
+        if ($author === 'customer') {
+            TicketTagRule::apply($this, $body);   // Ranger → Auto Tags
+        }
         $changes = ['last_activity_at' => now()];
         if ($author === 'agent') {
             $changes['first_response_at'] = $this->first_response_at ?? now();

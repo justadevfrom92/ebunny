@@ -82,6 +82,22 @@ class RateController extends Controller
         $marketIds = Market::pluck('id')->flip();
         $changed = 0;
 
+        // Big changes (more than config billing.rate_change_warn_pct, 20%) need a second look before they save
+        $pct = (float) config('billing.rate_change_warn_pct', 20);
+        $big = [];
+        foreach ($data['rates'] as $planId => $byMarket) {
+            foreach ($byMarket as $marketId => $energy) {
+                $current = $latest[$planId.'-'.$marketId] ?? null;
+                if ($energy !== null && $energy !== '' && $current && $current->energy > 0 && abs((float) $energy - $current->energy) / $current->energy * 100 > $pct) {
+                    $big[] = (Plan::find($planId)?->name ?? 'Plan '.$planId).' '.(Market::find($marketId)?->short ?? '').': '.number_format($current->energy, 3).'¢ → '.number_format((float) $energy, 3).'¢ ('
+                        .((float) $energy > $current->energy ? '+' : '').round(((float) $energy - $current->energy) / $current->energy * 100).'%)';
+                }
+            }
+        }
+        if ($big && ! $request->boolean('confirm_big')) {
+            return back()->withInput()->with('big_changes', $big)->withErrors(['rates' => count($big).' '.str('rate')->plural(count($big)).' changed by more than '.$pct.'%. Check them, then tick the box and save again.']);
+        }
+
         DB::transaction(function () use ($data, $latest, $planIds, $marketIds, $request, &$changed) {
             foreach ($data['rates'] as $planId => $byMarket) {
                 foreach ($byMarket as $marketId => $energy) {

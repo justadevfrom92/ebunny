@@ -208,10 +208,10 @@ class AdminTest extends TestCase
         $plan = Plan::where('internal', 'CT12')->first();
         $oncor = Market::where('name', 'TX-E-ONCOR')->first();
 
-        $this->put('/admin/astro/rates', ['effective_on' => now()->addDay()->toDateString(), 'rates' => [$plan->id => [$oncor->id => '9.999']]])->assertRedirect();
+        $this->put('/admin/astro/rates', ['effective_on' => now()->addDay()->toDateString(), 'rates' => [$plan->id => [$oncor->id => '9.999']], 'confirm_big' => 1])->assertRedirect();
         $this->get('/shared/config/catalog.js')->assertOk()->assertDontSee('"energy":9.999', false);
 
-        $this->put('/admin/astro/rates', ['effective_on' => today()->toDateString(), 'rates' => [$plan->id => [$oncor->id => '5.000']]])->assertRedirect();
+        $this->put('/admin/astro/rates', ['effective_on' => today()->toDateString(), 'rates' => [$plan->id => [$oncor->id => '5.000']], 'confirm_big' => 1])->assertRedirect();
         $this->get('/shared/config/catalog.js')->assertSee('"plan":"CT12","market":"TX-E-ONCOR","energy":5', false);
     }
 

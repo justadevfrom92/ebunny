@@ -15,7 +15,7 @@ class Page extends Model
 
     protected function casts(): array
     {
-        return ['no_index' => 'boolean', 'canonical' => 'boolean', 'hard_cache' => 'boolean'];
+        return ['no_index' => 'boolean', 'canonical' => 'boolean', 'hard_cache' => 'boolean', 'publish_at' => 'datetime', 'reviewed_at' => 'datetime'];
     }
 
     public function template(): BelongsTo

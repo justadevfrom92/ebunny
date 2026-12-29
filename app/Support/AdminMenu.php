@@ -11,6 +11,8 @@ use App\Models\ContactMessage;
 use App\Models\CrmActivity;
 use App\Models\HandoffNote;
 use App\Models\Heartbeat;
+use App\Models\HelpGapItem;
+use App\Models\HelpGapRun;
 use App\Models\JobRun;
 use App\Models\LeadApproval;
 use App\Models\LedgerEntry;
@@ -18,6 +20,7 @@ use App\Models\MaintenanceWindow;
 use App\Models\MeterPhoto;
 use App\Models\OrderRejection;
 use App\Models\PaymentPlan;
+use App\Models\RatingFollowup;
 use App\Models\Refund;
 use App\Models\ReportRun;
 use App\Models\SignupReview;
@@ -26,6 +29,7 @@ use App\Models\StarEntry;
 use App\Models\SupportTicket;
 use App\Models\UnmatchedPayment;
 use App\Models\WorkItem;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 
@@ -181,7 +185,10 @@ class AdminMenu
             $key === 'callbacks_due' => Callback::due()->count(),
             $key === 'meter_photos_new' => MeterPhoto::where('status', 'new')->count(),
             $key === 'service_orders_stuck' => ServiceOrder::stuckCount(),
+            $key === 'website_problems' => DB::table('link_checks')->where(fn ($q) => $q->where('status', '>=', 400)->orWhereNull('status')->orWhereNotNull('error'))->distinct()->count('url') + count(ImageText::report()),
+            $key === 'help_gaps_open' => (int) HelpGapItem::where('status', 'open')->where('help_gap_run_id', HelpGapRun::orderByDesc('month')->value('id'))->count(),
             $key === 'rejections_open' => OrderRejection::where('status', 'open')->count(),
+            $key === 'bad_ratings_open' => RatingFollowup::where('status', 'open')->count(),
             $key === 'exports_waiting' => ReportRun::where('approval', 'waiting')->count(),
             $key === 'bill_checks_open' => BillCheck::where('status', 'checking')->count(),
             $key === 'unmatched_open' => UnmatchedPayment::where('status', 'open')->count(),

@@ -140,15 +140,18 @@ class MoneyPrivacyTest extends TestCase
         $this->assertEqualsWithDelta(1000 * 2 * config('cms.campaigns.cost.sms_segment'), $camp->estimatedCost(1000), 0.01);
     }
 
-    public function test_no_ssn_is_asked_for_kept_or_shown(): void
+    public function test_no_staff_member_asks_for_keeps_or_sees_an_ssn(): void
     {
+        // The website sign-up asks for it once for the credit check; nothing stores it and no staff screen or caller check asks for it
         $this->assertFalse(Schema::hasColumn('customers', 'ssn_last4'));
         $this->assertFalse(Schema::hasTable('sensitive_reveals'));
         $this->assertArrayNotHasKey('ssn', config('corral.caller_check.checks'));
+        $this->demo()->forceFill(['credit_check' => 'passed', 'credit_checked_at' => now()])->saveQuietly();
         $html = $this->actingAs($this->user('admin@example.com'))->get(route('corral.customers.show', $this->demo()))->assertOk()->getContent();
-        $this->assertStringNotContainsString('SSN', $html);
+        $this->assertStringContainsString('SSN used once, not kept', $html);
+        $this->assertDoesNotMatchRegularExpression('/name="[^"]*ssn/i', $html);
         $this->assertStringNotContainsString('Hidden Details Shown', $this->get(route('corral.customers.view-log', $this->demo()))->getContent());
-        $this->assertStringNotContainsString('SSN', file_get_contents(resource_path('views/frontend/checkout/about.blade.php')));
+        $this->assertStringContainsString('Used once for the credit check, then deleted.', file_get_contents(resource_path('views/frontend/checkout/about.blade.php')));
     }
 
     public function test_flagged_account_asks_for_a_reason_before_opening(): void

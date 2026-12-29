@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Backend\Rodeo;
 use App\Http\Controllers\Controller;
 use App\Models\EmailPart;
 use App\Models\EmailTemplate;
+use App\Rules\ImagesDescribed;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ class EmailPartController extends Controller
         $data = $request->validate([
             'kind' => [$part ? 'nullable' : 'required', Rule::in(array_keys(EmailPart::KINDS))],
             'name' => ['required', 'string', 'max:100', Rule::unique('email_parts')->where('kind', $kind)->ignore($part)],
-            'html' => ['nullable', 'string', 'max:50000'],
+            'html' => ['nullable', 'string', 'max:50000', new ImagesDescribed],
             'is_default' => ['nullable', 'boolean'],
         ]);
         $part = DB::transaction(function () use ($data, $part, $kind) {

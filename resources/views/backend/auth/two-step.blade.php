@@ -9,7 +9,7 @@
     <form class="login" method="post" action="{{ route('admin.login.two-step.check') }}">
         @csrf
         <div class="brand">
-            <img src="/shared/img/logo-mark-on-dark.svg" alt="" width="36" height="36">
+            <img src="/shared/img/logo-mark-on-dark.svg" alt="{{ config('brand.name') }} logo" width="36" height="36">
             <div><strong>{{ config('brand.wordmark') }}</strong><span>Admin Tools</span></div>
         </div>
         <h2 style="margin:0">Two-Step Sign-in</h2>

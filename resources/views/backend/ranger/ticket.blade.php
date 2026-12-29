@@ -166,6 +166,7 @@
         <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
             <div class="panel"><div class="panel-head"><h2>Ticket</h2></div><div class="panel-body">
                 <dl class="kv">
+                    <dt>Tags</dt><dd>@forelse ($t->tags ?? [] as $tg)<a class="pill" href="{{ route('ranger.tickets', ['view' => 'all', 'tag' => $tg]) }}">{{ $tg }}</a> @empty <span class="muted">—</span>@endforelse</dd>
                     <dt>Came in by</dt><dd>{{ \App\Models\SupportTicket::CHANNELS[$t->channel] ?? '' }} {{ $t->channel }}</dd>
                     <dt>Owner</dt><dd>{{ $t->assignee?->name ?? 'Unassigned' }}@if ($t->assigned_to && $team($t->assigned_to))<div class="help">{{ $team($t->assigned_to) }}{{ $t->assignee?->company ? ' · '.$t->assignee->company : '' }}</div>@endif</dd>
                     <dt>Joined</dt><dd>@forelse ($t->watchers as $w){{ $w->name }}@if (! $loop->last), @endif @empty — @endforelse</dd>

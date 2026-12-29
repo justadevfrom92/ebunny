@@ -148,10 +148,10 @@ class Health
 
         $newlyBad = collect($results)->filter(fn ($r, $k) => $r[0] === 'bad' && ($prev?->results[$k][0] ?? 'ok') !== 'bad')->keys();
         if ($newlyBad->isNotEmpty()) {
-            AdminNotification::notify(AdminNotification::appUsers('sheriff'), 'health', 'Heartbeat: '.$newlyBad->map(fn ($k) => self::CHECKS[$k][0])->implode(', ').' needs attention',
+            OnCall::alert(AdminNotification::appUsers('sheriff'), 'health', 'Heartbeat: '.$newlyBad->map(fn ($k) => self::CHECKS[$k][0])->implode(', ').' needs attention',
                 $newlyBad->map(fn ($k) => self::CHECKS[$k][0].': '.$results[$k][1])->implode(' · '), route('sheriff.heartbeat'));
         } elseif ($prev && $prev->status === 'bad' && $beat->status !== 'bad') {
-            AdminNotification::notify(AdminNotification::appUsers('sheriff'), 'health', 'Heartbeat: back to '.($beat->status === 'ok' ? 'healthy' : 'warnings only'), null, route('sheriff.heartbeat'));
+            OnCall::alert(AdminNotification::appUsers('sheriff'), 'health', 'Heartbeat: back to '.($beat->status === 'ok' ? 'healthy' : 'warnings only'), null, route('sheriff.heartbeat'));
         }
         Heartbeat::where('checked_at', '<', now()->subDays(14))->delete();   // keep two weeks
 

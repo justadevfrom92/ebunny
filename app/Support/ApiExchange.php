@@ -89,7 +89,7 @@ class ApiExchange
         [$method, $endpoint, $body, $answer] = match ($l->api) {
             'Stripe' => ['POST', $hostPath('api.stripe.com', '/v1/charges'), ['amount' => 8423, 'currency' => 'usd', 'customer' => 'cus_'.$id, 'description' => 'Electricity bill '.$acct, 'source' => 'card_•••• hidden'],
                 ['id' => 'ch_'.$id, 'object' => 'charge', 'amount' => 8423, 'currency' => 'usd', 'paid' => $ok, 'status' => $ok ? 'succeeded' : 'failed', 'failure_code' => $ok ? null : 'card_declined']],
-            'Experian' => ['POST', $hostPath('sandbox.example-credit.test', '/consumerservices/credit-profile/v2/credit-report'), ['consumerPii' => ['primaryApplicant' => ['name' => $name, 'currentAddress' => ['zipCode' => $c?->zip]]], 'permissiblePurpose' => ['type' => '3F']],
+            'Experian' => ['POST', $hostPath('sandbox.example-credit.test', '/consumerservices/credit-profile/v2/credit-report'), ['consumerPii' => ['primaryApplicant' => ['name' => $name, 'ssn' => '•••• not kept', 'currentAddress' => ['zipCode' => $c?->zip]]], 'permissiblePurpose' => ['type' => '3F']],
                 ['creditProfile' => [['riskModel' => [['modelIndicator' => 'V4', 'score' => '0'.(620 + $l->id % 160)]], 'deposit' => ['required' => $l->id % 3 === 0, 'amount' => $l->id % 3 === 0 ? 150 : 0]]], 'requestId' => $id]],
             'Utilibill' => ['GET', $hostPath('api.example-billing.test', '/v2/bills/'.Str::after($l->action, 'bill.import ')), [],
                 ['bill' => ['reference' => Str::after($l->action, 'bill.import '), 'account' => $acct, 'kwh' => 900 + $l->id % 900, 'amount' => round(80 + $l->id % 120 + 0.42, 2), 'status' => 'issued']]],

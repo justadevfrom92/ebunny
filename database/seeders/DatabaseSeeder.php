@@ -66,6 +66,7 @@ class DatabaseSeeder extends Seeder
             FloorChecksSeeder::class,    // contact attempts, a skipped late fee, EFL prices, a held sign-up, a birthday, a call back window
             MoneyPrivacySeeder::class,   // rate change notices, unmatched payments, credit ages, deposit interest, bounced email, slow pages, records hold, Auditor
             OpsRoundTwoSeeder::class,    // rejected orders, AutoPay skip, delivery charge change, export approval, landing page, sign-up steps, switches, estate, bill check, scoring check
+            RoundThreeSeeder::class,     // due date limits, credit checks, locked login, auto-tags, bad ratings, missed calls, on-call, website checks, help gaps, policy updates
             AdminNotificationSeeder::class,   // last: points at tickets, reports, files, emails and campaigns
         ]);
     }

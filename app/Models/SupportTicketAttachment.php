@@ -41,14 +41,14 @@ class SupportTicketAttachment extends Model
     }
 
     /** Save an upload (or raw content) to the ticket's folder on the private disk. */
-    public static function store(SupportTicketMessage $m, UploadedFile|array $file, ?User $by, bool $fromCustomer): self
+    public static function store(SupportTicketMessage $m, UploadedFile|array $file, ?User $by, bool $fromCustomer, ?string $description = null): self
     {
         [$name, $content, $mime] = $file instanceof UploadedFile ? [$file->getClientOriginalName(), $file->get(), $file->getMimeType() ?: 'application/octet-stream'] : $file;
         $path = 'ranger/'.$m->support_ticket_id.'/'.Str::random(8).'-'.Str::of($name)->basename()->replaceMatches('/[^\w.\-]+/', '-');
         Storage::disk('local')->put($path, $content);
 
         return self::create(['support_ticket_id' => $m->support_ticket_id, 'support_ticket_message_id' => $m->id, 'user_id' => $by?->id, 'from_customer' => $fromCustomer,
-            'name' => Str::limit($name, 190, ''), 'path' => $path, 'mime' => $mime, 'size' => strlen($content), 'created_at' => $m->created_at ?? now()]);
+            'name' => Str::limit($name, 190, ''), 'description' => $description, 'path' => $path, 'mime' => $mime, 'size' => strlen($content), 'created_at' => $m->created_at ?? now()]);
     }
 
     public function isImage(): bool

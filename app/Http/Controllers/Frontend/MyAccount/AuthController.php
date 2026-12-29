@@ -46,8 +46,26 @@ class AuthController extends Controller
         $field = str_contains($data['login'], '@') ? 'email' : 'username';
         $customer = Customer::where($field, $data['login'])->whereNotNull('password')->orderByDesc('id')->first();
 
+        $locked = 'This login is locked after too many wrong passwords. Reset your password with "Forgot your username or password?" or call us at '.config('brand.phone').'.';
+        if ($customer?->login_locked_at) {
+            return back()->withInput($request->only('login'))->withErrors(['login' => $locked]);
+        }
         if (! $customer || ! Hash::check($data['password'], $customer->password)) {
+            if ($customer) {
+                $tries = $customer->failed_logins + 1;
+                $customer->forceFill(['failed_logins' => $tries, 'login_locked_at' => $tries >= (int) config('myaccount.lock_after', 5) ? now() : null])->saveQuietly();
+                if ($customer->login_locked_at) {
+                    $customer->notes()->create(['author' => 'System', 'category' => 'Account', 'action' => 'Login Locked', 'priority' => 'Low',
+                        'body' => 'My Account login locked after '.$tries.' wrong passwords in a row. A password reset or a staff unlock opens it.']);
+
+                    return back()->withInput($request->only('login'))->withErrors(['login' => $locked]);
+                }
+            }
+
             return back()->withInput($request->only('login'))->withErrors(['login' => 'That username or password isn\'t right.']);
+        }
+        if ($customer->failed_logins) {
+            $customer->forceFill(['failed_logins' => 0])->saveQuietly();
         }
         Auth::guard('customer')->login($customer, $request->boolean('remember'));
         $request->session()->regenerate();
@@ -137,7 +155,7 @@ class AuthController extends Controller
         if (! $row || now()->subMinutes(60)->gt($row->created_at) || ! Hash::check($data['token'], $row->token)) {
             return back()->withErrors(['password' => 'This reset link has expired. Request a new one.']);
         }
-        $c->update(['password' => $data['password']]);
+        $c->update(['password' => $data['password'], 'failed_logins' => 0, 'login_locked_at' => null]);
         DB::table('customer_password_resets')->where('customer_id', $c->id)->delete();
 
         return redirect()->route('myaccount.login')->with('status', 'Password changed. Sign in with your new password.');

@@ -57,4 +57,10 @@ return [
     // Rodeo campaigns. pause_past_due: marketing skips accounts past their due date with a balance.
     // cost: what each text segment and each email costs, for the estimate before sending. Defaults to confirm.
     'campaigns' => ['pause_past_due' => true, 'cost' => ['sms_segment' => 0.0079, 'email' => 0.001]],
+
+    // Website broken link check (Lando → Website Checks): also ask other sites' links for a response
+    'link_check' => ['external' => (bool) env('LINK_CHECK_EXTERNAL', true)],
+
+    // Help articles: not reviewed in this many months shows on Lando → Help Articles. Defaults to confirm.
+    'help_articles' => ['review_months' => 6, 'gap_min_tickets' => 2, 'gap_score' => 3],
 ];

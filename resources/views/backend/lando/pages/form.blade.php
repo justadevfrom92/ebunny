@@ -32,6 +32,7 @@
             <select id="template_id" name="template_id"><option value="">—</option>@foreach ($templates as $t)<option value="{{ $t->id }}" @selected(old('template_id', $page->template_id) == $t->id)>{{ $t->name }}</option>@endforeach</select>
             <label for="status">Status</label>
             <select id="status" name="status">@foreach (['Published', 'Draft'] as $s)<option @selected(old('status', $page->status) === $s)>{{ $s }}</option>@endforeach</select>
+            <label for="publish_at">Go Live At</label><div><input id="publish_at" name="publish_at" type="datetime-local" value="{{ old('publish_at', $page->publish_at?->timezone('America/Chicago')->format('Y-m-d\TH:i')) }}"><div class="help">Central time. For a Draft: it publishes itself then.</div>@error('publish_at')<div class="err">{{ $message }}</div>@enderror</div>
             <label for="redirect">Redirect To</label><input id="redirect" name="redirect" value="{{ old('redirect', $page->redirect) }}" placeholder="Leave blank for none, e.g. /plans.html">
             <label for="promo_code">Promo Code</label><input id="promo_code" name="promo_code" class="mono" value="{{ old('promo_code', $page->promo_code) }}" placeholder="Applied to orders that start on this page">
             <label for="market_label">Market Label</label><input id="market_label" name="market_label" value="{{ old('market_label', $page->market_label) }}" placeholder="e.g. Houston — shown above the page title">

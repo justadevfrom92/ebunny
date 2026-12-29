@@ -52,6 +52,11 @@ class AdminNotification extends Model
         'refund' => ['Refunds to approve', 'Someone asked for a refund (you have the Refunds right)', '💵'],
         'queue' => ['Queue items for you', 'Someone assigned you an item in a Corral exception queue', '📥'],
         'health' => ['System health', 'Sheriff: a heartbeat check goes bad, and when it\'s healthy again', '❤'],
+        'bad_rating' => ['Bad ticket ratings', 'Leads: a customer rated a support ticket bad; follow up with them', '👎'],
+        'lead_digest' => ['Lead morning digest', 'Leads: one email each weekday morning with what\'s waiting on Leads', '🌅'],
+        'promo_ending' => ['Promo codes ending', 'A promo code ends in 7 days (Caboose)', '🏷'],
+        'policy' => ['Policy updates', 'A policy change was posted for you to read', '📜'],
+        'on_call' => ['On-call alerts', 'You\'re on call and a system alert came in after hours (Sheriff)', '📟'],
     ];
 
     protected $guarded = ['id'];

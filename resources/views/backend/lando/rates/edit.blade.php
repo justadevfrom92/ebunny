@@ -11,6 +11,12 @@
             'actions' => '<button type="button" class="btn ghost" data-open-dialog="rate-upload">Upload Rates</button><button type="button" class="btn ghost" data-adjust>Adjust All…</button><button class="btn cyan">Save Rates</button>',
         ])
         @if ($onePlan)<input type="hidden" name="plan" value="{{ $onePlan->id }}">@endif
+        @if (session('big_changes'))
+            <div class="alert warn" role="alert"><b>Big changes:</b>
+                <ul style="margin:6px 0 8px 18px">@foreach (session('big_changes') as $line)<li>{{ $line }}</li>@endforeach</ul>
+                <label class="check"><input type="checkbox" name="confirm_big" value="1"> Yes, these big changes are right</label>
+            </div>
+        @endif
         <div class="panel">
             <div class="panel-body form-row">
                 <div class="field"><label for="effective_on">Effective Date</label><input id="effective_on" name="effective_on" type="date" required value="{{ old('effective_on', today()->toDateString()) }}"></div>
@@ -22,7 +28,7 @@
                     <tr><td>{{ $p->name }}@unless ($p->active) <span class="pill">inactive</span>@endunless</td><td class="mono">{{ $p->internal }}</td>
                         @foreach ($markets as $m)
                             @php $r = $rates[$p->id.'-'.$m->id] ?? null; @endphp
-                            <td class="num"><input type="number" step="0.001" min="0" name="rates[{{ $p->id }}][{{ $m->id }}]" value="{{ $r ? number_format($r->energy, 3, '.', '') : '' }}" data-track data-rate aria-label="{{ $p->name }} {{ $m->short }}"></td>
+                            <td class="num"><input type="number" step="0.001" min="0" name="rates[{{ $p->id }}][{{ $m->id }}]" value="{{ old('rates.'.$p->id.'.'.$m->id, $r ? number_format($r->energy, 3, '.', '') : '') }}" data-track data-rate aria-label="{{ $p->name }} {{ $m->short }}"></td>
                         @endforeach
                     </tr>
                 @endforeach</tbody>

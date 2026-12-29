@@ -74,4 +74,8 @@ return [
         'Reply' => ['label' => 'Your text', 'about' => 'account', 'why' => 'A text you sent us. Our team or assistant replies by text.', 'actions' => []],
         '_default' => ['label' => 'Message', 'about' => 'account', 'why' => 'A message from us about your account.', 'actions' => [['Dashboard', 'myaccount.dashboard']]],
     ],
+
+    // Wrong passwords in a row before a My Account login locks (a password reset or a staff unlock opens it). Default to confirm.
+    'lock_after' => (int) env('MYACCOUNT_LOCK_AFTER', 5),
+
 ];

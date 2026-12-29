@@ -55,4 +55,9 @@ return [
     'contact_fix_email' => 'Hi :name, emails to your address on file are bouncing. Please update it in My Account: :url',
     'first_bill_partial' => ' that is less than a full month because it starts on the day your service began, so it is lower than a usual bill.',
     'first_bill_full' => '.',
+    'email_changed' => 'Hi :name, the email address on your account was just changed to :new. If you made this change, you\'re all set. If you didn\'t, call us right away at :phone.',
+    'pay_link' => 'Hi :name, here is your link to pay your :brand bill ($:balance due): :url',
+    'weekly_usage' => 'Hi :name, you used :kwh kWh from :from to :to.:change See your daily use in My Account: :url',
+    'weekly_usage_up' => ' That\'s :pct% more than the week before.',
+    'weekly_usage_down' => ' That\'s :pct% less than the week before.',
 ];

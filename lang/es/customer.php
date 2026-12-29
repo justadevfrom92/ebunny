@@ -52,4 +52,9 @@ return [
     'contact_fix_email' => 'Hola :name, los correos a su dirección registrada están rebotando. Actualícela en Mi Cuenta: :url',
     'first_bill_partial' => ', menos de un mes completo porque empieza el día en que comenzó su servicio, así que es más baja que una factura normal.',
     'first_bill_full' => '.',
+    'email_changed' => 'Hola :name, el correo electrónico de su cuenta se cambió a :new. Si usted hizo este cambio, no tiene que hacer nada. Si no fue usted, llámenos de inmediato al :phone.',
+    'pay_link' => 'Hola :name, este es su enlace para pagar su factura de :brand ($:balance pendiente): :url',
+    'weekly_usage' => 'Hola :name, usó :kwh kWh del :from al :to.:change Vea su consumo diario en Mi Cuenta: :url',
+    'weekly_usage_up' => ' Es :pct% más que la semana anterior.',
+    'weekly_usage_down' => ' Es :pct% menos que la semana anterior.',
 ];

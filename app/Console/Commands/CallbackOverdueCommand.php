@@ -19,7 +19,7 @@ class CallbackOverdueCommand extends TrackedCommand
         $n = 0;
         foreach (Callback::with(['customer', 'claimer'])->overdue()->whereNull('overdue_alerted_at')->get() as $cb) {
             $to = $cb->claimer && $cb->claimer->active ? collect([$cb->claimer]) : ($leads ??= User::where('active', true)->get()->filter(fn ($u) => $u->isLead()));
-            AdminNotification::notify($to, 'callback', 'Call back #'.$cb->id.' is overdue', $cb->customer->name.' · '.$cb->phone.' · promised '.$cb->whenLabel().' · '.$cb->reason.($cb->claimer ? '' : ' · nobody has taken it'),
+            AdminNotification::notify($to, 'callback', 'Call back #'.$cb->id.' is overdue', ($cb->customer?->name ?? 'Not on an account').' · '.$cb->phone.' · promised '.$cb->whenLabel().' · '.$cb->reason.($cb->claimer ? '' : ' · nobody has taken it'),
                 route('corral.callbacks', ['show' => 'overdue']));
             $cb->update(['overdue_alerted_at' => now()]);
             $n++;

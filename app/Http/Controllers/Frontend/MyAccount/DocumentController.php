@@ -9,6 +9,7 @@ use App\Models\MeterPhoto;
 use App\Models\PlanTerm;
 use App\Models\WorkItem;
 use App\Support\ContractPdf;
+use App\Support\ImageUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -54,11 +55,13 @@ class DocumentController extends Controller
             'type' => ['required', Rule::in(config('myaccount.upload_types'))],
             'file' => ['required', 'file', 'max:10240', 'mimes:pdf,png,jpg,jpeg'],
             'note' => ['nullable', 'string', 'max:500'],
+            'image_description' => ImageUpload::RULES,
         ], ['file.max' => 'The file can be up to 10 MB.', 'file.mimes' => 'Send a PDF or a photo (JPG or PNG).']);
+        $desc = ImageUpload::description($request, 'file');
         $file = $request->file('file');
         $path = $file->store('customer-files/'.$c->account, 'local');
         $f = CustomerFile::create(['customer_id' => $c->id, 'name' => Str::limit($file->getClientOriginalName(), 150, ''), 'kind' => 'upload', 'path' => $path,
-            'size' => $file->getSize(), 'uploaded_by' => 'Customer', 'upload_type' => $data['type']]);
+            'size' => $file->getSize(), 'uploaded_by' => 'Customer', 'upload_type' => $data['type'], 'description' => $desc]);
         $c->notes()->create(['author' => 'Customer', 'category' => 'Account', 'body' => 'Sent a document from My Account: '.$data['type'].' ('.$f->name.').'.(! empty($data['note']) ? ' Their note: '.$data['note'] : '')]);
         WorkItem::create(['queue' => 'customer-uploads', 'customer_id' => $c->id, 'summary' => $data['type'].': '.$f->name]);
 
@@ -77,7 +80,7 @@ class DocumentController extends Controller
         ], ['photo.max' => 'The photo can be up to 10 MB.', 'photo.mimes' => 'Send a JPG or PNG photo.', 'taken_on.after' => 'Send a photo from the last 60 days.', 'taken_on.before_or_equal' => 'The date can\'t be in the future.']);
         $file = $request->file('photo');
         $f = CustomerFile::create(['customer_id' => $c->id, 'name' => 'Meter photo '.Carbon::parse($data['taken_on'])->format('Y-m-d').'.'.$file->extension(), 'kind' => 'upload',
-            'path' => $file->store('customer-files/'.$c->account, 'local'), 'size' => $file->getSize(), 'uploaded_by' => 'Customer', 'upload_type' => 'Meter photo']);
+            'path' => $file->store('customer-files/'.$c->account, 'local'), 'size' => $file->getSize(), 'uploaded_by' => 'Customer', 'upload_type' => 'Meter photo', 'description' => 'Photo of the meter reading sent by the customer on '.Carbon::parse($data['taken_on'])->format('n/j/Y')]);
         $p = MeterPhoto::create(['customer_id' => $c->id, 'customer_file_id' => $f->id, 'reading' => $data['reading'], 'taken_on' => $data['taken_on'], 'note' => $data['note'] ?? null]);
         $c->notes()->create(['author' => 'Customer', 'category' => 'Inquiry', 'body' => 'Sent a meter photo from My Account: reading '.number_format($p->reading).' kWh on '.$p->taken_on->format('n/j/Y').'.'.(! empty($data['note']) ? ' Their note: '.$data['note'] : '')]);
         WorkItem::create(['queue' => 'meter-photos', 'customer_id' => $c->id, 'summary' => 'Meter photo: '.number_format($p->reading).' kWh on '.$p->taken_on->format('n/j/Y')]);

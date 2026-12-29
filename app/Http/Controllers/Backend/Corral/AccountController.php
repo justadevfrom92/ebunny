@@ -21,7 +21,9 @@ use App\Models\ServiceAddress;
 use App\Services\AccountActions;
 use App\Services\Products;
 use App\Services\Rewards;
+use App\Support\CustomerText;
 use App\Support\FeeWaivers;
+use App\Support\ImageUpload;
 use App\Support\TextHours;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -199,14 +201,59 @@ class AccountController extends Controller
         return $this->back($method->customer, 'payment-methods', 'Payment method removed');
     }
 
+    // ---------- My Account login lock, preferred name, pay link, printable summary ----------
+
+    public function unlockLogin(Request $request, Customer $customer): RedirectResponse
+    {
+        $customer->forceFill(['failed_logins' => 0, 'login_locked_at' => null])->save();
+        $customer->notes()->create(['user_id' => $request->user()->id, 'author' => $request->user()->name, 'category' => 'Account', 'action' => 'Login Unlocked', 'priority' => 'Low',
+            'body' => 'Unlocked the My Account login.']);
+
+        return $this->back($customer, 'account-info', 'My Account login unlocked.');
+    }
+
+    public function preferredName(Request $request, Customer $customer): RedirectResponse
+    {
+        $name = trim((string) ($request->validate(['preferred_name' => ['nullable', 'string', 'max:60']])['preferred_name'] ?? ''));
+        $old = $customer->preferred_name;
+        $customer->update(['preferred_name' => $name !== '' ? $name : null]);
+        $customer->notes()->create(['user_id' => $request->user()->id, 'author' => $request->user()->name, 'category' => 'Account', 'action' => 'Preferred Name', 'priority' => 'Low',
+            'body' => 'Preferred name: '.($customer->preferred_name ?? '(none)').($old ? ' (was '.$old.')' : '').'.']);
+
+        return $this->back($customer, 'account-info', 'Preferred name saved.');
+    }
+
+    /** Text the customer a link to QuickPay with their account filled in (a routine text: inside their text hours) */
+    public function textPayLink(Request $request, Customer $customer): RedirectResponse
+    {
+        if (! $customer->phone || $customer->phone_bad_at || $customer->phone_type === 'landline') {
+            return $this->back($customer, 'balances', 'No textable phone number on this account.');
+        }
+        $link = route('myaccount.quickpay', ['account' => $customer->account, 'zip' => $customer->zip]);
+        $body = CustomerText::get($customer, 'pay_link', ['brand' => config('brand.name'), 'balance' => number_format(max(0, (float) $customer->balance), 2), 'url' => $link]);
+        $said = (new AccountActions($customer, $request->user(), $request->user()->name))->alert('SMS', 'Pay link', $body);
+
+        return $this->back($customer, 'balances', 'Pay link: '.$said);
+    }
+
+    /** One printable page with the account's key details */
+    public function summary(Customer $customer): View
+    {
+        $customer->load(['plan', 'notes' => fn ($q) => $q->latest()->limit(5)]);
+
+        return view('backend.corral.customers.summary', ['c' => $customer, 'bills' => $customer->bills()->orderByDesc('billed_on')->limit(6)->get(),
+            'payments' => $customer->payments()->orderByDesc('paid_on')->limit(6)->get()]);
+    }
+
     // ---------- Files ----------
 
     public function uploadFile(Request $request, Customer $customer): RedirectResponse
     {
-        $request->validate(['file' => ['required', 'file', 'max:10240', 'mimes:pdf,png,jpg,jpeg,txt,csv,doc,docx']]);
+        $request->validate(['file' => ['required', 'file', 'max:10240', 'mimes:pdf,png,jpg,jpeg,txt,csv,doc,docx'], 'image_description' => ImageUpload::RULES]);
+        $desc = ImageUpload::description($request, 'file');
         $file = $request->file('file');
         $path = $file->store('customer-files/'.$customer->account, 'local');
-        CustomerFile::create(['customer_id' => $customer->id, 'name' => $file->getClientOriginalName(), 'kind' => 'upload', 'path' => $path]);
+        CustomerFile::create(['customer_id' => $customer->id, 'name' => $file->getClientOriginalName(), 'kind' => 'upload', 'path' => $path, 'description' => $desc]);
 
         return $this->back($customer, 'files', 'File uploaded');
     }

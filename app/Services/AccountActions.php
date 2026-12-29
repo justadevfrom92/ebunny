@@ -27,6 +27,7 @@ use App\Models\StarEntry;
 use App\Models\User;
 use App\Support\BillingChoices;
 use App\Support\ContactPrefs;
+use App\Support\DueDayLimit;
 use App\Support\DuplicatePayment;
 use App\Support\Hardship;
 use App\Support\LowIncome;
@@ -597,7 +598,14 @@ class AccountActions
     public function dueDay(array $in): string
     {
         $old = $this->c->bill_due_day;
+        if ($old === (int) $in['day']) {
+            return 'Bills already due on '.BillingChoices::dayLabel($old).' of each month (no change).';
+        }
+        if ($why = DueDayLimit::refusal($this->c)) {
+            throw ValidationException::withMessages(['day' => $why]);
+        }
         $this->c->update(['bill_due_day' => (int) $in['day']]);
+        DueDayLimit::record($this->c, $old, (int) $in['day'], $this->who());
         $next = BillingChoices::nextDue($this->c);
 
         return 'Bills due on '.BillingChoices::dayLabel((int) $in['day']).' of each month'.($old ? ' (was '.BillingChoices::dayLabel($old).')' : '').'. Next due date: '.$next?->format('n/j/Y').'.';

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BlockCategory;
 use App\Models\ContentBlock;
 use App\Models\Site;
+use App\Rules\ImagesDescribed;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -99,7 +100,7 @@ class BlockController extends Controller
             'slug' => ['required', 'string', 'max:80', 'regex:/^[a-z0-9][a-z0-9_-]*$/', Rule::unique('content_blocks')->ignore($block)],
             'category_id' => ['nullable', 'exists:block_categories,id'],
             'site_id' => ['nullable', 'exists:sites,id'],
-            'html' => ['nullable', 'string', 'max:200000'],
+            'html' => ['nullable', 'string', 'max:200000', new ImagesDescribed],
         ], ['slug.regex' => 'Use lowercase letters, numbers, dashes and underscores. Pages use it in [[block|slug]].']) + ['html' => ''];
     }
 }

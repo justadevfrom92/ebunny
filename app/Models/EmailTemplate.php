@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\RecordsHistory;
 use App\Support\CustomerText;
+use App\Support\ImageText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -83,6 +84,8 @@ class EmailTemplate extends Model
 
     private function fillIns(string $text, Customer $c): string
     {
+        $text = ImageText::clean($text);   // an image with no description is never sent
+
         return preg_replace_callback('/\{\{\s*(first_name|account|balance|plan|review_link|survey:([a-z0-9-]+))\s*\}\}/', fn ($m) => match (true) {
             $m[1] === 'first_name' => e($c->first_name),
             $m[1] === 'account' => e($c->account),

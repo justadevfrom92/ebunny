@@ -561,4 +561,8 @@ return [
     // Language matching: tickets auto-assign to staff who speak the customer's language when one is free, and
     // Corral → Call Backs can show only the ones in your languages. Staff languages are set in Sheriff → Staff Directory.
     'staff_languages' => ['English', 'Spanish'],
+
+    // Wrap-up time: a note saved this long after a call ends still counts as that call's wrap-up. Default to confirm.
+    'wrap_up' => ['max_minutes' => (int) env('WRAP_UP_MAX_MINUTES', 30)],
+
 ];

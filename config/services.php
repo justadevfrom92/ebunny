@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    // Website sign-up credit check: the SSN is sent here once and never kept
+    'credit_check' => [
+        'url' => env('CREDIT_CHECK_URL'),
+        'key' => env('CREDIT_CHECK_KEY'),
+    ],
+
+    // The phone system posts calls nobody answered to /hooks/phone/missed with this token (X-Phone-Token header)
+    'phone_hook' => [
+        'token' => env('PHONE_HOOK_TOKEN'),
+    ],
+
 ];

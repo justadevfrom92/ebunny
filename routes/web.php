@@ -12,6 +12,7 @@ use App\Http\Controllers\Frontend\SiteController;
 use App\Http\Controllers\Frontend\SitePageController;
 use App\Http\Controllers\Frontend\SurveyController;
 use App\Http\Controllers\Frontend\TicketRatingController;
+use App\Http\Controllers\PhoneHookController;
 use App\Http\Middleware\CacheAdminTables;
 use App\Http\Middleware\EnforceAccountSecurity;
 use App\Http\Middleware\EnforceUserBlocks;
@@ -306,6 +307,8 @@ Route::prefix('admin')->group(function () {
             Route::post('{user}/steps/{step}', 'step')->whereNumber('user')->where('step', '[a-z_]+')->name('.step');
         });
         Route::get('/', Backend\LauncherController::class)->name('admin.launcher');
+        Route::get('policy-updates/{policy}', [Backend\Sheriff\StaffNoticeController::class, 'read'])->name('admin.policies.show');
+        Route::post('policy-updates/{policy}/read', [Backend\Sheriff\StaffNoticeController::class, 'confirm'])->name('admin.policies.confirm');
 
         // Admin apps created from the launcher's "New Admin App" button
         Route::get('apps/create', [Backend\AppController::class, 'create'])->name('apps.create');
@@ -414,6 +417,12 @@ Route::prefix('admin')->group(function () {
             Route::post('payment-methods/{method}/autopay', [Backend\Corral\AccountController::class, 'setAutopay'])->name('methods.autopay');
             Route::delete('payment-methods/{method}', [Backend\Corral\AccountController::class, 'removeMethod'])->name('methods.remove');
             Route::post('customers/{customer}/files', [Backend\Corral\AccountController::class, 'uploadFile'])->name('customers.files.upload');
+            Route::get('missed-calls', [Backend\Corral\CallFloorController::class, 'missed'])->name('missed-calls');
+            Route::get('wrap-up-time', [Backend\Corral\CallFloorController::class, 'wrapUp'])->name('wrap-up');
+            Route::post('customers/{customer}/unlock-login', [Backend\Corral\AccountController::class, 'unlockLogin'])->name('customers.unlock-login');
+            Route::patch('customers/{customer}/preferred-name', [Backend\Corral\AccountController::class, 'preferredName'])->name('customers.preferred-name');
+            Route::post('customers/{customer}/text-pay-link', [Backend\Corral\AccountController::class, 'textPayLink'])->name('customers.text-pay-link');
+            Route::get('customers/{customer}/summary', [Backend\Corral\AccountController::class, 'summary'])->name('customers.summary');
             Route::get('files/{file}', [Backend\Corral\AccountController::class, 'downloadFile'])->name('files.download');
             Route::get('files/{file}/page', [Backend\Corral\CustomerFileController::class, 'show'])->name('files.show');
             Route::get('files/{file}/pdf', [Backend\Corral\CustomerFileController::class, 'pdf'])->name('files.pdf');
@@ -552,6 +561,14 @@ Route::prefix('admin')->group(function () {
 
         // Lando — website: dashboard, pages, page templates, content blocks
         Route::prefix('lando')->name('lando.')->middleware('app:lando')->group(function () use ($dataTables) {
+            Route::get('website-checks', [Backend\Lando\WebsiteCheckController::class, 'index'])->name('website-checks');
+            Route::post('website-checks', [Backend\Lando\WebsiteCheckController::class, 'run'])->name('website-checks.run');
+            Route::get('help-articles', [Backend\Lando\HelpArticleController::class, 'index'])->name('help-articles');
+            Route::post('help-articles/run', [Backend\Lando\HelpArticleController::class, 'run'])->name('help-articles.run');
+            Route::get('help-articles/runs/{run}/download', [Backend\Lando\HelpArticleController::class, 'download'])->name('help-articles.download');
+            Route::post('help-articles/issues/{item}/draft', [Backend\Lando\HelpArticleController::class, 'draft'])->name('help-articles.draft');
+            Route::post('help-articles/issues/{item}/dismiss', [Backend\Lando\HelpArticleController::class, 'dismiss'])->name('help-articles.dismiss');
+            Route::post('help-articles/pages/{page}/reviewed', [Backend\Lando\HelpArticleController::class, 'reviewed'])->name('help-articles.reviewed');
             Route::get('styles', [Backend\Lando\StyleController::class, 'index'])->name('styles');
             // Site: dashboard (Lando's home), health, visitors, blocked IPs and areas
             Route::get('/', [Backend\Lando\DashboardController::class, 'dashboard'])->name('dashboard');
@@ -635,6 +652,12 @@ Route::prefix('admin')->group(function () {
             Route::get('tickets/{ticket}', [Backend\Ranger\TicketController::class, 'show'])->name('tickets.show');
             Route::post('tickets/{ticket}/reply', [Backend\Ranger\TicketController::class, 'reply'])->middleware('throttle:60,1')->name('tickets.reply');
             Route::patch('tickets/{ticket}', [Backend\Ranger\TicketController::class, 'update'])->name('tickets.update');
+            Route::get('auto-tags', [Backend\Ranger\AutoTagController::class, 'index'])->name('auto-tags');
+            Route::post('auto-tags', [Backend\Ranger\AutoTagController::class, 'store'])->name('auto-tags.store');
+            Route::put('auto-tags/{rule}', [Backend\Ranger\AutoTagController::class, 'update'])->name('auto-tags.update');
+            Route::delete('auto-tags/{rule}', [Backend\Ranger\AutoTagController::class, 'destroy'])->name('auto-tags.destroy');
+            Route::get('bad-ratings', [Backend\Ranger\BadRatingController::class, 'index'])->name('bad-ratings');
+            Route::post('bad-ratings/{followup}', [Backend\Ranger\BadRatingController::class, 'resolve'])->name('bad-ratings.resolve');
             Route::get('article-suggestions', [Backend\Ranger\TicketController::class, 'suggest'])->name('tickets.suggest');
             Route::post('tickets/{ticket}/take-over', [Backend\Ranger\TicketController::class, 'takeOver'])->name('tickets.take-over');
             Route::post('tickets/{ticket}/join', [Backend\Ranger\TicketController::class, 'join'])->name('tickets.join');
@@ -642,6 +665,7 @@ Route::prefix('admin')->group(function () {
             Route::post('tickets/{ticket}/notes', [Backend\Ranger\TicketController::class, 'addNote'])->name('tickets.notes');
             Route::post('tickets/{ticket}/ask-manager', [Backend\Ranger\TicketController::class, 'askManager'])->name('tickets.ask-manager');
             Route::get('tickets/{ticket}/files/{attachment}', [Backend\Ranger\TicketController::class, 'attachment'])->whereNumber('attachment')->name('tickets.attachment');
+            Route::patch('tickets/{ticket}/files/{attachment}/description', [Backend\Ranger\TicketController::class, 'describeAttachment'])->whereNumber('attachment')->name('tickets.attachment.describe');
             Route::get('tickets/{ticket}/files/{attachment}/file', [Backend\Ranger\TicketController::class, 'attachmentFile'])->whereNumber('attachment')->name('tickets.attachment.file');
             Route::post('tickets/{ticket}/cancel-manager', [Backend\Ranger\TicketController::class, 'cancelManager'])->name('tickets.cancel-manager');
             Route::get('macros', [Backend\Ranger\MacroController::class, 'index'])->name('macros');
@@ -951,6 +975,12 @@ Route::prefix('admin')->group(function () {
             Route::put('users/{user}/ip-anywhere', [Backend\Sheriff\AllowedIpController::class, 'anywhere'])->name('users.ip-anywhere');
             Route::get('allowed-ips', [Backend\Sheriff\AllowedIpController::class, 'index'])->name('allowed-ips');
             Route::get('feature-switches', [Backend\Sheriff\FeatureSwitchController::class, 'index'])->name('features');
+            Route::get('on-call', [Backend\Sheriff\StaffNoticeController::class, 'onCall'])->name('on-call');
+            Route::post('on-call', [Backend\Sheriff\StaffNoticeController::class, 'storeShift'])->name('on-call.store');
+            Route::delete('on-call/{shift}', [Backend\Sheriff\StaffNoticeController::class, 'destroyShift'])->name('on-call.destroy');
+            Route::get('policy-updates', [Backend\Sheriff\StaffNoticeController::class, 'policies'])->name('policies');
+            Route::post('policy-updates', [Backend\Sheriff\StaffNoticeController::class, 'storePolicy'])->name('policies.store');
+            Route::get('policy-updates/{policy}', [Backend\Sheriff\StaffNoticeController::class, 'policy'])->name('policies.show');
             Route::put('feature-switches/{key}', [Backend\Sheriff\FeatureSwitchController::class, 'update'])->where('key', '[a-z_]+')->name('features.update');
             Route::get('settings-history', [Backend\Sheriff\FeatureSwitchController::class, 'history'])->name('settings-history');
             Route::get('export-log', [Backend\Sheriff\AllowedIpController::class, 'exports'])->name('export-log');
@@ -1020,3 +1050,6 @@ Route::prefix('admin')->middleware(['auth:web', EnforceUserBlocks::class, Enforc
 */
 Route::get('amp/{path}', [SitePageController::class, 'amp'])->where('path', '.*')->name('site.amp');
 Route::get('{path}', [SitePageController::class, 'show'])->where('path', '.*')->name('site.page');
+
+// The phone system: calls nobody answered (token in PHONE_HOOK_TOKEN)
+Route::post('hooks/phone/missed', [PhoneHookController::class, 'missed'])->middleware('throttle:120,1')->name('hooks.phone.missed');

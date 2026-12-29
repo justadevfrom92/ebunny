@@ -64,6 +64,7 @@ class TicketController extends Controller
             'channel' => ['nullable', Rule::in(array_keys(SupportTicket::CHANNELS))],
             'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d'],
             'handled_by' => ['nullable', 'integer'],
+            'tag' => ['nullable', 'string', 'max:40'],
         ]);
         // A search looks through every ticket unless a list was picked
         $view = $f['view'] ?? (filled($f['q'] ?? null) ? 'all' : 'active');
@@ -87,6 +88,7 @@ class TicketController extends Controller
             ->when($f['from'] ?? null, fn ($x, $d) => $x->where('created_at', '>=', $d.' 00:00:00'))
             ->when($f['to'] ?? null, fn ($x, $d) => $x->where('created_at', '<=', $d.' 23:59:59'))
             ->when($f['handled_by'] ?? null, fn ($x, $u) => $x->handledBy($u))
+            ->when($f['tag'] ?? null, fn ($x, $tag) => $x->where('tags', 'like', '%'.json_encode($tag).'%'))
             ->orderByRaw(in_array($view, ['done', 'all'], true) ? 'coalesce(last_activity_at, created_at) desc' : $this->urgency())
             ->paginate(25)->withQueryString();
 
@@ -164,6 +166,15 @@ class TicketController extends Controller
         $ticket->addNote($data['body'], $request->user(), $data['priority'], $data['category'], $data['action']);
 
         return redirect(route('ranger.tickets.show', $ticket).'#notes')->with('status', 'Note added (it\'s on the customer\'s account notes too)');
+    }
+
+    /** Add the description an older picture came in without (needed before it is shown) */
+    public function describeAttachment(Request $request, SupportTicket $ticket, SupportTicketAttachment $attachment): RedirectResponse
+    {
+        abort_unless($attachment->support_ticket_id === $ticket->id && $attachment->isImage(), 404);
+        $attachment->update(['description' => $request->validate(['description' => ['required', 'string', 'max:300']])['description']]);
+
+        return back()->with('status', 'Description saved.');
     }
 
     /** One attachment: who sent it, when, on which message, with a preview for images, PDFs and text. */

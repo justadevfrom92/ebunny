@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\AdminNotification;
+use App\Support\OnCall;
 use Illuminate\Support\Facades\DB;
 use PDO;
 use Throwable;
@@ -44,7 +45,7 @@ class BackupCommand extends TrackedCommand
             $copy = null;
         } catch (Throwable $e) {
             is_file($file) && @unlink($file);
-            AdminNotification::notify(AdminNotification::appUsers('sheriff'), 'backup', 'Database backup failed', $e->getMessage(), route('sheriff.jobs.index'));
+            OnCall::alert(AdminNotification::appUsers('sheriff'), 'backup', 'Database backup failed', $e->getMessage(), route('sheriff.jobs.index'));
 
             return ['Failed', 'Backup failed: '.$e->getMessage()];
         }

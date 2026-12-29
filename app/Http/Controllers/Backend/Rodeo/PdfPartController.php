@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\PdfPart;
 use App\Models\PdfTemplate;
+use App\Rules\ImagesDescribed;
 use App\Support\PdfTemplateRenderer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ class PdfPartController extends Controller
             'kind' => [$part ? 'nullable' : 'required', Rule::in(array_keys(PdfPart::KINDS))],
             'name' => ['required', 'string', 'max:100', Rule::unique('pdf_parts')->where('kind', $kind)->ignore($part)],
             'title' => ['nullable', 'string', 'max:120'], 'subtitle' => ['nullable', 'string', 'max:160'],
-            'color' => ['nullable', Rule::in(array_keys(PdfPart::COLORS))], 'body' => ['nullable', 'string', 'max:600'],
+            'color' => ['nullable', Rule::in(array_keys(PdfPart::COLORS))], 'body' => ['nullable', 'string', 'max:600', new ImagesDescribed],
             'is_default' => ['nullable', 'boolean'],
         ]);
         $part = DB::transaction(function () use ($data, $part, $kind) {

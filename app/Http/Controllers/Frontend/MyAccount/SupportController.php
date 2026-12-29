@@ -12,6 +12,7 @@ use App\Models\SupportTicketAttachment;
 use App\Models\SupportTicketMessage;
 use App\Models\User;
 use App\Services\AccountActions;
+use App\Support\ImageUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -84,7 +85,8 @@ class SupportController extends Controller
     {
         $c = $this->c($request);
         $data = $request->validate(['topic' => ['required', Rule::in(array_keys(SupportTicket::TOPICS))], 'subject' => ['required', 'string', 'max:200'], 'body' => ['required', 'string', 'max:5000'],
-            'attachments' => SupportTicketAttachment::RULES, 'attachments.*' => SupportTicketAttachment::FILE_RULES]);
+            'attachments' => SupportTicketAttachment::RULES, 'attachments.*' => SupportTicketAttachment::FILE_RULES, 'image_description' => ImageUpload::RULES]);
+        ImageUpload::description($request, 'attachments');
         // Already an open ticket on this topic from the last 48 hours: point them to it first (they can still open a new one)
         if (! $request->boolean('new_anyway') && ($open = SupportTicket::openTwin($c, $data['topic']))) {
             return back()->withInput()->with('twin', $open->id);
@@ -119,7 +121,8 @@ class SupportController extends Controller
     {
         $t = $this->mine($request, $ticket);
         abort_if($t->status === 'closed', 403, 'This ticket is closed. Open a new one.');
-        $data = $request->validate(['body' => ['required', 'string', 'max:5000'], 'attachments' => SupportTicketAttachment::RULES, 'attachments.*' => SupportTicketAttachment::FILE_RULES]);
+        $data = $request->validate(['body' => ['required', 'string', 'max:5000'], 'attachments' => SupportTicketAttachment::RULES, 'attachments.*' => SupportTicketAttachment::FILE_RULES, 'image_description' => ImageUpload::RULES]);
+        ImageUpload::description($request, 'attachments');
         $this->attach($request, $t->post('customer', $data['body']));
         // Whoever has the ticket, and anyone who joined it, hears that the customer wrote back
         AdminNotification::notify(User::whereIn('id', array_filter([$t->assigned_to, ...$t->watchers()->pluck('users.id')]))->get(), 'ticket_reply',
@@ -131,8 +134,9 @@ class SupportController extends Controller
     /** Files sent with a message. */
     private function attach(Request $request, SupportTicketMessage $m): void
     {
+        $desc = ImageUpload::description($request, 'attachments');
         foreach ($request->file('attachments', []) as $file) {
-            SupportTicketAttachment::store($m, $file, null, true);
+            SupportTicketAttachment::store($m, $file, null, true, ImageUpload::isImage($file) ? $desc : null);
         }
     }
 

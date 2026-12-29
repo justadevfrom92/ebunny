@@ -55,7 +55,8 @@ class SiteContent
         }, $html);
 
         // Codes this site doesn't support (e.g. old checkout codes) are left out rather than shown
-        return $depth === 0 ? preg_replace('/\[\[[a-z_]+(\|[^\]]*)?\]\]/', '', $out) : $out;
+        // and an image with no description is never shown (see ImageText)
+        return $depth === 0 ? ImageText::clean(preg_replace('/\[\[[a-z_]+(\|[^\]]*)?\]\]/', '', $out)) : $out;
     }
 
     /**
