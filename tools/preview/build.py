@@ -83,6 +83,10 @@ echo json_encode(['roles' => $roles, 'customers' => $cust]);
 # Friends & Family accounts, the actions a Lead approves on them, and the sample Lead Approvals
 FF = tinker(r"""echo json_encode(['accounts' => App\Models\Customer::whereHas('flags', fn ($q) => $q->where('flag', 'VIP - Friends & Family'))->orderBy('id')->pluck('account'),
   'actions' => config('corral.flag_locks.VIP - Friends & Family.actions'), 'approvals' => App\Models\LeadApproval::orderBy('id')->pluck('id'), 'lead_roles' => config('corral.lead_roles')]);""")
+# Shop items for the preview's cart (it remembers what you add and draws the cart and checkout from it)
+shop = tinker(r"""echo json_encode(['tax' => App\Services\Cart::TAX, 'items' => App\Http\Controllers\Frontend\ShopController::products()->map(fn ($p) => ['sku' => $p['sku'], 'name' => $p['name'], 'slug' => $p['slug'],
+    'price' => (float) $p['price'], 'stars' => (int) $p['stars'], 'stock' => (bool) $p['stock'], 'cat' => $p['cat'], 'monthly' => isset(App\Services\Cart::PROTECTION[$p['sku']]),
+    'icon' => view('frontend.shop._icon', ['icon' => $p['icon']])->render()])->keyBy('sku')]);""")
 order_page = tinker(r"""echo json_encode('/myaccount/orders/'.(App\Models\ShopOrder::whereHas('customer', fn ($q) => $q->where('account', '1219000000'))->value('number') ?? App\Models\ShopOrder::value('number')));""")
 
 # ---------- crawl ----------
@@ -228,6 +232,12 @@ for i, cu in enumerate(people['customers']):
         cu['skip'] = True
         continue
     if i == 0:
+        # Checkout needs something in the cart to open; the preview redraws its items from what you added
+        c.post('/shop/cart', {'sku': next(s for s, p in shop['items'].items() if p['stock'] and not p['monthly'])})
+        st, ct, b, _ = c.get('/myaccount/checkout')
+        if st == 200 and 'text/html' in ct and _.startswith('/myaccount/checkout'):
+            pages['/myaccount/checkout'] = b.decode('utf-8', 'replace')
+            order.insert(0, '/myaccount/checkout')   # first, so it stays when the preview is trimmed for size
         crawl(c, ['/myaccount/dashboard', '/myaccount'], '/myaccount', 140)
         st, ct, b, _ = c.get(order_page)
         if st == 200:
@@ -313,6 +323,7 @@ A = {
     '@@COMPONENTS@@': json.load(open(os.path.join(HERE, 'components.json')))['@@COMPONENTS@@'],
     '@@PVJ@@': json.dumps({k: v.replace(B, O) for k, v in json_ends.items()}),
     '@@ORDERPAGE@@': json.dumps(order_page),
+    '@@SHOP@@': json.dumps(shop, ensure_ascii=False),
 }
 A = {k: brand(v.replace(B, O)) for k, v in A.items()}
 

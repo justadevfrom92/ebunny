@@ -7,16 +7,35 @@ function __pvKey(u) { try { var x = new URL(u, __O + __PV.page); return x.origin
 function __pvGo(k) { if (k) parent.postMessage({ go: k }, '*'); }
 function __pvToast(m) { parent.postMessage({ toast: m }, '*'); }
 var __PVJ = @@PVJ@@;
+// Shop cart for this preview tab: remembers each item and quantity (the live site keeps it in the Laravel session)
+var __SHOP = @@SHOP@@;
+function __pvCartGet() { try { return parent.__pvCartItems || {}; } catch (e) { return {}; } }
+function __pvCartPut(c) { try { parent.__pvCartItems = c; } catch (e) {} }
+function __pvCartCount() { var c = __pvCartGet(), n = 0; for (var k in c) n += c[k]; return n; }
+function __pvCartSet(sku, qty) { var c = __pvCartGet(), p = __SHOP.items[sku]; if (!p) return; var max = p.monthly ? 1 : 10; if (qty <= 0) delete c[sku]; else c[sku] = Math.min(max, qty); __pvCartPut(c); }
+function __pvMoney(v) { return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function __pvEsc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+function __pvCartSummary() {
+  var c = __pvCartGet(), lines = [], sub = 0, monthly = 0, stars = 0, count = 0;
+  Object.keys(c).forEach(function (sku) { var p = __SHOP.items[sku]; if (!p) return; var q = c[sku], line = Math.round((p.monthly ? p.price / 12 : p.price * q) * 100) / 100;
+    lines.push({ p: p, qty: q, line: line }); if (p.monthly) monthly += line; else sub += line; stars += p.stars * q; count += q; });
+  sub = Math.round(sub * 100) / 100; var tax = Math.round(sub * __SHOP.tax * 100) / 100;
+  return { lines: lines, subtotal: sub, tax: tax, total: Math.round((sub + tax) * 100) / 100, monthly: Math.round(monthly * 100) / 100, stars: stars, count: count };
+}
 var __fetch = window.fetch;
 window.fetch = function (u) {
   u = String(u);
   var J = function (o, st) { return Promise.resolve(new Response(JSON.stringify(o), { status: st || 200, headers: { 'Content-Type': 'application/json' } })); };
-  if (/site\/session/.test(u)) { var signedIn = /^\/myaccount(?!\/(login|create-account|forgot|reset|quickpay))/.test(__PV.page); var pc = null; try { pc = parent.__pvConsent || null; } catch (e) {} return J({ csrf: 'preview', user: null, customer: signedIn ? { name: 'Avery' } : null, consent: pc, cart: (function () { try { return parent.__pvCart || 0; } catch (e) { return 0; } })() }); }
+  if (/site\/session/.test(u)) { var signedIn = /^\/myaccount(?!\/(login|create-account|forgot|reset|quickpay))/.test(__PV.page); var pc = null; try { pc = parent.__pvConsent || null; } catch (e) {} return J({ csrf: 'preview', user: null, customer: signedIn ? { name: 'Avery' } : null, consent: pc, cart: __pvCartCount() }); }
   // Cookie banner: remembered for this preview tab (the live site stores it in Laravel)
   if (/site\/consent/.test(u)) { var body = {}; try { body = JSON.parse(arguments[1].body); } catch (e) {} var c = { choice: body.choice, analytics: body.choice === 'all' || (body.choice === 'custom' && !!body.analytics), marketing: body.choice === 'all' || (body.choice === 'custom' && !!body.marketing) }; try { parent.__pvConsent = c; } catch (e) {} return J({ consent: c }); }
   if (/site\/ping/.test(u)) return J({ ok: true });
   // Shop cart: Add to Cart counts up for this preview tab (the live site keeps the cart in Laravel)
-  if (/\/shop\/cart$/.test(u.split('?')[0])) { var n = 0; try { n = parent.__pvCart = (parent.__pvCart || 0) + 1; } catch (e) {} return J({ count: n, message: 'Added to your cart (preview).' }); }
+  if (/\/shop\/cart$/.test(u.split('?')[0])) { var add = {}; try { add = JSON.parse(arguments[1].body); } catch (e) {} var item = __SHOP.items[String(add.sku || '').toUpperCase()];
+    if (!item) return J({ message: 'That item is not in the shop.' }, 422);
+    if (!item.stock) return J({ message: 'That item is out of stock.' }, 422);
+    __pvCartSet(item.sku, (__pvCartGet()[item.sku] || 0) + Math.max(1, parseInt(add.qty, 10) || 1));
+    return J({ count: __pvCartCount(), message: item.name + ' added to your cart.' }); }
   // My Account chat bubble: a canned answer, since the bot needs the live server
   if (/\/myaccount\/chat/.test(u)) { var said = ''; try { said = JSON.parse(arguments[1].body).message || ''; } catch (e) {} var greet = [{ from: 'bot', name: 'Assistant', text: 'Hi Avery, how can I help today?' }];
     if (/\/person$/.test(u)) return J({ status: 'waiting', messages: greet.concat([{ from: 'bot', name: 'Assistant', text: 'I am getting a person for you now. (Preview: on the live site this appears in Deputy → Conversations → Needs a Person.)' }]) });
@@ -30,6 +49,37 @@ window.fetch = function (u) {
   if (/\/test\/recipients$/.test(pk)) return Promise.resolve(new Response('{"error":"Check Recipients needs the live server; this preview is a snapshot."}', { status: 422, headers: { 'Content-Type': 'application/json' } }));
   return __fetch.apply(this, arguments);
 };
+document.addEventListener('DOMContentLoaded', function () {
+  var page = __PV.page.split('?')[0], s = __pvCartSummary();
+  var bar = document.getElementById('shop-cart'), msg = document.getElementById('shop-cart-msg');
+  if (bar && msg) { bar.hidden = !s.count; msg.innerHTML = 'Cart: <b id="shop-cart-n">' + s.count + '</b> ' + (s.count === 1 ? 'item' : 'items'); }
+  var totals = function (button) {
+    return '<aside class="co-card cart-sum"><h2>Order summary</h2><dl><dt>Items (' + s.count + ')</dt><dd>' + __pvMoney(s.subtotal) + '</dd><dt>Shipping</dt><dd>Free</dd>'
+      + '<dt>Sales tax (' + +(__SHOP.tax * 100).toFixed(2) + '%)</dt><dd>' + __pvMoney(s.tax) + '</dd><dt class="cart-total">Due today</dt><dd class="cart-total">' + __pvMoney(s.total) + '</dd>'
+      + (s.monthly > 0 ? '<dt>Added to your electricity bill</dt><dd>' + __pvMoney(s.monthly) + '/mo</dd>' : '') + (s.stars > 0 ? '<dt>Rewards stars you\'ll earn</dt><dd class="shop-earn">' + s.stars.toLocaleString() + ' ★</dd>' : '') + '</dl>'
+      + (button ? '<a class="btn btn-block" href="/myaccount/checkout">Checkout</a><p class="cart-note">Checkout is in My Account: sign in or create an account first.</p>' : '') + '</aside>';
+  };
+  var price = function (l) { return l.p.monthly ? __pvMoney(l.line) + '/mo' : (l.line > 0 ? __pvMoney(l.line) : 'Free'); };
+  if (page === '/shop/cart') {
+    var wrap = document.querySelector('section.shop .wrap'); if (!wrap) return;
+    if (!s.lines.length) { wrap.innerHTML = '<div class="co-card" style="text-align:center"><h2>Your cart is empty</h2><p>Smart thermostats, EV chargers, protection plans and more.</p><a class="btn" href="/shop">Go to the Shop</a></div>'; return; }
+    wrap.innerHTML = '<div class="cart-grid"><div class="co-card"><div class="cart-list"><table class="price-table cart-table"><thead><tr><th>Item</th><th class="num">Price</th><th>Qty</th><th class="num">Total</th><th><span class="sr-only">Remove</span></th></tr></thead><tbody>'
+      + s.lines.map(function (l) { var p = l.p;
+        return '<tr><td><div class="cart-item"><span class="cart-thumb shop-img shop-cat-' + __pvEsc(p.cat) + '">' + p.icon + '</span><span><a href="/shop/' + __pvEsc(p.slug) + '"><b>' + __pvEsc(p.name) + '</b></a><br><small>' + __pvEsc(p.sku) + (p.stars ? ' · earns ' + (p.stars * l.qty).toLocaleString() + ' ★' : '') + '</small></span></div></td>'
+          + '<td class="num" data-label="Price">' + (p.monthly ? __pvMoney(l.line) + '/mo<br><small>on your bill</small>' : (p.price > 0 ? __pvMoney(p.price) : 'Free')) + '</td>'
+          + '<td data-label="Qty">' + (p.monthly ? '1' : '<form method="post" action="/shop/cart/' + p.sku + '" class="cart-qty"><input type="hidden" name="_method" value="patch"><label class="sr-only" for="q-' + p.sku + '">Quantity</label><input id="q-' + p.sku + '" name="qty" type="number" min="0" max="10" value="' + l.qty + '" inputmode="numeric" onchange="this.form.requestSubmit()"> <button class="link-btn">Update</button></form>') + '</td>'
+          + '<td class="num" data-label="Total"><b>' + price(l) + '</b></td><td class="cart-rm"><form method="post" action="/shop/cart/' + p.sku + '"><input type="hidden" name="_method" value="delete"><button class="link-btn" aria-label="Remove ' + __pvEsc(p.name) + '">Remove</button></form></td></tr>'; }).join('')
+      + '</tbody></table></div><p style="margin-top:14px"><a href="/shop">‹ Keep shopping</a></p></div>' + totals(true) + '</div>';
+  }
+  if (page === '/myaccount/checkout') {
+    if (!s.lines.length) { __pvToast('Your cart is empty. Add something from the Shop first.'); __pvGo('/shop/cart'); return; }
+    var body = document.querySelector('.pay-form .co-card .price-table tbody');
+    if (body) body.innerHTML = s.lines.map(function (l) { return '<tr><td>' + __pvEsc(l.p.name) + '<br><small>' + (l.p.monthly ? 'Protection plan · added to your bill' : 'Qty ' + l.qty) + '</small></td><td class="num">' + price(l) + '</td></tr>'; }).join('');
+    var sum = document.querySelector('.pay-form aside.cart-sum'); if (sum) sum.outerHTML = totals(false);
+    var bill = document.querySelector('label[for="pm-bill"]'); if (bill) bill.textContent = 'Add ' + __pvMoney(s.total) + ' to my next electricity bill';
+    document.querySelectorAll('.pay-form button.btn-block').forEach(function (b) { if (/Place Order/.test(b.textContent)) b.textContent = 'Place Order · ' + __pvMoney(s.total); });
+  }
+});
 // The admin sidebar keeps its scroll position from page to page (the parent remembers it per app)
 (function () {
   var app = (__PV.page.split('/')[2] || 'home'), saved = __PVSIDE__;
@@ -66,6 +116,11 @@ window.addEventListener('submit', function (e) {
   // Sign-up: each step's form goes on to the next step, as the live site does after saving
   var NEXT = { '/checkout/address': '/checkout/plan', '/checkout/plan': '/checkout/about', '/checkout/about': '/checkout/review', '/checkout/review': '/checkout/accepted', '/myaccount/checkout': @@ORDERPAGE@@ };
   var nk = k.split('?')[0];
+  var cartRow = nk.match(/^\/shop\/cart\/([A-Za-z0-9-]+)$/);
+  if (method === 'post' && cartRow) { var fd = new FormData(f), sku = cartRow[1].toUpperCase();
+    if (fd.get('_method') === 'delete') { __pvCartSet(sku, 0); __pvToast('Removed from your cart.'); } else { __pvCartSet(sku, parseInt(fd.get('qty'), 10) || 0); __pvToast('Cart updated.'); }
+    __pvGo('/shop/cart'); return; }
+  if (method === 'post' && nk === '/myaccount/checkout') __pvCartPut({});
   if (method === 'post' && NEXT[nk]) { __pvGo(NEXT[nk]); return; }
   // Lead Approvals: asking goes to the list of your requests; a Lead's approve or deny goes back to the list
   if (method === 'post' && /\/(actions\/[^/]+\/request|request-delete)$/.test(nk)) { __pvToast('Sent to a Lead for approval. (Preview: not saved; the samples below show how it looks.)'); __pvGo('/admin/corral/lead-approvals'); return; }
