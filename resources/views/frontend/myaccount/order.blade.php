@@ -22,7 +22,7 @@
     <aside class="msg-side">
       <section class="co-card"><h3>Summary</h3>
         <dl class="msg-dl"><dt>Order</dt><dd>{{ $o->number }}</dd><dt>Status</dt><dd>{{ $o->status }}</dd>
-          <dt>Items</dt><dd>${{ number_format($o->subtotal, 2) }}</dd>@foreach ($o->bundles ?? [] as $b)<dt>{{ $b['name'] }}</dt><dd>−${{ number_format($b['savings'], 2) }}</dd>@endforeach<dt>Tax</dt><dd>${{ number_format($o->tax, 2) }}</dd><dt>Shipping</dt><dd>Free</dd>
+          <dt>Items</dt><dd>${{ number_format($o->subtotal, 2) }}</dd>@foreach ($o->bundles ?? [] as $b)<dt>{{ $b['name'] }}</dt><dd>−${{ number_format($b['savings'], 2) }}</dd>@endforeach @if ($o->promo_code)<dt>Promo {{ $o->promo_code }}</dt><dd>−${{ number_format($o->promo_discount, 2) }}</dd>@endif<dt>Tax</dt><dd>${{ number_format($o->tax, 2) }}</dd><dt>Shipping</dt><dd>Free</dd>
           <dt>Total</dt><dd><b>${{ number_format($o->total, 2) }}</b></dd>@if ($o->monthly > 0)<dt>On your bill</dt><dd>${{ number_format($o->monthly, 2) }}/mo</dd>@endif
           @if ($o->stars)<dt>Stars</dt><dd>{{ number_format($o->stars) }} ★</dd>@endif</dl>
         <p><a class="btn btn-outline btn-block" href="{{ route('myaccount.order.invoice', $o) }}" target="_blank" rel="noopener">Invoice (PDF)</a></p>

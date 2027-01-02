@@ -12,6 +12,7 @@ use App\Models\EmailTemplate;
 use App\Models\Market;
 use App\Models\MarketingChannel;
 use App\Models\PromoCode;
+use App\Models\ShopOrder;
 use App\Models\Survey;
 use App\Models\SurveyResponse;
 use App\Rules\ImagesDescribed;
@@ -93,7 +94,7 @@ class MarketingController extends Controller
 
         return view('backend.rodeo.campaign', ['campaign' => $campaign, 'templates' => EmailTemplate::with('category')->orderBy('name')->get(),
             'markets' => Market::orderBy('short')->get(), 'channels' => MarketingChannel::where('active', true)->orderBy('msid')->get(),
-            'promos' => PromoCode::orderBy('code')->get()->filter->isLive(), 'ready' => self::ready($campaign->channel),
+            'promos' => PromoCode::where('applies_to', 'signup')->orderBy('code')->get()->filter->isLive(), 'ready' => self::ready($campaign->channel),
             'count' => $campaign->exists ? $campaign->audienceQuery()->count() : null, 'excluded' => $campaign->exists ? $campaign->exclusions() : null,
             'preview' => $campaign->exists && $sample ? ($campaign->channel === 'Email' ? $campaign->template?->render($sample) : $campaign->textFor($sample)) : null, 'sample' => $sample]);
     }
@@ -241,7 +242,8 @@ class MarketingController extends Controller
         $orders = Customer::selectRaw('msid, count(*) as n, max(created_at) as last_at')->groupBy('msid')->get()->keyBy('msid');
 
         return view('backend.rodeo.channels', ['channels' => MarketingChannel::orderBy('msid')->get(), 'orders' => $orders,
-            'promos' => PromoCode::orderByDesc('active')->orderBy('code')->get(), 'promoUses' => Customer::whereNotNull('promo_code')->selectRaw('upper(promo_code) as code, count(*) as n')->groupBy('code')->pluck('n', 'code'),
+            'promos' => PromoCode::orderByDesc('active')->orderBy('code')->get(), 'promoUses' => Customer::whereNotNull('promo_code')->selectRaw('upper(promo_code) as code, count(*) as n')->groupBy('code')->pluck('n', 'code')
+                ->union(ShopOrder::whereNotNull('promo_code')->where('status', '!=', 'Canceled')->selectRaw('upper(promo_code) as code, count(*) as n')->groupBy('code')->pluck('n', 'code')),
             'repeats' => PromoRepeats::groups()]);
     }
 
@@ -268,11 +270,21 @@ class MarketingController extends Controller
     public function savePromo(Request $request): RedirectResponse
     {
         $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
+        // Kept as it was when not sent (a sign-up code unless it's already a Shop code)
+        $request->mergeIfMissing(['applies_to' => PromoCode::lookup($request->input('code'))?->applies_to ?? 'signup']);
         $data = $request->validate(['code' => ['required', 'regex:/^[A-Z0-9_-]{3,30}$/'], 'description' => ['required', 'string', 'max:150'], 'credit' => ['required', 'numeric', 'min:0', 'max:1000'],
+            'applies_to' => ['required', Rule::in(['signup', 'shop'])], 'percent_off' => ['nullable', 'numeric', 'min:1', 'max:100', 'prohibited_unless:applies_to,shop'],
             'starts_on' => ['nullable', 'date'], 'ends_on' => ['nullable', 'date', 'after_or_equal:starts_on'], 'active' => ['boolean'],
             'max_uses' => ['nullable', 'integer', 'min:1', 'max:1000000'], 'new_customers_only' => ['boolean']]);
+        if ($data['applies_to'] === 'shop' && empty($data['percent_off']) && (float) $data['credit'] <= 0) {
+            return back()->withInput()->withErrors(['credit' => 'Give a Shop code a dollar amount or a percent off.']);
+        }
+        if (! empty($data['percent_off']) && (float) $data['credit'] > 0) {
+            return back()->withInput()->withErrors(['percent_off' => 'Use a dollar amount or a percent off, not both.']);
+        }
+        $data['percent_off'] = $data['percent_off'] ?? null;
         PromoCode::updateOrCreate(['code' => $data['code']], ['active' => $request->boolean('active', true), 'new_customers_only' => $request->boolean('new_customers_only'), 'max_uses' => $data['max_uses'] ?? null] + $data);
 
-        return redirect()->route('caboose.channels')->with('status', 'Promo code '.$data['code'].' saved. Website links use ?promo='.$data['code']);
+        return redirect()->route('caboose.channels')->with('status', 'Promo code '.$data['code'].' saved.'.($data['applies_to'] === 'shop' ? ' Customers enter it on the Shop checkout page.' : ' Website links use ?promo='.$data['code']));
     }
 }

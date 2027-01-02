@@ -9,14 +9,14 @@
         $owner = $t->assigned_to === $me->id;
         $joined = $t->watchers->contains('id', $me->id);
         $canWork = ! $t->assigned_to || $owner || $joined || $manager;
-        // A Lead's lock: only they can reply until they unlock it
+        // A Lead's ticket lock: only they reply to the customer until it's unlocked
         $lockedByOther = $t->locked_by && $t->locked_by !== $me->id;
         $canLock = ($me->isLead() || $manager) && ! $t->isDone() && (! $t->locked_by || ! $lockedByOther || $me->isLead());
         [$sLabel, $sTone] = \App\Models\SupportTicket::STATUSES[$t->status];
         $team = fn ($uid) => isset($agentOf[$uid]) ? \App\Models\RangerAgent::TEAMS[$agentOf[$uid]->team] : null;
         $actions = '';
         if ($canLock) {
-            $actions .= '<form method="post" action="'.route('ranger.tickets.lock', $t).'" class="inline">'.csrf_field().'<button class="btn ghost">'.($t->locked_by ? 'Unlock Replies' : 'Lock Replies').'</button></form>';
+            $actions .= '<form method="post" action="'.route('ranger.tickets.lock', $t).'" class="inline">'.csrf_field().'<button class="btn ghost">'.($t->locked_by ? 'Unlock Ticket' : 'Lock Ticket').'</button></form>';
         }
         if ($manager && ! $owner) {
             $actions .= '<form method="post" action="'.route('ranger.tickets.take-over', $t).'" class="inline" data-confirm="Take over '.$t->number().'?|It becomes yours'.($t->assignee ? '; '.e($t->assignee->name).' stays on it as a watcher' : '').'.|Take Over">'.csrf_field().'<button class="btn cyan">Take Over</button></form>';
@@ -102,7 +102,7 @@
             </div>
 
             @if ($t->locked_by)
-                <div class="alert {{ $lockedByOther ? 'bad' : 'info' }}" id="ticket-lock"><b>Replies locked by {{ $t->locker?->name ?? 'a Lead' }}</b> on {{ $t->locked_at?->format('n/j/Y g:i A') }}. {{ $lockedByOther ? 'Only they can reply to the customer. Notes still work.' : 'Only you can reply until you unlock it.' }}</div>
+                <div class="alert {{ $lockedByOther ? 'bad' : 'info' }}" id="ticket-lock"><b>Ticket locked by {{ $t->locker?->name ?? 'a Lead' }}</b> on {{ $t->locked_at?->format('n/j/Y g:i A') }}. {{ $lockedByOther ? 'They are the one replying to the customer. Notes still work.' : 'You are the one replying to the customer.' }}</div>
             @endif
             @if ($canWork && ! $lockedByOther)
                 <form method="post" action="{{ route('ranger.tickets.reply', $t) }}" class="panel rt-reply">@csrf

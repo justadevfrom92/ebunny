@@ -13,6 +13,8 @@ function __pvCartGet() { try { return parent.__pvCartItems || {}; } catch (e) { 
 function __pvCartPut(c) { try { parent.__pvCartItems = c; } catch (e) {} }
 function __pvCartCount() { var c = __pvCartGet(), n = 0; for (var k in c) n += c[k]; return n; }
 function __pvCartSet(sku, qty) { var c = __pvCartGet(), p = __SHOP.items[sku]; if (!p) return 0; var max = Math.min(p.monthly ? 1 : 10, p.limit || 99); if (qty <= 0) delete c[sku]; else c[sku] = Math.min(max, qty); __pvCartPut(c); return c[sku] || 0; }
+function __pvPromoGet() { try { return parent.__pvPromo || null; } catch (e) { return null; } }
+function __pvPromoPut(c) { try { parent.__pvPromo = c; } catch (e) {} }
 function __pvSavedGet() { try { return parent.__pvSaved || []; } catch (e) { return []; } }
 function __pvSavedPut(a) { try { parent.__pvSaved = a; } catch (e) {} }
 function __pvMoney(v) { return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -26,8 +28,11 @@ function __pvCartSummary() {
   var left = {}, bundles = [], disc = 0; Object.keys(c).forEach(function (k) { left[k] = c[k]; });
   (__SHOP.bundles || []).forEach(function (b) { var t = Math.min.apply(null, b.skus.map(function (k) { return left[k] || 0; })); if (t < 1) return;
     b.skus.forEach(function (k) { left[k] -= t; }); bundles.push({ name: b.name, times: t, savings: Math.round(b.savings * t * 100) / 100 }); disc += b.savings * t; });
-  disc = Math.min(sub, Math.round(disc * 100) / 100); var tax = Math.round((sub - disc) * __SHOP.tax * 100) / 100;
-  return { lines: lines, subtotal: sub, discount: disc, bundles: bundles, tax: tax, total: Math.round((sub - disc + tax) * 100) / 100, monthly: Math.round(monthly * 100) / 100, stars: stars, count: count };
+  disc = Math.min(sub, Math.round(disc * 100) / 100);
+  // A Shop promo code entered on the checkout page comes off what's left after bundle savings
+  var pc = __pvPromoGet(), pd = (__SHOP.promos || {})[pc], off = 0; if (pc && pd && !pd.why) { var left = sub - disc; off = Math.round(Math.max(0, Math.min(left, pd.pct ? left * pd.pct / 100 : pd.amt)) * 100) / 100; } else pc = null;
+  var tax = Math.round((sub - disc - off) * __SHOP.tax * 100) / 100;
+  return { lines: lines, subtotal: sub, discount: disc, bundles: bundles, promo: pc ? { code: pc, label: pd.label, amount: off } : null, tax: tax, total: Math.round((sub - disc - off + tax) * 100) / 100, monthly: Math.round(monthly * 100) / 100, stars: stars, count: count };
 }
 var __fetch = window.fetch;
 window.fetch = function (u) {
@@ -64,7 +69,8 @@ document.addEventListener('DOMContentLoaded', function () {
   if (bar && msg) { bar.hidden = !s.count; msg.innerHTML = 'Cart: <b id="shop-cart-n">' + s.count + '</b> ' + (s.count === 1 ? 'item' : 'items'); }
   var totals = function (button) {
     return '<aside class="co-card cart-sum"><h2>Order summary</h2><dl><dt>Items (' + s.count + ')</dt><dd>' + __pvMoney(s.subtotal) + '</dd>'
-      + s.bundles.map(function (b) { return '<dt class="cart-save">' + __pvEsc(b.name) + (b.times > 1 ? ' ×' + b.times : '') + '</dt><dd class="cart-save">−' + __pvMoney(b.savings) + '</dd>'; }).join('') + '<dt>Shipping</dt><dd>Free</dd>'
+      + s.bundles.map(function (b) { return '<dt class="cart-save">' + __pvEsc(b.name) + (b.times > 1 ? ' ×' + b.times : '') + '</dt><dd class="cart-save">−' + __pvMoney(b.savings) + '</dd>'; }).join('')
+      + (!button && s.promo ? '<dt class="cart-save">Promo ' + __pvEsc(s.promo.code) + '</dt><dd class="cart-save">−' + __pvMoney(s.promo.amount) + '</dd>' : '') + '<dt>Shipping</dt><dd>Free</dd>'
       + '<dt>Sales tax (' + +(__SHOP.tax * 100).toFixed(2) + '%)</dt><dd>' + __pvMoney(s.tax) + '</dd><dt class="cart-total">Due today</dt><dd class="cart-total">' + __pvMoney(s.total) + '</dd>'
       + (s.monthly > 0 ? '<dt>Added to your electricity bill</dt><dd>' + __pvMoney(s.monthly) + '/mo</dd>' : '') + (s.stars > 0 ? '<dt>Rewards stars you\'ll earn</dt><dd class="shop-earn">' + s.stars.toLocaleString() + ' ★</dd>' : '') + '</dl>'
       + (button ? '<a class="btn btn-block" href="/myaccount/checkout">Checkout</a><p class="cart-note">Checkout is in My Account: sign in or create an account first.</p>' : '') + '</aside>';
@@ -92,6 +98,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var body = document.querySelector('.pay-form .co-card .price-table tbody');
     if (body) body.innerHTML = s.lines.map(function (l) { return '<tr><td>' + __pvEsc(l.p.name) + '<br><small>' + (l.p.monthly ? 'Protection plan · added to your bill' : 'Qty ' + l.qty) + '</small></td><td class="num">' + price(l) + '</td></tr>'; }).join('');
     var sum = document.querySelector('.pay-form aside.cart-sum'); if (sum) sum.outerHTML = totals(false);
+    var pbox = document.querySelector('.pay-form .cart-promo');
+    if (pbox && s.promo) pbox.innerHTML = '<label for="promo-code">Promo code</label><p class="cart-promo-on"><b>' + __pvEsc(s.promo.code) + '</b> · ' + __pvEsc(s.promo.label) + ' <button class="link-btn" formaction="/myaccount/checkout/promo/remove" formnovalidate>Remove</button></p>';
     var bill = document.querySelector('label[for="pm-bill"]'); if (bill) bill.textContent = 'Add ' + __pvMoney(s.total) + ' to my next electricity bill';
     document.querySelectorAll('.pay-form button.btn-block').forEach(function (b) { if (/Place Order/.test(b.textContent)) b.textContent = 'Place Order · ' + __pvMoney(s.total); });
   }
@@ -122,7 +130,7 @@ document.addEventListener('click', function (e) {
 }, true);
 window.addEventListener('submit', function (e) {
   if (e.defaultPrevented) return;
-  var f = e.target, action = f.getAttribute('action') || __PV.page, method = (f.getAttribute('method') || 'get').toLowerCase();
+  var f = e.target, action = (e.submitter && e.submitter.getAttribute('formaction')) || f.getAttribute('action') || __PV.page, method = (f.getAttribute('method') || 'get').toLowerCase();
   e.preventDefault();
   var k = __pvKey(action) || __PV.page;
   var tl = k.match(/\/(admin|myaccount)\/login\/test\/(\d+)$/);
@@ -141,7 +149,12 @@ window.addEventListener('submit', function (e) {
   if (method === 'post' && savedRow) { var sv = savedRow[1].toUpperCase(); __pvSavedPut(__pvSavedGet().filter(function (x) { return x !== sv; }));
     if (savedRow[2]) { __pvCartSet(sv, (__pvCartGet()[sv] || 0) + 1); __pvToast('Moved to your cart.'); } else __pvToast('Removed from Saved for Later.');
     __pvGo('/shop/cart'); return; }
-  if (method === 'post' && nk === '/myaccount/checkout') __pvCartPut({});
+  if (method === 'post' && nk === '/myaccount/checkout/promo') { var code = String((f.elements.promo || {}).value || '').trim().toUpperCase(), pd = (__SHOP.promos || {})[code];
+    if (!code) __pvToast('Enter a promo code.'); else if (!pd) __pvToast(code + ' is not a promo code we have. Check the spelling and try again.'); else if (pd.why) __pvToast(code + ' can\'t be used here: ' + pd.why + '.');
+    else { __pvPromoPut(code); __pvToast('Promo code ' + code + ' applied: ' + pd.label + '.'); }
+    __pvGo('/myaccount/checkout'); return; }
+  if (method === 'post' && nk === '/myaccount/checkout/promo/remove') { __pvPromoPut(null); __pvToast('Promo code removed.'); __pvGo('/myaccount/checkout'); return; }
+  if (method === 'post' && nk === '/myaccount/checkout') { __pvCartPut({}); __pvPromoPut(null); }
   if (method === 'post' && NEXT[nk]) { __pvGo(NEXT[nk]); return; }
   // Lead Approvals: asking goes to the list of your requests; a Lead's approve or deny goes back to the list
   if (method === 'post' && /\/(actions\/[^/]+\/request|request-delete)$/.test(nk)) { __pvToast('Sent to a Lead for approval. (Preview: not saved; the samples below show how it looks.)'); __pvGo('/admin/corral/lead-approvals'); return; }

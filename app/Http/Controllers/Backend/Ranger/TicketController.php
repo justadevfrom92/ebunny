@@ -128,7 +128,7 @@ class TicketController extends Controller
         $this->mayWork($request, $ticket);
         $me = $request->user();
         if ($ticket->locked_by && $ticket->locked_by !== $me->id) {
-            return back()->withInput()->withErrors(['body' => 'Replies are locked by '.($ticket->locker?->name ?? 'a Lead').'. Only they can reply to the customer.']);
+            return back()->withInput()->withErrors(['body' => 'This ticket is locked by '.($ticket->locker?->name ?? 'a Lead').', who is replying to the customer.']);
         }
         // A macro was used: count it, and set the topic it names
         if (! empty($data['macro_id']) && ($macro = TicketMacro::for($me)->find($data['macro_id']))) {
@@ -299,7 +299,7 @@ class TicketController extends Controller
     }
 
     /** The owner, anyone who joined, a manager, or anyone picking up an unassigned ticket. */
-    /** A Lead locks replies so only they can answer the customer (a touchy ticket); they or another Lead unlock it. */
+    /** A Lead locks the ticket so only they answer the customer (a touchy ticket); they or another Lead unlock it. */
     public function lock(Request $request, SupportTicket $ticket): RedirectResponse
     {
         $me = $request->user();
@@ -307,9 +307,9 @@ class TicketController extends Controller
         abort_if($ticket->locked_by && $ticket->locked_by !== $me->id && ! $me->isLead(), 403, 'Only a Lead can unlock someone else\'s lock.');
         $unlock = (bool) $ticket->locked_by;
         $ticket->forceFill($unlock ? ['locked_by' => null, 'locked_at' => null] : ['locked_by' => $me->id, 'locked_at' => now()])->save();
-        $ticket->addNote($unlock ? 'Unlocked replies.' : 'Locked replies: only '.$me->name.' can reply to the customer.', $me);
+        $ticket->addNote($unlock ? 'Unlocked the ticket.' : 'Locked the ticket: '.$me->name.' is replying to the customer.', $me);
 
-        return back()->with('status', $unlock ? 'Replies unlocked. Anyone working the ticket can reply again.' : 'Replies locked. Only you can reply to the customer until you unlock it.');
+        return back()->with('status', $unlock ? 'Ticket unlocked.' : 'Ticket locked. You are the one replying to the customer.');
     }
 
     private function mayWork(Request $request, SupportTicket $ticket): void

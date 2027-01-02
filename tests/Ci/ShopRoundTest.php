@@ -241,14 +241,14 @@ class ShopRoundTest extends TestCase
         $this->assertSame('no', $cb->fresh()->fixed_answer);
     }
 
-    public function test_a_lead_locks_replies_and_unlocks_them(): void
+    public function test_a_lead_locks_a_ticket_and_unlocks_it(): void
     {
         $lead = User::where('active', true)->get()->first(fn ($u) => $u->isLead() && $u->hasPerm('ranger'));
         $this->assertNotNull($lead);
         $t = SupportTicket::whereIn('status', ['open', 'new'])->whereNull('locked_by')->firstOrFail();
         $this->actingAs($lead)->post(route('ranger.tickets.lock', $t))->assertSessionHas('status');
         $this->assertSame($lead->id, $t->fresh()->locked_by);
-        $this->get(route('ranger.tickets.show', $t))->assertOk()->assertSee('Replies locked by '.$lead->name)->assertSee('Unlock Replies');
+        $this->get(route('ranger.tickets.show', $t))->assertOk()->assertSee('Ticket locked by '.$lead->name)->assertSee('Unlock Ticket');
         $this->post(route('ranger.tickets.lock', $t))->assertSessionHas('status');
         $this->assertNull($t->fresh()->locked_by);
     }

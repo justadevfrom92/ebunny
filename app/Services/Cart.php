@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Http\Controllers\Frontend\ShopController;
 use App\Models\Customer;
+use App\Models\PromoCode;
 use App\Models\ShopBundle;
 use App\Models\ShopCart;
 use App\Models\ShopOrder;
@@ -180,9 +181,9 @@ class Cart
     }
 
     /** Cart lines with product details, and the totals: due today (goods + tax) and added to the monthly bill (protection plans). */
-    public function summary(): array
+    public function summary(?PromoCode $promo = null): array
     {
-        return self::summarize($this->items(), $this->owner());
+        return self::summarize($this->items(), $this->owner(), $promo);
     }
 
     /** The saved-for-later products, in the order saved. */
@@ -194,7 +195,7 @@ class Cart
     }
 
     /** The same summary for any [sku => qty] list (Corral places orders for a customer without a cart). */
-    public static function summarize(array $items, ?Customer $for = null): array
+    public static function summarize(array $items, ?Customer $for = null, ?PromoCode $promo = null): array
     {
         $products = ShopController::products()->keyBy('sku');
         $lines = collect($items)->map(function ($qty, $sku) use ($products) {
@@ -210,10 +211,13 @@ class Cart
         $subtotal = round($goods->sum('line'), 2);
         $bundles = self::bundlesFor($lines->pluck('qty', 'sku')->all());
         $discount = min($subtotal, round(collect($bundles)->sum('savings'), 2));
-        $tax = round(($subtotal - $discount) * self::TAX, 2);
+        // A Shop promo code (checkout only) comes off what's left after bundle savings
+        $promoOff = $promo ? $promo->shopDiscount($subtotal - $discount) : 0.0;
+        $tax = round(($subtotal - $discount - $promoOff) * self::TAX, 2);
         $over = $for ? $lines->filter(fn ($l) => ($left = self::remaining($for, $l['sku'])) !== null && $l['qty'] > $left)->map(fn ($l) => self::limitMessage($for, $l['sku']))->values() : collect();
 
-        return ['lines' => $lines, 'subtotal' => $subtotal, 'discount' => $discount, 'bundles' => $bundles, 'tax' => $tax, 'shipping' => 0.0, 'total' => round($subtotal - $discount + $tax, 2),
+        return ['lines' => $lines, 'subtotal' => $subtotal, 'discount' => $discount, 'bundles' => $bundles, 'tax' => $tax, 'shipping' => 0.0, 'total' => round($subtotal - $discount - $promoOff + $tax, 2),
+            'promo' => $promo ? ['code' => $promo->code, 'label' => $promo->offLabel(), 'amount' => $promoOff] : null,
             'monthly' => round($lines->where('monthly', true)->sum('line'), 2), 'stars' => (int) $lines->sum('stars_total'), 'count' => (int) $lines->sum('qty'),
             'unavailable' => $lines->where('stock', false)->values(), 'over_limit' => $over];
     }

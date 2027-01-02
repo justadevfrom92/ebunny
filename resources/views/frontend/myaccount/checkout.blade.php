@@ -40,6 +40,15 @@
     </div>
 
     <div>
+      <div class="co-card cart-promo" id="promo">
+        <label for="promo-code">Promo code</label>
+        @if ($cart['promo'])
+          <p class="cart-promo-on"><b>{{ $cart['promo']['code'] }}</b> · {{ $cart['promo']['label'] }} <button class="link-btn" formaction="{{ route('myaccount.checkout.promo.remove') }}" formnovalidate>Remove</button></p>
+        @else
+          <div class="cart-promo-row"><input id="promo-code" name="promo" value="{{ old('promo') }}" maxlength="30" autocomplete="off" style="text-transform:uppercase"><button class="btn btn-outline" formaction="{{ route('myaccount.checkout.promo') }}" formnovalidate>Apply</button></div>
+        @endif
+        @error('promo')<small class="err">{{ $message }}</small>@enderror
+      </div>
       @include('frontend.shop._totals', ['cart' => $cart])
       <div class="co-card cart-place">
         <label class="check"><input type="checkbox" name="agree" value="1" @checked(old('agree'))> I agree to the order terms: items ship in 2–5 business days and can be returned within 30 days; protection plans can be canceled any time.</label>

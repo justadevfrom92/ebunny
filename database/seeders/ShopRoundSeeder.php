@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Callback;
 use App\Models\Customer;
 use App\Models\Page;
+use App\Models\PromoCode;
 use App\Models\ShopBundle;
 use App\Models\ShopCart;
 use App\Models\ShopOrder;
@@ -22,6 +23,11 @@ class ShopRoundSeeder extends Seeder
 {
     public function run(): void
     {
+        // Shop promo codes (fictional), entered on the Shop checkout page
+        PromoCode::updateOrCreate(['code' => 'SHOP10'], ['description' => '10% off Shop items', 'applies_to' => 'shop', 'percent_off' => 10, 'credit' => 0, 'active' => true, 'ends_on' => today()->addMonths(2)]);
+        PromoCode::updateOrCreate(['code' => 'GADGET15'], ['description' => '$15 off a first Shop order', 'applies_to' => 'shop', 'credit' => 15, 'active' => true, 'new_customers_only' => true, 'max_uses' => 500]);
+        PromoCode::updateOrCreate(['code' => 'SUMMERSHOP'], ['description' => 'Summer Shop sale (ended)', 'applies_to' => 'shop', 'percent_off' => 20, 'credit' => 0, 'active' => true, 'starts_on' => today()->subMonths(6), 'ends_on' => today()->subMonths(3)]);
+
         $sku = fn (string $cat, int $n = 0) => ShopProduct::where('cat', $cat)->where('active', true)->where('stock', true)->orderBy('position')->skip($n)->value('sku');
         $thermo = $sku('thermostats');
         $ev = $sku('ev');

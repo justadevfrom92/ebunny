@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Frontend\MyAccount;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\PaymentMethod;
+use App\Models\PromoCode;
 use App\Models\ShopOrder;
 use App\Services\Cart;
 use App\Services\ShopCheckout;
@@ -35,9 +36,46 @@ class CheckoutController extends Controller
         return PaymentMethod::whereIn('customer_id', array_unique([$c->id, $request->user('customer')->id]))->whereNull('removed_at')->orderByDesc('autopay')->get();
     }
 
+    /** The Shop promo code entered on this checkout, while it can still be used on this account. */
+    private function promo(Request $request, Customer $c): ?PromoCode
+    {
+        $promo = PromoCode::lookup($request->session()->get('shop_promo'));
+        if ($promo && $promo->whyNotShop($c)) {
+            $request->session()->forget('shop_promo');
+
+            return null;
+        }
+
+        return $promo;
+    }
+
+    /** Apply a promo code on the checkout page. */
+    public function applyPromo(Request $request): RedirectResponse
+    {
+        $request->validate(['promo' => ['required', 'string', 'max:30']], ['promo.required' => 'Enter a promo code.']);
+        $code = strtoupper(trim((string) $request->input('promo')));
+        $promo = PromoCode::lookup($code);
+        if (! $promo) {
+            return back()->withInput()->withErrors(['promo' => $code.' is not a promo code we have. Check the spelling and try again.']);
+        }
+        if ($why = $promo->whyNotShop($this->c($request))) {
+            return back()->withInput()->withErrors(['promo' => $promo->code.' can\'t be used here: '.$why.'.']);
+        }
+        $request->session()->put('shop_promo', $promo->code);
+
+        return back()->withInput($request->except('promo', '_token'))->with('status', 'Promo code '.$promo->code.' applied: '.$promo->offLabel().'.');
+    }
+
+    public function removePromo(Request $request): RedirectResponse
+    {
+        $request->session()->forget('shop_promo');
+
+        return back()->withInput($request->except('promo', '_token'))->with('status', 'Promo code removed.');
+    }
+
     public function form(Request $request, Cart $cart): View|RedirectResponse
     {
-        $summary = $cart->summary();
+        $summary = $cart->summary($this->promo($request, $this->c($request)));
         if ($summary['lines']->isEmpty()) {
             return redirect()->route('shop.cart')->with('status', 'Your cart is empty. Add something from the Shop first.');
         }
@@ -48,7 +86,12 @@ class CheckoutController extends Controller
 
     public function place(Request $request, Cart $cart): RedirectResponse
     {
-        $summary = $cart->summary();
+        $hadPromo = $request->session()->get('shop_promo');
+        $promo = $this->promo($request, $this->c($request));
+        if ($hadPromo && ! $promo) {
+            return back()->withInput()->withErrors(['promo' => 'Promo code '.$hadPromo.' came off your order because it can no longer be used. Check your total and place the order again.']);
+        }
+        $summary = $cart->summary($promo);
         abort_if($summary['lines']->isEmpty(), 422, 'Your cart is empty.');
         if ($summary['unavailable']->isNotEmpty()) {
             return back()->withErrors(['cart' => $summary['unavailable']->pluck('name')->implode(', ').' went out of stock. Remove it from your cart to continue.']);
@@ -69,6 +112,7 @@ class CheckoutController extends Controller
 
         $order = ShopCheckout::place($c, $summary, ['pay_with' => $data['pay_with'], 'method' => $data['method'] ?? null, 'ship_to' => ShopCheckout::shipTo($c, $data)]);
         $cart->clear();
+        $request->session()->forget('shop_promo');
 
         return redirect()->route('myaccount.order', $order)->with('status', 'Thanks! Order '.$order->number.' is placed.');
     }

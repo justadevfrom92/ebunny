@@ -1111,3 +1111,10 @@ input[type=checkbox], input[type=radio] { accent-color: var(--cyan); }
 .cart-sum .cart-save { color: var(--ok, #1a7f45); font-weight: 700; }
 .cart-saved h2 { font-size: 1.2rem; margin: 0 0 4px; }
 .cart-saved .cart-table td.cart-rm { grid-row: 2; }
+/* Checkout: promo code box */
+.cart-promo { margin-bottom: 16px; }
+.cart-promo label { display: block; font-weight: 700; margin-bottom: 8px; }
+.cart-promo-row { display: flex; gap: 10px; }
+.cart-promo-row input { flex: 1; min-width: 0; }
+.cart-promo-row .btn { padding: 10px 18px; } .cart-promo-row .btn::after { display: none; }
+.cart-promo-on { margin: 0; }

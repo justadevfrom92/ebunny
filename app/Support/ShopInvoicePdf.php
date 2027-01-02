@@ -51,6 +51,9 @@ class ShopInvoicePdf
         foreach ($o->bundles ?? [] as $b) {
             $lines[] = ['Bundle: '.$b['name'].($b['times'] > 1 ? ' ×'.$b['times'] : ''), '−'.$money($b['savings'])];
         }
+        if ($o->promo_code) {
+            $lines[] = ['Promo code '.$o->promo_code, '−'.$money($o->promo_discount)];
+        }
         $lines[] = ['Shipping', $o->shipping > 0 ? $money($o->shipping) : 'Free'];
         $lines[] = ['Sales tax', $money($o->tax)];
         foreach ($lines as [$k, $v]) {

@@ -108,7 +108,7 @@ class ShopRoundRefusedTest extends TestCase
         $this->get('/shop/order-arrived/'.str_repeat('x', 32).'/maybe')->assertNotFound();
     }
 
-    public function test_others_cannot_reply_while_a_lead_has_replies_locked(): void
+    public function test_others_cannot_reply_while_a_lead_has_the_ticket_locked(): void
     {
         $lead = User::where('active', true)->get()->first(fn ($u) => $u->isLead() && $u->hasPerm('ranger'));
         $t = SupportTicket::whereIn('status', ['open', 'new'])->whereNull('locked_by')->whereNull('assigned_to')->firstOrFail();
@@ -116,6 +116,6 @@ class ShopRoundRefusedTest extends TestCase
         $n = $t->messages()->count();
         $this->actingAs($this->user('csr@example.com'))->post(route('ranger.tickets.reply', $t), ['body' => 'Hello there'])->assertSessionHasErrors('body');
         $this->assertSame($n, $t->messages()->count());
-        $this->get(route('ranger.tickets.show', $t))->assertOk()->assertSee('Only they can reply');
+        $this->get(route('ranger.tickets.show', $t))->assertOk()->assertSee('They are the one replying to the customer.');
     }
 }

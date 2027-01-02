@@ -86,7 +86,8 @@ FF = tinker(r"""echo json_encode(['accounts' => App\Models\Customer::whereHas('f
 # Shop items for the preview's cart (it remembers what you add and draws the cart and checkout from it)
 shop = tinker(r"""echo json_encode(['tax' => App\Services\Cart::TAX, 'bundles' => App\Models\ShopBundle::where('active', true)->orderByDesc('savings')->get()->map(fn ($b) => ['name' => $b->name, 'skus' => array_values(array_unique($b->skus)), 'savings' => (float) $b->savings])->filter(fn ($b) => count($b['skus']) > 1)->values(), 'items' => App\Http\Controllers\Frontend\ShopController::products()->map(fn ($p) => ['sku' => $p['sku'], 'name' => $p['name'], 'slug' => $p['slug'],
     'price' => (float) $p['price'], 'stars' => (int) $p['stars'], 'stock' => (bool) $p['stock'], 'limit' => $p['limit'] ? (int) $p['limit'] : null, 'cat' => $p['cat'], 'monthly' => isset(App\Services\Cart::PROTECTION[$p['sku']]),
-    'icon' => view('frontend.shop._icon', ['icon' => $p['icon']])->render()])->keyBy('sku')]);""")
+    'icon' => view('frontend.shop._icon', ['icon' => $p['icon']])->render()])->keyBy('sku'),
+    'promos' => App\Models\PromoCode::get()->mapWithKeys(fn ($c) => [$c->code => ['pct' => (float) $c->percent_off, 'amt' => (float) $c->credit, 'label' => $c->offLabel(), 'why' => $c->whyNotShop(App\Models\Customer::where('account', '1219000000')->first())]])]);""")
 order_page = tinker(r"""echo json_encode('/myaccount/orders/'.(App\Models\ShopOrder::whereHas('customer', fn ($q) => $q->where('account', '1219000000'))->value('number') ?? App\Models\ShopOrder::value('number')));""")
 
 # ---------- crawl ----------

@@ -66,4 +66,18 @@ class ShopRoundBlockedTest extends TestCase
         }
         $this->actingAs($noCorral)->get(route('corral.shop.sales'))->assertRedirect(route('admin.launcher', ['denied' => 'corral']));
     }
+
+    public function test_signed_out_visitors_cannot_apply_a_promo_code(): void
+    {
+        $this->post(route('myaccount.checkout.promo'), ['promo' => 'SHOP10'])->assertRedirect();
+        $this->assertNull(session('shop_promo'));
+    }
+
+    public function test_the_auditor_and_reps_without_caboose_cannot_save_promo_codes(): void
+    {
+        $this->actingAs($this->user('auditor@example.com'))->post(route('caboose.promos.save'), ['code' => 'AUD1', 'description' => 'x', 'applies_to' => 'shop', 'credit' => 5, 'active' => 1]);
+        auth()->guard('web')->logout();
+        $this->actingAs($this->user('csr@example.com'))->post(route('caboose.promos.save'), ['code' => 'CSR1', 'description' => 'x', 'applies_to' => 'shop', 'credit' => 5, 'active' => 1])->assertRedirect();
+        $this->assertDatabaseMissing('promo_codes', ['code' => 'AUD1'])->assertDatabaseMissing('promo_codes', ['code' => 'CSR1']);
+    }
 }

@@ -28,7 +28,7 @@
                 <tr><td><b>{{ $i['name'] }}</b><div class="help mono">{{ $i['sku'] }}</div></td><td class="num">{{ $i['qty'] }}</td><td class="num">${{ number_format($i['price'], 2) }}</td>
                     <td class="num">${{ number_format($i['line'], 2) }}{{ ! empty($i['monthly']) ? '/mo' : '' }}</td><td class="num">{{ number_format($i['stars']) }}</td></tr>
             @endforeach</tbody>
-            <tfoot><tr><td colspan="3" class="num">Subtotal</td><td class="num">${{ number_format($o->subtotal, 2) }}</td><td></td></tr>@foreach ($o->bundles ?? [] as $b)<tr><td colspan="3" class="num">Bundle: {{ $b['name'] }}</td><td class="num">−${{ number_format($b['savings'], 2) }}</td><td></td></tr>@endforeach<tr><td colspan="3" class="num">Tax</td><td class="num">${{ number_format($o->tax, 2) }}</td><td></td></tr>
+            <tfoot><tr><td colspan="3" class="num">Subtotal</td><td class="num">${{ number_format($o->subtotal, 2) }}</td><td></td></tr>@foreach ($o->bundles ?? [] as $b)<tr><td colspan="3" class="num">Bundle: {{ $b['name'] }}</td><td class="num">−${{ number_format($b['savings'], 2) }}</td><td></td></tr>@endforeach @if ($o->promo_code)<tr><td colspan="3" class="num">Promo code: {{ $o->promo_code }}</td><td class="num">−${{ number_format($o->promo_discount, 2) }}</td><td></td></tr>@endif<tr><td colspan="3" class="num">Tax</td><td class="num">${{ number_format($o->tax, 2) }}</td><td></td></tr>
                 <tr><td colspan="3" class="num"><b>Total today</b></td><td class="num"><b>${{ number_format($o->total, 2) }}</b></td><td></td></tr></tfoot>
         </table></div></div>
 

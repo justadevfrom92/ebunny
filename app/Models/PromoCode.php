@@ -13,7 +13,7 @@ class PromoCode extends Model
 
     protected function casts(): array
     {
-        return ['active' => 'boolean', 'credit' => 'float', 'starts_on' => 'date', 'ends_on' => 'date', 'max_uses' => 'integer', 'new_customers_only' => 'boolean'];
+        return ['active' => 'boolean', 'credit' => 'float', 'starts_on' => 'date', 'ends_on' => 'date', 'max_uses' => 'integer', 'new_customers_only' => 'boolean', 'percent_off' => 'float'];
     }
 
     public function isLive(): bool
@@ -21,10 +21,44 @@ class PromoCode extends Model
         return $this->active && (! $this->starts_on || $this->starts_on->lte(today())) && (! $this->ends_on || $this->ends_on->gte(today())) && ! $this->usedUp();
     }
 
-    /** Orders placed with this code */
+    /** Used at Shop checkout (dollars or a percent off the items) rather than on sign-ups (a bill credit). */
+    public function isShop(): bool
+    {
+        return $this->applies_to === 'shop';
+    }
+
+    /** Orders placed with this code: sign-ups, or Shop orders that weren't canceled */
     public function uses(): int
     {
-        return Customer::whereRaw('upper(promo_code) = ?', [$this->code])->count();
+        return $this->isShop()
+            ? ShopOrder::whereRaw('upper(promo_code) = ?', [$this->code])->where('status', '!=', 'Canceled')->count()
+            : Customer::whereRaw('upper(promo_code) = ?', [$this->code])->count();
+    }
+
+    /** What a Shop code takes off: "10% off" or "$15.00 off" */
+    public function offLabel(): string
+    {
+        return $this->percent_off ? rtrim(rtrim(number_format($this->percent_off, 2), '0'), '.').'% off' : '$'.number_format($this->credit, 2).' off';
+    }
+
+    /** How much a Shop code takes off this much in items (after bundle savings). */
+    public function shopDiscount(float $amount): float
+    {
+        return round(max(0, min($amount, $this->percent_off ? $amount * $this->percent_off / 100 : $this->credit)), 2);
+    }
+
+    /** Why a Shop code can't go on this account's order (null when it can). New customers only means a first Shop order. */
+    public function whyNotShop(Customer $c): ?string
+    {
+        return match (true) {
+            ! $this->isShop() => 'it is for electricity sign-ups, not the Shop',
+            ! $this->active => 'it is no longer offered',
+            $this->starts_on && $this->starts_on->isAfter(today()) => 'it starts '.$this->starts_on->format('M j, Y'),
+            $this->ends_on && $this->ends_on->isBefore(today()) => 'it ended '.$this->ends_on->format('M j, Y'),
+            $this->usedUp() => 'it has been used the most times allowed',
+            $this->new_customers_only && ShopOrder::where('customer_id', $c->id)->where('status', '!=', 'Canceled')->exists() => 'it is for a first Shop order only',
+            default => null,
+        };
     }
 
     public function usedUp(): bool
@@ -45,6 +79,7 @@ class PromoCode extends Model
     public function whyNot(array $d = []): ?string
     {
         return match (true) {
+            $this->isShop() => 'it is for the Shop, not electricity sign-ups',
             ! $this->active => 'it is no longer offered',
             $this->starts_on && $this->starts_on->isAfter(today()) => 'it starts '.$this->starts_on->format('M j, Y'),
             $this->ends_on && $this->ends_on->isBefore(today()) => 'it ended '.$this->ends_on->format('M j, Y'),

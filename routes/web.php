@@ -114,6 +114,8 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         // Shop: checkout (the cart itself is /shop/cart) and orders
         Route::get('checkout', [MyAccount\CheckoutController::class, 'form'])->name('checkout');
         Route::post('checkout', [MyAccount\CheckoutController::class, 'place'])->middleware('throttle:10,1')->name('checkout.place');
+        Route::post('checkout/promo', [MyAccount\CheckoutController::class, 'applyPromo'])->middleware('throttle:10,1')->name('checkout.promo');
+        Route::post('checkout/promo/remove', [MyAccount\CheckoutController::class, 'removePromo'])->name('checkout.promo.remove');
         Route::get('orders', [MyAccount\CheckoutController::class, 'orders'])->name('orders');
         Route::get('orders/{order}', [MyAccount\CheckoutController::class, 'order'])->name('order');
         Route::get('orders/{order}/invoice', [MyAccount\CheckoutController::class, 'invoice'])->name('order.invoice');

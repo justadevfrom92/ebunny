@@ -13,7 +13,7 @@
 
     <div class="grid-3 stat-row">
         <div class="stat"><span>Orders</span><strong>{{ number_format($totals['orders']) }}</strong><small>{{ number_format($totals['units']) }} items</small></div>
-        <div class="stat"><span>Sales</span><strong>${{ number_format($totals['sales'], 2) }}</strong><small>@if ($totals['discount'] > 0)less ${{ number_format($totals['discount'], 2) }} in bundle savings @else before tax @endif</small></div>
+        <div class="stat"><span>Sales</span><strong>${{ number_format($totals['sales'], 2) }}</strong><small>@if ($totals['discount'] > 0)less ${{ number_format($totals['discount'], 2) }} in bundle and promo savings @else before tax @endif</small></div>
         <div class="stat"><span>Protection Plans</span><strong>${{ number_format($totals['monthly'], 2) }}</strong><small>added to bills each month</small></div>
     </div>
 

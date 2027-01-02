@@ -12,7 +12,7 @@ class ShopOrder extends Model
 
     protected function casts(): array
     {
-        return ['items' => 'array', 'ship_to' => 'array', 'subtotal' => 'decimal:2', 'tax' => 'decimal:2', 'shipping' => 'decimal:2', 'total' => 'decimal:2', 'monthly' => 'decimal:2', 'discount' => 'decimal:2', 'bundles' => 'array',
+        return ['items' => 'array', 'ship_to' => 'array', 'subtotal' => 'decimal:2', 'tax' => 'decimal:2', 'shipping' => 'decimal:2', 'total' => 'decimal:2', 'monthly' => 'decimal:2', 'discount' => 'decimal:2', 'bundles' => 'array', 'promo_discount' => 'decimal:2',
             'shipped_at' => 'datetime', 'delivered_at' => 'datetime', 'unshipped_alerted_at' => 'datetime', 'arrival_asked_at' => 'datetime', 'arrival_answered_at' => 'datetime'];
     }
 

@@ -96,7 +96,7 @@ class ShopController extends Controller
         $month = $months->contains($request->query('month')) ? $request->query('month') : null;
         $from = $month ? Carbon::parse($month.'-01')->startOfMonth() : now()->startOfMonth()->subMonths(11);
         $to = $month ? $from->copy()->endOfMonth() : now();
-        $orders = ShopOrder::where('status', '!=', 'Canceled')->whereBetween('created_at', [$from, $to])->get(['id', 'items', 'total', 'discount', 'created_at']);
+        $orders = ShopOrder::where('status', '!=', 'Canceled')->whereBetween('created_at', [$from, $to])->get(['id', 'items', 'total', 'discount', 'promo_discount', 'created_at']);
         $products = ShopProduct::get()->keyBy('sku');
         $rows = $orders->flatMap(fn ($o) => collect($o->items)->map(fn ($i) => $i + ['order' => $o->id]))->groupBy('sku')->map(fn ($l, $sku) => [
             'product' => $products->get($sku), 'sku' => $sku, 'name' => $l->first()['name'], 'qty' => (int) $l->sum('qty'), 'orders' => $l->pluck('order')->unique()->count(),
@@ -105,7 +105,7 @@ class ShopController extends Controller
         $page = max(1, $request->integer('page', 1));
 
         return view('backend.corral.shop.sales', ['months' => $months, 'month' => $month, 'totals' => [
-            'orders' => $orders->count(), 'units' => (int) $rows->sum('qty'), 'sales' => round($rows->sum('sales'), 2), 'discount' => round((float) $orders->sum('discount'), 2), 'monthly' => round($rows->sum('monthly'), 2)],
+            'orders' => $orders->count(), 'units' => (int) $rows->sum('qty'), 'sales' => round($rows->sum('sales'), 2), 'discount' => round((float) $orders->sum('discount') + (float) $orders->sum('promo_discount'), 2), 'monthly' => round($rows->sum('monthly'), 2)],
             'rows' => new LengthAwarePaginator($rows->forPage($page, 10)->values(), $rows->count(), 10, $page, ['path' => route('corral.shop.sales'), 'query' => $request->except('page')])]);
     }
 
