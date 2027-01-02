@@ -8,10 +8,12 @@ use App\Models\PaymentMethod;
 use App\Models\ShopOrder;
 use App\Services\Cart;
 use App\Services\ShopCheckout;
+use App\Support\ShopInvoicePdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * My Account → Cart & Checkout and Orders. Checkout ships to the service address (or another
@@ -51,6 +53,9 @@ class CheckoutController extends Controller
         if ($summary['unavailable']->isNotEmpty()) {
             return back()->withErrors(['cart' => $summary['unavailable']->pluck('name')->implode(', ').' went out of stock. Remove it from your cart to continue.']);
         }
+        if ($summary['over_limit']->isNotEmpty()) {
+            return back()->withErrors(['cart' => $summary['over_limit']->implode(' ').' Change the quantity in your cart to continue.']);
+        }
         $c = $this->c($request);
         $data = $request->validate([
             'pay_with' => ['required', Rule::in(['card', 'bill'])],
@@ -81,5 +86,12 @@ class CheckoutController extends Controller
         abort_unless($order->customer_id === $c->id, 404);
 
         return view('frontend.myaccount.order', ['c' => $c, 'o' => $order->load('method')]);
+    }
+
+    public function invoice(Request $request, ShopOrder $order): Response
+    {
+        abort_unless($order->customer_id === $this->c($request)->id, 404);
+
+        return response(ShopInvoicePdf::make($order), 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="invoice-'.$order->number.'.pdf"']);
     }
 }

@@ -10,7 +10,7 @@
   var box = document.getElementById('shop-cart'), msg = document.getElementById('shop-cart-msg');
   var token = (document.querySelector('meta[name=csrf-token]') || {}).content;
   function setCount(n, text) {
-    box.hidden = !n; msg.innerHTML = '';
+    box.hidden = !n && !text; msg.innerHTML = '';
     var b = document.createElement('b'); b.id = 'shop-cart-n'; b.textContent = n;
     msg.append(text ? text + ' · Cart: ' : 'Cart: ', b, ' ' + (n === 1 ? 'item' : 'items'));
     document.querySelectorAll('.cart-n').forEach(function (el) { el.textContent = n; el.hidden = !n; });
@@ -22,9 +22,9 @@
     var label = b.textContent; b.disabled = true; b.textContent = 'Adding…';
     fetch('{{ route('shop.cart.add') }}', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token },
       body: JSON.stringify({ sku: b.dataset.sku, qty: q }) })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(r); })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return r.ok ? j : Promise.reject(j); }); })
       .then(function (j) { setCount(j.count, j.message); b.textContent = 'Added ✓'; })
-      .catch(function () { b.textContent = 'Try again'; })
+      .catch(function (j) { if (j && j.message && typeof j.count === 'number') { setCount(j.count, j.message); b.textContent = 'Limit reached'; } else b.textContent = 'Try again'; })
       .finally(function () { setTimeout(function () { b.disabled = false; b.textContent = label; }, 1200); });
   });
 })();

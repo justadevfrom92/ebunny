@@ -127,6 +127,9 @@ class TicketController extends Controller
             'macro_id' => ['nullable', 'integer'], 'topic' => ['nullable', Rule::in(array_keys(SupportTicket::TOPICS))]]);
         $this->mayWork($request, $ticket);
         $me = $request->user();
+        if ($ticket->locked_by && $ticket->locked_by !== $me->id) {
+            return back()->withInput()->withErrors(['body' => 'Replies are locked by '.($ticket->locker?->name ?? 'a Lead').'. Only they can reply to the customer.']);
+        }
         // A macro was used: count it, and set the topic it names
         if (! empty($data['macro_id']) && ($macro = TicketMacro::for($me)->find($data['macro_id']))) {
             $macro->increment('uses');
@@ -296,6 +299,19 @@ class TicketController extends Controller
     }
 
     /** The owner, anyone who joined, a manager, or anyone picking up an unassigned ticket. */
+    /** A Lead locks replies so only they can answer the customer (a touchy ticket); they or another Lead unlock it. */
+    public function lock(Request $request, SupportTicket $ticket): RedirectResponse
+    {
+        $me = $request->user();
+        abort_unless($me->isLead() || RangerAgent::isManager($me), 403, 'Only a Lead can lock a ticket.');
+        abort_if($ticket->locked_by && $ticket->locked_by !== $me->id && ! $me->isLead(), 403, 'Only a Lead can unlock someone else\'s lock.');
+        $unlock = (bool) $ticket->locked_by;
+        $ticket->forceFill($unlock ? ['locked_by' => null, 'locked_at' => null] : ['locked_by' => $me->id, 'locked_at' => now()])->save();
+        $ticket->addNote($unlock ? 'Unlocked replies.' : 'Locked replies: only '.$me->name.' can reply to the customer.', $me);
+
+        return back()->with('status', $unlock ? 'Replies unlocked. Anyone working the ticket can reply again.' : 'Replies locked. Only you can reply to the customer until you unlock it.');
+    }
+
     private function mayWork(Request $request, SupportTicket $ticket): void
     {
         $me = $request->user();

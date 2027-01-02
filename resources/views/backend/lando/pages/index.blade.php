@@ -11,7 +11,7 @@
         <div class="actions" style="margin-bottom:14px"><span class="muted">Site:</span>@foreach ($sites as $s)<a class="btn sm {{ $s->id === $site->id ? '' : 'ghost' }}" href="{{ app_route('pages.index', ['site' => $s->id]) }}">{{ $s->name }}</a>@endforeach</div>
     @endif
     <div class="panel"><div class="table-wrap"><table class="table pages-table">
-        <thead><tr><th>Page</th><th>Title</th><th>Layout</th><th>Status</th><th class="num">Views this week</th><th>Right now</th><th>Updated</th><th></th></tr></thead>
+        <thead><tr><th>Page</th><th>Title</th><th>Layout</th><th>Status</th><th class="num">Views this week</th><th>Right now</th><th>Last Edited</th><th></th></tr></thead>
         <tbody>@foreach ($pages as $p)
             @php
                 $depth = $p->path === '/' ? 0 : substr_count($p->path, '/');
@@ -28,7 +28,7 @@
                 <td>@include('backend.partials.pill', ['text' => $p->status, 'tone' => $p->status === 'Published' ? 'ok' : 'warn'])@if ($blocked)<br>@include('backend.partials.pill', ['text' => 'Blocked', 'tone' => 'bad'])@endif</td>
                 <td class="num">{{ number_format($views) }}</td>
                 <td>@if ($online)@include('backend.partials.pill', ['text' => $online.' on it', 'tone' => 'ok'])@endif @if ($editing)<div class="help">Editing: {{ collect($editing)->pluck('name')->implode(', ') }}</div>@endif @if (! $online && ! $editing)<span class="muted">—</span>@endif</td>
-                <td class="nowrap">{{ $p->updated_at?->format('n/j/Y') }}</td>
+                <td class="nowrap">{{ $p->updated_at?->format('n/j/Y g:i A') }}@if ($p->updatedBy)<div class="help">{{ $p->updatedBy->name }}</div>@endif</td>
                 <td class="actions"><a class="btn sm ghost" href="{{ app_route('pages.edit', $p) }}">Edit</a>@if ($url = app_route('pages.activity', $p))<a class="btn sm ghost" href="{{ $url }}">Activity</a>@endif</td></tr>
         @endforeach</tbody>
     </table></div></div>

@@ -27,6 +27,7 @@ class ShopCheckout
                 'customer_id' => $c->id,
                 'items' => $summary['lines']->map(fn ($l) => ['sku' => $l['sku'], 'name' => $l['name'], 'qty' => $l['qty'], 'price' => $l['price'], 'line' => $l['line'], 'monthly' => $l['monthly'], 'stars' => $l['stars_total']])->all(),
                 'subtotal' => $summary['subtotal'], 'tax' => $summary['tax'], 'shipping' => $summary['shipping'], 'total' => $summary['total'], 'monthly' => $summary['monthly'],
+                'discount' => $summary['discount'] ?? 0, 'bundles' => ($summary['bundles'] ?? []) ?: null,
                 'stars' => $summary['stars'], 'pay_with' => $pay['pay_with'], 'payment_method_id' => $pay['pay_with'] === 'card' ? $pay['method'] : null,
                 'ship_to' => $pay['ship_to'], 'payment_status' => $pay['pay_with'] === 'bill' ? 'On next bill' : 'Pending', 'placed_by' => $by?->id,
             ]);

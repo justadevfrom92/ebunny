@@ -12,15 +12,22 @@ var __SHOP = @@SHOP@@;
 function __pvCartGet() { try { return parent.__pvCartItems || {}; } catch (e) { return {}; } }
 function __pvCartPut(c) { try { parent.__pvCartItems = c; } catch (e) {} }
 function __pvCartCount() { var c = __pvCartGet(), n = 0; for (var k in c) n += c[k]; return n; }
-function __pvCartSet(sku, qty) { var c = __pvCartGet(), p = __SHOP.items[sku]; if (!p) return; var max = p.monthly ? 1 : 10; if (qty <= 0) delete c[sku]; else c[sku] = Math.min(max, qty); __pvCartPut(c); }
+function __pvCartSet(sku, qty) { var c = __pvCartGet(), p = __SHOP.items[sku]; if (!p) return 0; var max = Math.min(p.monthly ? 1 : 10, p.limit || 99); if (qty <= 0) delete c[sku]; else c[sku] = Math.min(max, qty); __pvCartPut(c); return c[sku] || 0; }
+function __pvSavedGet() { try { return parent.__pvSaved || []; } catch (e) { return []; } }
+function __pvSavedPut(a) { try { parent.__pvSaved = a; } catch (e) {} }
 function __pvMoney(v) { return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function __pvEsc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
 function __pvCartSummary() {
   var c = __pvCartGet(), lines = [], sub = 0, monthly = 0, stars = 0, count = 0;
   Object.keys(c).forEach(function (sku) { var p = __SHOP.items[sku]; if (!p) return; var q = c[sku], line = Math.round((p.monthly ? p.price / 12 : p.price * q) * 100) / 100;
     lines.push({ p: p, qty: q, line: line }); if (p.monthly) monthly += line; else sub += line; stars += p.stars * q; count += q; });
-  sub = Math.round(sub * 100) / 100; var tax = Math.round(sub * __SHOP.tax * 100) / 100;
-  return { lines: lines, subtotal: sub, tax: tax, total: Math.round((sub + tax) * 100) / 100, monthly: Math.round(monthly * 100) / 100, stars: stars, count: count };
+  sub = Math.round(sub * 100) / 100;
+  // Bundles: biggest savings first, each item counts toward one bundle (as the live cart does)
+  var left = {}, bundles = [], disc = 0; Object.keys(c).forEach(function (k) { left[k] = c[k]; });
+  (__SHOP.bundles || []).forEach(function (b) { var t = Math.min.apply(null, b.skus.map(function (k) { return left[k] || 0; })); if (t < 1) return;
+    b.skus.forEach(function (k) { left[k] -= t; }); bundles.push({ name: b.name, times: t, savings: Math.round(b.savings * t * 100) / 100 }); disc += b.savings * t; });
+  disc = Math.min(sub, Math.round(disc * 100) / 100); var tax = Math.round((sub - disc) * __SHOP.tax * 100) / 100;
+  return { lines: lines, subtotal: sub, discount: disc, bundles: bundles, tax: tax, total: Math.round((sub - disc + tax) * 100) / 100, monthly: Math.round(monthly * 100) / 100, stars: stars, count: count };
 }
 var __fetch = window.fetch;
 window.fetch = function (u) {
@@ -34,8 +41,10 @@ window.fetch = function (u) {
   if (/\/shop\/cart$/.test(u.split('?')[0])) { var add = {}; try { add = JSON.parse(arguments[1].body); } catch (e) {} var item = __SHOP.items[String(add.sku || '').toUpperCase()];
     if (!item) return J({ message: 'That item is not in the shop.' }, 422);
     if (!item.stock) return J({ message: 'That item is out of stock.' }, 422);
-    __pvCartSet(item.sku, (__pvCartGet()[item.sku] || 0) + Math.max(1, parseInt(add.qty, 10) || 1));
-    return J({ count: __pvCartCount(), message: item.name + ' added to your cart.' }); }
+    var had = __pvCartGet()[item.sku] || 0, want = had + Math.max(1, parseInt(add.qty, 10) || 1), now = __pvCartSet(item.sku, want);
+    var lim = item.limit && want > now ? ' ' + item.name + ' is limited to ' + item.limit + ' per account.' : '';
+    if (lim && now <= had) return J({ count: __pvCartCount(), message: lim.trim() }, 422);
+    return J({ count: __pvCartCount(), message: item.name + ' added to your cart.' + lim }); }
   // My Account chat bubble: a canned answer, since the bot needs the live server
   if (/\/myaccount\/chat/.test(u)) { var said = ''; try { said = JSON.parse(arguments[1].body).message || ''; } catch (e) {} var greet = [{ from: 'bot', name: 'Assistant', text: 'Hi Avery, how can I help today?' }];
     if (/\/person$/.test(u)) return J({ status: 'waiting', messages: greet.concat([{ from: 'bot', name: 'Assistant', text: 'I am getting a person for you now. (Preview: on the live site this appears in Deputy → Conversations → Needs a Person.)' }]) });
@@ -54,7 +63,8 @@ document.addEventListener('DOMContentLoaded', function () {
   var bar = document.getElementById('shop-cart'), msg = document.getElementById('shop-cart-msg');
   if (bar && msg) { bar.hidden = !s.count; msg.innerHTML = 'Cart: <b id="shop-cart-n">' + s.count + '</b> ' + (s.count === 1 ? 'item' : 'items'); }
   var totals = function (button) {
-    return '<aside class="co-card cart-sum"><h2>Order summary</h2><dl><dt>Items (' + s.count + ')</dt><dd>' + __pvMoney(s.subtotal) + '</dd><dt>Shipping</dt><dd>Free</dd>'
+    return '<aside class="co-card cart-sum"><h2>Order summary</h2><dl><dt>Items (' + s.count + ')</dt><dd>' + __pvMoney(s.subtotal) + '</dd>'
+      + s.bundles.map(function (b) { return '<dt class="cart-save">' + __pvEsc(b.name) + (b.times > 1 ? ' ×' + b.times : '') + '</dt><dd class="cart-save">−' + __pvMoney(b.savings) + '</dd>'; }).join('') + '<dt>Shipping</dt><dd>Free</dd>'
       + '<dt>Sales tax (' + +(__SHOP.tax * 100).toFixed(2) + '%)</dt><dd>' + __pvMoney(s.tax) + '</dd><dt class="cart-total">Due today</dt><dd class="cart-total">' + __pvMoney(s.total) + '</dd>'
       + (s.monthly > 0 ? '<dt>Added to your electricity bill</dt><dd>' + __pvMoney(s.monthly) + '/mo</dd>' : '') + (s.stars > 0 ? '<dt>Rewards stars you\'ll earn</dt><dd class="shop-earn">' + s.stars.toLocaleString() + ' ★</dd>' : '') + '</dl>'
       + (button ? '<a class="btn btn-block" href="/myaccount/checkout">Checkout</a><p class="cart-note">Checkout is in My Account: sign in or create an account first.</p>' : '') + '</aside>';
@@ -62,14 +72,20 @@ document.addEventListener('DOMContentLoaded', function () {
   var price = function (l) { return l.p.monthly ? __pvMoney(l.line) + '/mo' : (l.line > 0 ? __pvMoney(l.line) : 'Free'); };
   if (page === '/shop/cart') {
     var wrap = document.querySelector('section.shop .wrap'); if (!wrap) return;
-    if (!s.lines.length) { wrap.innerHTML = '<div class="co-card" style="text-align:center"><h2>Your cart is empty</h2><p>Smart thermostats, EV chargers, protection plans and more.</p><a class="btn" href="/shop">Go to the Shop</a></div>'; return; }
+    var saved = __pvSavedGet().map(function (k) { return __SHOP.items[k]; }).filter(Boolean);
+    var savedHtml = !saved.length ? '' : '<div class="co-card cart-saved" style="margin-top:24px"><h2>Saved for later (' + saved.length + ')</h2><div class="cart-list"><table class="price-table cart-table"><thead><tr><th>Item</th><th class="num">Price</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>'
+      + saved.map(function (p) { return '<tr><td><div class="cart-item"><span class="cart-thumb shop-img shop-cat-' + __pvEsc(p.cat) + '">' + p.icon + '</span><span><a href="/shop/' + __pvEsc(p.slug) + '"><b>' + __pvEsc(p.name) + '</b></a><br><small>' + __pvEsc(p.sku) + (p.stock ? '' : ' · <b class="out">Out of stock</b>') + '</small></span></div></td>'
+        + '<td class="num" data-label="Price">' + (p.monthly ? __pvMoney(p.price / 12) + '/mo' : (p.price > 0 ? __pvMoney(p.price) : 'Free')) + '</td><td class="cart-rm">'
+        + (p.stock ? '<form method="post" action="/shop/saved/' + p.sku + '/move"><button class="link-btn" aria-label="Move ' + __pvEsc(p.name) + ' to cart">Move to cart</button></form>' : '')
+        + '<form method="post" action="/shop/saved/' + p.sku + '"><input type="hidden" name="_method" value="delete"><button class="link-btn" aria-label="Remove ' + __pvEsc(p.name) + ' from Saved for Later">Remove</button></form></td></tr>'; }).join('') + '</tbody></table></div></div>';
+    if (!s.lines.length) { wrap.innerHTML = '<div class="co-card" style="text-align:center"><h2>Your cart is empty</h2><p>Smart thermostats, EV chargers, protection plans and more.</p><a class="btn" href="/shop">Go to the Shop</a></div>' + savedHtml; return; }
     wrap.innerHTML = '<div class="cart-grid"><div class="co-card"><div class="cart-list"><table class="price-table cart-table"><thead><tr><th>Item</th><th class="num">Price</th><th>Qty</th><th class="num">Total</th><th><span class="sr-only">Remove</span></th></tr></thead><tbody>'
       + s.lines.map(function (l) { var p = l.p;
         return '<tr><td><div class="cart-item"><span class="cart-thumb shop-img shop-cat-' + __pvEsc(p.cat) + '">' + p.icon + '</span><span><a href="/shop/' + __pvEsc(p.slug) + '"><b>' + __pvEsc(p.name) + '</b></a><br><small>' + __pvEsc(p.sku) + (p.stars ? ' · earns ' + (p.stars * l.qty).toLocaleString() + ' ★' : '') + '</small></span></div></td>'
           + '<td class="num" data-label="Price">' + (p.monthly ? __pvMoney(l.line) + '/mo<br><small>on your bill</small>' : (p.price > 0 ? __pvMoney(p.price) : 'Free')) + '</td>'
           + '<td data-label="Qty">' + (p.monthly ? '1' : '<form method="post" action="/shop/cart/' + p.sku + '" class="cart-qty"><input type="hidden" name="_method" value="patch"><label class="sr-only" for="q-' + p.sku + '">Quantity</label><input id="q-' + p.sku + '" name="qty" type="number" min="0" max="10" value="' + l.qty + '" inputmode="numeric" onchange="this.form.requestSubmit()"> <button class="link-btn">Update</button></form>') + '</td>'
-          + '<td class="num" data-label="Total"><b>' + price(l) + '</b></td><td class="cart-rm"><form method="post" action="/shop/cart/' + p.sku + '"><input type="hidden" name="_method" value="delete"><button class="link-btn" aria-label="Remove ' + __pvEsc(p.name) + '">Remove</button></form></td></tr>'; }).join('')
-      + '</tbody></table></div><p style="margin-top:14px"><a href="/shop">‹ Keep shopping</a></p></div>' + totals(true) + '</div>';
+          + '<td class="num" data-label="Total"><b>' + price(l) + '</b></td><td class="cart-rm"><form method="post" action="/shop/cart/' + p.sku + '"><input type="hidden" name="_method" value="delete"><button class="link-btn" aria-label="Remove ' + __pvEsc(p.name) + '">Remove</button></form><form method="post" action="/shop/cart/' + p.sku + '/save"><button class="link-btn" aria-label="Save ' + __pvEsc(p.name) + ' for later">Save for later</button></form></td></tr>'; }).join('')
+      + '</tbody></table></div><p style="margin-top:14px"><a href="/shop">‹ Keep shopping</a></p></div>' + totals(true) + '</div>' + savedHtml;
   }
   if (page === '/myaccount/checkout') {
     if (!s.lines.length) { __pvToast('Your cart is empty. Add something from the Shop first.'); __pvGo('/shop/cart'); return; }
@@ -119,6 +135,11 @@ window.addEventListener('submit', function (e) {
   var cartRow = nk.match(/^\/shop\/cart\/([A-Za-z0-9-]+)$/);
   if (method === 'post' && cartRow) { var fd = new FormData(f), sku = cartRow[1].toUpperCase();
     if (fd.get('_method') === 'delete') { __pvCartSet(sku, 0); __pvToast('Removed from your cart.'); } else { __pvCartSet(sku, parseInt(fd.get('qty'), 10) || 0); __pvToast('Cart updated.'); }
+    __pvGo('/shop/cart'); return; }
+  var saveRow = nk.match(/^\/shop\/cart\/([A-Za-z0-9-]+)\/save$/), savedRow = nk.match(/^\/shop\/saved\/([A-Za-z0-9-]+)(\/move)?$/);
+  if (method === 'post' && saveRow) { var sk = saveRow[1].toUpperCase(); __pvCartSet(sk, 0); __pvSavedPut(__pvSavedGet().filter(function (x) { return x !== sk; }).concat([sk])); __pvToast('Saved for later.'); __pvGo('/shop/cart'); return; }
+  if (method === 'post' && savedRow) { var sv = savedRow[1].toUpperCase(); __pvSavedPut(__pvSavedGet().filter(function (x) { return x !== sv; }));
+    if (savedRow[2]) { __pvCartSet(sv, (__pvCartGet()[sv] || 0) + 1); __pvToast('Moved to your cart.'); } else __pvToast('Removed from Saved for Later.');
     __pvGo('/shop/cart'); return; }
   if (method === 'post' && nk === '/myaccount/checkout') __pvCartPut({});
   if (method === 'post' && NEXT[nk]) { __pvGo(NEXT[nk]); return; }

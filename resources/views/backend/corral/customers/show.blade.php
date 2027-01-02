@@ -306,18 +306,6 @@
             </form>
         </div></div>
 
-        {{-- Shop orders: from My Account, or placed here by phone --}}
-        @php $shopOrders = \App\Models\ShopOrder::with('placedBy')->where('customer_id', $c->id)->latest('id')->limit(5)->get(); @endphp
-        <div class="panel span-all" id="shop"><div class="panel-head"><h2>Shop Orders</h2><a class="btn sm cyan" href="{{ route('corral.customers.shop', $c) }}">Order Products</a></div><div class="table-wrap"><table>
-            <thead><tr><th>ID</th><th>Placed</th><th>Items</th><th class="num">Total</th><th>Status</th></tr></thead>
-            <tbody>@forelse ($shopOrders as $o)
-                @php $u = route('corral.shop.orders.show', [$o, 'from' => 'account']); @endphp
-                <tr class="click" data-href="{{ $u }}"><td class="nowrap"><a href="{{ $u }}"><b>#{{ $o->id }}</b></a><div class="help mono">{{ $o->number }}</div></td><td class="nowrap">{{ $o->created_at->format('n/j/Y') }}<div class="help">{{ $o->placedBy ? 'by '.$o->placedBy->name : 'My Account' }}</div></td>
-                    <td class="wrap">{{ \Illuminate\Support\Str::limit(collect($o->items)->map(fn ($i) => $i['qty'].'× '.$i['name'])->implode(', '), 60) }}</td>
-                    <td class="num">${{ number_format($o->total, 2) }}@if ($o->monthly > 0)<div class="help">+${{ number_format($o->monthly, 2) }}/mo</div>@endif</td>
-                    <td>@include('backend.partials.pill', ['text' => $o->status, 'tone' => ['Delivered' => 'ok', 'Canceled' => 'bad', 'Shipped' => 'info'][$o->status] ?? 'warn'])</td></tr>
-            @empty <tr><td colspan="5" class="empty">No shop orders yet.</td></tr> @endforelse</tbody>
-        </table></div></div>
     </div>
 
     {{-- Service address · Billing address · Stars --}}
@@ -669,4 +657,25 @@
         <a class="btn ghost" href="{{ route('corral.customers.ticket', $c) }}">Child Items</a>
         @foreach ($logs as $l)<a class="btn ghost" href="{{ route('corral.customers.log', [$c, $l['key']]) }}">{{ $l['title'] }} <span class="count-pill">{{ $l['count'] }}</span></a>@endforeach
     </div></div>
+    {{-- Shop orders, at the bottom of the account: every open one (placed or shipped), then the last few finished ones, and what's in the customer's cart --}}
+    @php
+        $shopOrders = \App\Models\ShopOrder::with('placedBy')->where('customer_id', $c->id)->whereIn('status', ['Placed', 'Shipped'])->latest('id')->get()
+            ->concat(\App\Models\ShopOrder::with('placedBy')->where('customer_id', $c->id)->whereNotIn('status', ['Placed', 'Shipped'])->latest('id')->limit(3)->get());
+        $openShop = $shopOrders->filter->isOpen()->count();
+        $shopCart = \App\Models\ShopCart::where('customer_id', $c->id)->first();
+        $inCart = $shopCart && $shopCart->items ? \App\Services\Cart::summarize($shopCart->items) : null;
+    @endphp
+    <div class="panel" id="shop"><div class="panel-head"><h2>Shop Orders @if ($openShop)<span class="count-pill">{{ $openShop }} open</span>@endif</h2><a class="btn sm cyan" href="{{ route('corral.customers.shop', $c) }}">Order Products</a></div>
+        @if ($inCart && $inCart['lines']->isNotEmpty())<div class="panel-body"><p class="help" style="margin:0"><b>In their cart now:</b> {{ $inCart['lines']->map(fn ($l) => $l['qty'].'× '.$l['name'])->implode(', ') }}
+            (${{ number_format($inCart['total'], 2) }}{{ $shopCart->filledBy ? ', filled by '.$shopCart->filledBy->name : '' }}, updated {{ $shopCart->updated_at->format('n/j/Y') }})</p></div>@endif
+        <div class="table-wrap"><table>
+        <thead><tr><th>ID</th><th>Placed</th><th>Items</th><th class="num">Total</th><th>Status</th></tr></thead>
+        <tbody>@forelse ($shopOrders as $o)
+            @php $u = route('corral.shop.orders.show', [$o, 'from' => 'account']); @endphp
+            <tr class="click" data-href="{{ $u }}"><td class="nowrap"><a href="{{ $u }}"><b>#{{ $o->id }}</b></a><div class="help mono">{{ $o->number }}</div></td><td class="nowrap">{{ $o->created_at->format('n/j/Y') }}<div class="help">{{ $o->placedBy ? 'by '.$o->placedBy->name : 'My Account' }}</div></td>
+                <td class="wrap">{{ \Illuminate\Support\Str::limit(collect($o->items)->map(fn ($i) => $i['qty'].'× '.$i['name'])->implode(', '), 60) }}</td>
+                <td class="num">${{ number_format($o->total, 2) }}@if ($o->monthly > 0)<div class="help">+${{ number_format($o->monthly, 2) }}/mo</div>@endif</td>
+                <td>@include('backend.partials.pill', ['text' => $o->status, 'tone' => ['Delivered' => 'ok', 'Canceled' => 'bad', 'Shipped' => 'info'][$o->status] ?? 'warn'])@if ($o->shipped_at && $o->isOpen())<div class="help">shipped {{ $o->shipped_at->format('n/j') }}</div>@endif</td></tr>
+        @empty <tr><td colspan="5" class="empty">No shop orders yet.</td></tr> @endforelse</tbody>
+    </table></div></div>
 @endsection

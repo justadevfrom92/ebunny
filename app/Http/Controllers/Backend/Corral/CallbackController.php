@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend\Corral;
 
 use App\Http\Controllers\Controller;
 use App\Models\Callback;
+use App\Support\CallbackFixed;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -52,6 +53,8 @@ class CallbackController extends Controller
         $callback->customer?->notes()->create(['user_id' => $request->user()->id, 'author' => $request->user()->name, 'category' => 'Contact', 'action' => 'Call Back',
             'priority' => 'Low', 'body' => 'Call back #'.$callback->id.' ('.$callback->reason.', '.$callback->whenLabel().'): '.Callback::OUTCOMES[$data['status']].'.'.($data['outcome'] ? ' '.$data['outcome'] : '')]);
 
-        return back()->with('status', 'Call back #'.$callback->id.': '.Callback::OUTCOMES[$data['status']].'.');
+        $asked = $data['status'] === 'done' ? CallbackFixed::ask($callback->fresh()) : null;
+
+        return back()->with('status', 'Call back #'.$callback->id.': '.Callback::OUTCOMES[$data['status']].'.'.($asked ? ' "Was this fixed?" text: '.$asked : ''));
     }
 }

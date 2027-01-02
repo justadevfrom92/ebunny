@@ -43,7 +43,9 @@
                 <label for="zip" data-other>ZIP</label><input id="zip" name="zip" inputmode="numeric" maxlength="5" value="{{ old('zip') }}" data-other>
                 <label for="agree">Order terms</label><label class="check"><input id="agree" type="checkbox" name="agree" value="1" required> I read the order terms to the customer and they agreed (returns within 30 days; protection plans can be canceled any time)</label>
             </div>
-            <div class="panel-body"><button class="btn cyan">Place Order</button></div>
+            <div class="panel-body" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn cyan">Place Order</button>
+                <button class="btn ghost" formaction="{{ route('corral.customers.shop.cart-link', $c) }}" formnovalidate>Text Cart Link</button></div>
+            <div class="panel-body"><p class="help">Text Cart Link puts these items in the customer's cart on their account and texts them a link (emails it when the account has no mobile number), so they can check out in My Account themselves.</p></div>
         </div>
     </form>
     <script>

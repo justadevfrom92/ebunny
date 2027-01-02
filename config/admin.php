@@ -85,6 +85,8 @@ return [
                     ['Products', 'corral.shop.index'],
                     ['New Product', 'corral.shop.create'],
                     ['Product Orders', 'corral.shop.orders'],
+                    ['Bundles', 'corral.shop.bundles'],
+                    ['Shop Sales', 'corral.shop.sales'],
                 ],
                 1 => [
                     ['ERCOT', 'corral.ercot'],
@@ -579,6 +581,9 @@ return [
         'et:missed-jobs' => ['Alert when a scheduled job did not run on time', '*/15 * * * *'],
         'et:lead-digest' => ['Email Leads a morning digest of what is waiting on them', '30 13 * * 1-5'],
         'et:promo-end-warnings' => ['Warn Caboose a week before a promo code ends', '35 14 * * *'],
+        'et:shop-cart-reminders' => ['Email a reminder for Shop carts left on an account', '20 * * * *'],
+        'et:shop-unshipped' => ['Alert Corral about Shop orders that haven\'t shipped', '40 15 * * *'],
+        'et:shop-arrival-checks' => ['Email "Did your order arrive?" after Shop orders ship', '10 16 * * *'],
         'et:link-check' => ['Check the website for broken links', '15 10 * * 1'],
         'et:help-gaps' => ['Monthly report of customer issues with no help article', '30 11 1 * *'],
         'et:publish-scheduled' => ['Publish website pages scheduled to go live', '*/5 * * * *'],

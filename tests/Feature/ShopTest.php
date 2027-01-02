@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ShopProduct;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,9 +22,12 @@ class ShopTest extends TestCase
         $html = $this->get('/shop?cat[]=thermostats&sort=price_asc')->assertOk()->assertSee('5</b> products', false)->getContent();
         preg_match_all('/<strong>\$([\d,.]+)<\/strong>/', $html, $m);
         $prices = array_map(fn ($p) => (float) str_replace(',', '', $p), $m[1]);
-        $sorted = $prices;
+        // In-stock items by price, then out-of-stock ones at the end
+        $out = ShopProduct::where('cat', 'thermostats')->where('active', true)->where('stock', false)->count();
+        $inStock = array_slice($prices, 0, count($prices) - $out);
+        $sorted = $inStock;
         sort($sorted);
-        $this->assertSame($sorted, $prices);
+        $this->assertSame($sorted, $inStock);
         $this->assertCount(5, $prices);
 
         // More filters, with chips to remove each one

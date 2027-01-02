@@ -84,7 +84,7 @@ class MoneyPrivacyTest extends TestCase
 
     public function test_deposit_interest_page_uses_the_reference_rate(): void
     {
-        $this->actingAs($this->user('finance@example.com'))->get(route('caboose.deposit-interest', ['year' => now()->year]))->assertOk()->assertSee('3.99%');
+        $this->actingAs($this->user('finance@example.com'))->get(route('caboose.deposit-interest', ['year' => 2026]))->assertOk()->assertSee('3.99%');
     }
 
     public function test_bad_phone_and_bouncing_email_ask_the_customer_and_clear_on_new_details(): void

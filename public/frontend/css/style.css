@@ -1105,3 +1105,9 @@ input[type=checkbox], input[type=radio] { accent-color: var(--cyan); }
 .cta-band .btn:hover, .cta-band .btn.btn-red:hover { background: transparent; border-color: var(--white); color: var(--white); }
 /* My Account → Payment Methods: skip AutoPay for one bill */
 .ap-skip { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
+
+/* Cart: Remove and Save for later stacked; bundle savings in green; Saved for Later list */
+.cart-list .cart-table td.cart-rm form { margin: 0; } .cart-list .cart-table td.cart-rm form + form { margin-top: 4px; }
+.cart-sum .cart-save { color: var(--ok, #1a7f45); font-weight: 700; }
+.cart-saved h2 { font-size: 1.2rem; margin: 0 0 4px; }
+.cart-saved .cart-table td.cart-rm { grid-row: 2; }

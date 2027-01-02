@@ -57,4 +57,8 @@ return [
     'weekly_usage' => 'Hola :name, usó :kwh kWh del :from al :to.:change Vea su consumo diario en Mi Cuenta: :url',
     'weekly_usage_up' => ' Es :pct% más que la semana anterior.',
     'weekly_usage_down' => ' Es :pct% menos que la semana anterior.',
+    'shop_cart_link' => 'Hola :name, pusimos :count artículo(s) en su carrito de la tienda de :brand. Inicie sesión en Mi Cuenta para revisar y pagar: :url',
+    'shop_cart_reminder' => 'Hola :name, dejó :count artículo(s) en su carrito de la tienda de :brand: :items. Siguen ahí cuando esté listo: :url',
+    'shop_arrived' => 'Hola :name, ¿llegó su pedido :order de la tienda de :brand? Sí, llegó: :yes  No, no llegó: :no',
+    'callback_fixed' => 'Hola :name, gracias por hablar hoy con :brand. ¿Lo resolvimos? Sí: :yes  No: :no',
 ];

@@ -6,6 +6,12 @@
 |   [sku, name, category, price, was (sale price from), rating, reviews, stars earned, in stock, badge, icon, blurb]
 */
 return [
+    // Follow-ups (defaults to confirm): cart reminder email after this many hours, staff alert when an
+    // order hasn't shipped in this many days, "Did your order arrive?" email this many days after it ships
+    'cart_reminder_hours' => (int) env('SHOP_CART_REMINDER_HOURS', 24),
+    'unshipped_days' => (int) env('SHOP_UNSHIPPED_DAYS', 5),
+    'arrival_check_days' => (int) env('SHOP_ARRIVAL_CHECK_DAYS', 7),
+
     'categories' => [
         'thermostats' => 'Smart Thermostats',
         'ev' => 'EV Charging',

@@ -84,8 +84,8 @@ echo json_encode(['roles' => $roles, 'customers' => $cust]);
 FF = tinker(r"""echo json_encode(['accounts' => App\Models\Customer::whereHas('flags', fn ($q) => $q->where('flag', 'VIP - Friends & Family'))->orderBy('id')->pluck('account'),
   'actions' => config('corral.flag_locks.VIP - Friends & Family.actions'), 'approvals' => App\Models\LeadApproval::orderBy('id')->pluck('id'), 'lead_roles' => config('corral.lead_roles')]);""")
 # Shop items for the preview's cart (it remembers what you add and draws the cart and checkout from it)
-shop = tinker(r"""echo json_encode(['tax' => App\Services\Cart::TAX, 'items' => App\Http\Controllers\Frontend\ShopController::products()->map(fn ($p) => ['sku' => $p['sku'], 'name' => $p['name'], 'slug' => $p['slug'],
-    'price' => (float) $p['price'], 'stars' => (int) $p['stars'], 'stock' => (bool) $p['stock'], 'cat' => $p['cat'], 'monthly' => isset(App\Services\Cart::PROTECTION[$p['sku']]),
+shop = tinker(r"""echo json_encode(['tax' => App\Services\Cart::TAX, 'bundles' => App\Models\ShopBundle::where('active', true)->orderByDesc('savings')->get()->map(fn ($b) => ['name' => $b->name, 'skus' => array_values(array_unique($b->skus)), 'savings' => (float) $b->savings])->filter(fn ($b) => count($b['skus']) > 1)->values(), 'items' => App\Http\Controllers\Frontend\ShopController::products()->map(fn ($p) => ['sku' => $p['sku'], 'name' => $p['name'], 'slug' => $p['slug'],
+    'price' => (float) $p['price'], 'stars' => (int) $p['stars'], 'stock' => (bool) $p['stock'], 'limit' => $p['limit'] ? (int) $p['limit'] : null, 'cat' => $p['cat'], 'monthly' => isset(App\Services\Cart::PROTECTION[$p['sku']]),
     'icon' => view('frontend.shop._icon', ['icon' => $p['icon']])->render()])->keyBy('sku')]);""")
 order_page = tinker(r"""echo json_encode('/myaccount/orders/'.(App\Models\ShopOrder::whereHas('customer', fn ($q) => $q->where('account', '1219000000'))->value('number') ?? App\Models\ShopOrder::value('number')));""")
 

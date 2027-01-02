@@ -17,7 +17,7 @@ class Callback extends Model
 
     protected function casts(): array
     {
-        return ['claimed_at' => 'datetime', 'overdue_alerted_at' => 'datetime', 'call_at' => 'datetime', 'call_until' => 'datetime', 'done_at' => 'datetime'];
+        return ['claimed_at' => 'datetime', 'overdue_alerted_at' => 'datetime', 'call_at' => 'datetime', 'call_until' => 'datetime', 'done_at' => 'datetime', 'fixed_asked_at' => 'datetime', 'fixed_answered_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo

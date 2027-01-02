@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Backend;
 use App\Http\Controllers\Frontend\ArticleRatingController;
+use App\Http\Controllers\Frontend\CallbackAnswerController;
 use App\Http\Controllers\Frontend\CartController;
 use App\Http\Controllers\Frontend\LandingController;
 use App\Http\Controllers\Frontend\MyAccount;
@@ -115,6 +116,7 @@ Route::prefix('myaccount')->name('myaccount.')->middleware(PauseForMaintenance::
         Route::post('checkout', [MyAccount\CheckoutController::class, 'place'])->middleware('throttle:10,1')->name('checkout.place');
         Route::get('orders', [MyAccount\CheckoutController::class, 'orders'])->name('orders');
         Route::get('orders/{order}', [MyAccount\CheckoutController::class, 'order'])->name('order');
+        Route::get('orders/{order}/invoice', [MyAccount\CheckoutController::class, 'invoice'])->name('order.invoice');
         Route::get('message-center/{message}', [MyAccount\PortalController::class, 'message'])->whereNumber('message')->name('message');
         Route::get('bill-and-payments/bills/{bill}/pdf', [MyAccount\PortalController::class, 'billPdf'])->whereNumber('bill')->name('bill.pdf');
         Route::post('profile-and-preferences/sign-out-others', [MyAccount\SecurityController::class, 'signOutOthers'])->middleware('throttle:10,1')->name('sign-out-others');
@@ -142,6 +144,12 @@ Route::get('shop/cart', [CartController::class, 'show'])->name('shop.cart');
 Route::post('shop/cart', [CartController::class, 'add'])->middleware('throttle:60,1')->name('shop.cart.add');
 Route::patch('shop/cart/{sku}', [CartController::class, 'update'])->name('shop.cart.update');
 Route::delete('shop/cart/{sku}', [CartController::class, 'remove'])->name('shop.cart.remove');
+Route::post('shop/cart/{sku}/save', [CartController::class, 'saveForLater'])->name('shop.cart.save');
+Route::post('shop/saved/{sku}/move', [CartController::class, 'moveToCart'])->name('shop.saved.move');
+Route::delete('shop/saved/{sku}', [CartController::class, 'removeSaved'])->name('shop.saved.remove');
+// One-click answers from emails and texts (the token is the key; no sign-in)
+Route::get('shop/order-arrived/{token}/{answer}', [CartController::class, 'arrived'])->where('answer', 'yes|no')->middleware('throttle:20,1')->name('shop.arrived');
+Route::get('call-back/fixed/{token}/{answer}', [CallbackAnswerController::class, 'answer'])->where('answer', 'yes|no')->middleware('throttle:20,1')->name('callback.fixed');
 Route::get('shop/{slug}', [ShopController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('shop.show');
 
 // Website sign-up (the original /checkout flow)
@@ -448,13 +456,21 @@ Route::prefix('admin')->group(function () {
                 Route::get('products/new', 'form')->name('shop.create');
                 Route::post('products', 'save')->name('shop.store');
                 Route::get('products/orders', 'orders')->name('shop.orders');
+                Route::get('products/sales', 'sales')->name('shop.sales');
+                Route::get('products/bundles', 'bundles')->name('shop.bundles');
+                Route::get('products/bundles/new', 'bundleForm')->name('shop.bundles.create');
+                Route::post('products/bundles', 'saveBundle')->name('shop.bundles.store');
+                Route::get('products/bundles/{bundle}/edit', 'bundleForm')->whereNumber('bundle')->name('shop.bundles.edit');
+                Route::put('products/bundles/{bundle}', 'saveBundle')->whereNumber('bundle')->name('shop.bundles.update');
                 Route::get('products/orders/{order}', 'order')->name('shop.orders.show');
                 Route::patch('products/orders/{order}', 'updateOrder')->name('shop.orders.update');
+                Route::get('products/orders/{order}/invoice', 'invoice')->name('shop.orders.invoice');
                 Route::get('products/{product}', 'show')->whereNumber('product')->name('shop.show');
                 Route::get('products/{product}/edit', 'form')->whereNumber('product')->name('shop.edit');
                 Route::put('products/{product}', 'save')->whereNumber('product')->name('shop.update');
                 Route::get('customers/{customer}/order-products', 'orderForm')->name('customers.shop');
                 Route::post('customers/{customer}/order-products', 'placeOrder')->middleware('throttle:20,1')->name('customers.shop.place');
+                Route::post('customers/{customer}/order-products/cart-link', 'cartLink')->middleware('throttle:20,1')->name('customers.shop.cart-link');
             });
             Route::get('api-calls/{call}', [Backend\ApiCallController::class, 'show'])->name('api-calls.show');
             // CRM: pipeline, leads, follow-ups, brokers and partners
@@ -651,6 +667,7 @@ Route::prefix('admin')->group(function () {
             Route::get('tickets', [Backend\Ranger\TicketController::class, 'index'])->name('tickets');
             Route::get('tickets/{ticket}', [Backend\Ranger\TicketController::class, 'show'])->name('tickets.show');
             Route::post('tickets/{ticket}/reply', [Backend\Ranger\TicketController::class, 'reply'])->middleware('throttle:60,1')->name('tickets.reply');
+            Route::post('tickets/{ticket}/lock', [Backend\Ranger\TicketController::class, 'lock'])->name('tickets.lock');
             Route::patch('tickets/{ticket}', [Backend\Ranger\TicketController::class, 'update'])->name('tickets.update');
             Route::get('auto-tags', [Backend\Ranger\AutoTagController::class, 'index'])->name('auto-tags');
             Route::post('auto-tags', [Backend\Ranger\AutoTagController::class, 'store'])->name('auto-tags.store');

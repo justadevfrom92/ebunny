@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
+use App\Models\ShopOrder;
 use App\Models\ShopProduct;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -34,9 +35,28 @@ class ShopController extends Controller
 
         return view('frontend.shop.show', [
             'p' => $p, 'cats' => config('shop.categories'), 'details' => config('shop.details.'.$p['cat']), 'breakdown' => $breakdown,
+            'together' => self::boughtWith($p['sku'], $all),
             'related' => $all->where('cat', $p['cat'])->where('slug', '!=', $p['slug'])->take(4)
                 ->concat($all->where('cat', '!=', $p['cat'])->where('badge', '!=', null)->take(4))->take(4),
         ]);
+    }
+
+    /** Products most often in the same order as $sku (at least 2 such orders), in stock, top 4. */
+    public static function boughtWith(string $sku, Collection $all): Collection
+    {
+        $counts = [];
+        foreach (ShopOrder::where('status', '!=', 'Canceled')->pluck('items') as $items) {
+            $skus = collect($items)->pluck('sku')->unique();
+            if ($skus->contains($sku)) {
+                foreach ($skus->reject(fn ($s) => $s === $sku) as $s) {
+                    $counts[$s] = ($counts[$s] ?? 0) + 1;
+                }
+            }
+        }
+        arsort($counts);
+        $bySku = $all->keyBy('sku');
+
+        return collect($counts)->filter(fn ($n) => $n >= 2)->keys()->map(fn ($s) => $bySku->get($s))->filter(fn ($p) => $p && $p['stock'])->take(4)->values();
     }
 
     public function index(Request $request): View
@@ -72,6 +92,8 @@ class ShopController extends Controller
             'name' => $list->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE),
             default => $list->sortBy([[fn ($p) => $p['badge'] ? 0 : 1, 'asc'], ['order', 'asc']]),
         };
+        // Out-of-stock items always go to the end, keeping the chosen order within each group
+        $list = $list->values()->sortBy(fn ($p, $i) => [$p['stock'] ? 0 : 1, $i]);
         $per = (int) ($f['per'] ?? 12);
         $page = max(1, $request->integer('page', 1));
         $items = new LengthAwarePaginator($list->values()->forPage($page, $per), $list->count(), $per, $page, ['path' => route('shop'), 'query' => $request->except('page')]);

@@ -15,6 +15,8 @@
             <label for="price">Price ($)</label><input id="price" type="number" step="0.01" min="0" name="price" required value="{{ old('price', $p->price) }}">
             <label for="was">Was ($, for a sale)</label><input id="was" type="number" step="0.01" min="0" name="was" value="{{ old('was', $p->was) }}" placeholder="leave empty if not on sale">
             <label for="stars">Rewards stars earned</label><input id="stars" type="number" min="0" name="stars" required value="{{ old('stars', $p->stars ?? 0) }}">
+            <label for="limit_per_account">Limit per account</label><div><input id="limit_per_account" type="number" min="1" max="100" name="limit_per_account" value="{{ old('limit_per_account', $p->limit_per_account) }}" placeholder="no limit">
+                <p class="help">Most of this product one account can buy, counting its past orders (canceled orders don't count). Leave empty for no limit.</p></div>
             <label for="badge">Badge</label><input id="badge" name="badge" maxlength="40" value="{{ old('badge', $p->badge) }}" placeholder="e.g. Best Seller">
             <label for="icon">Picture</label><select id="icon" name="icon">@foreach (\App\Models\ShopProduct::ICONS as $i)<option @selected(old('icon', $p->icon) === $i)>{{ $i }}</option>@endforeach</select>
             <label for="blurb">Description</label><textarea id="blurb" name="blurb" maxlength="300" style="min-height:70px">{{ old('blurb', $p->blurb) }}</textarea>

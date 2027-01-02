@@ -17,6 +17,18 @@ class PageComponent extends Model
         return ['vars' => 'array'];
     }
 
+    /** Adding, changing or removing a component counts as editing its page. */
+    protected static function booted(): void
+    {
+        $touch = function (PageComponent $c) {
+            if (auth()->check() && $c->page_id) {
+                Page::whereKey($c->page_id)->update(['updated_at' => now(), 'updated_by' => auth()->id()]);
+            }
+        };
+        static::saved($touch);
+        static::deleted($touch);
+    }
+
     public function page(): BelongsTo
     {
         return $this->belongsTo(Page::class);

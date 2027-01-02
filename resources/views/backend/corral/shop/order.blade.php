@@ -11,6 +11,7 @@
 @section('content')
     @include('backend.partials.page-head', ['title' => 'Order '.$o->number, 'sub' => 'Order #'.$o->id.' · placed '.$o->created_at->format('n/j/Y g:i A').' '.($o->placedBy ? 'by '.e($o->placedBy->name).' (by phone)' : 'by the customer in My Account'),
         'actions' => ($fromAccount ? '<a class="btn ghost btn-back" href="'.route('corral.customers.show', $o->customer).'#shop">Back to Account</a>' : '<a class="btn ghost btn-back" href="'.route('corral.shop.orders').'">Back to Product Orders</a>')
+            .'<a class="btn ghost" href="'.route('corral.shop.orders.invoice', $o).'" target="_blank" rel="noopener">Invoice (PDF)</a>'
             .($o->customer ? '<a class="btn ghost" href="'.route('corral.customers.shop', $o->customer).'">New Order for This Customer</a>' : '')])
 
     <div style="display:flex;flex-direction:column;gap:20px">
@@ -27,13 +28,16 @@
                 <tr><td><b>{{ $i['name'] }}</b><div class="help mono">{{ $i['sku'] }}</div></td><td class="num">{{ $i['qty'] }}</td><td class="num">${{ number_format($i['price'], 2) }}</td>
                     <td class="num">${{ number_format($i['line'], 2) }}{{ ! empty($i['monthly']) ? '/mo' : '' }}</td><td class="num">{{ number_format($i['stars']) }}</td></tr>
             @endforeach</tbody>
-            <tfoot><tr><td colspan="3" class="num">Subtotal</td><td class="num">${{ number_format($o->subtotal, 2) }}</td><td></td></tr><tr><td colspan="3" class="num">Tax</td><td class="num">${{ number_format($o->tax, 2) }}</td><td></td></tr>
+            <tfoot><tr><td colspan="3" class="num">Subtotal</td><td class="num">${{ number_format($o->subtotal, 2) }}</td><td></td></tr>@foreach ($o->bundles ?? [] as $b)<tr><td colspan="3" class="num">Bundle: {{ $b['name'] }}</td><td class="num">−${{ number_format($b['savings'], 2) }}</td><td></td></tr>@endforeach<tr><td colspan="3" class="num">Tax</td><td class="num">${{ number_format($o->tax, 2) }}</td><td></td></tr>
                 <tr><td colspan="3" class="num"><b>Total today</b></td><td class="num"><b>${{ number_format($o->total, 2) }}</b></td><td></td></tr></tfoot>
         </table></div></div>
 
         <div class="panel"><div class="panel-head"><h2>Customer & Shipping</h2></div><div class="panel-body"><dl class="kv">
             <dt>Account</dt><dd>@if ($o->customer)@include('backend.partials.account-link', ['c' => $o->customer]) {{ $o->customer->name }}@else — @endif</dd>
             <dt>Ship To</dt><dd>{{ $o->ship_to['name'] ?? '' }}, {{ $o->ship_to['street'] ?? '' }}, {{ $o->ship_to['city'] ?? '' }}, {{ $o->ship_to['state'] ?? 'TX' }} {{ $o->ship_to['zip'] ?? '' }}</dd>
+            <dt>Shipped</dt><dd>{{ $o->shipped_at?->format('n/j/Y g:i A') ?? '—' }}</dd>
+            <dt>Delivered</dt><dd>{{ $o->delivered_at?->format('n/j/Y g:i A') ?? '—' }}</dd>
+            @if ($o->arrival_asked_at)<dt>Did It Arrive?</dt><dd>Asked {{ $o->arrival_asked_at->format('n/j/Y') }}: {{ ['yes' => 'Yes', 'no' => 'No, it didn\'t arrive'][$o->arrival_answer] ?? 'no answer yet' }}</dd>@endif
             <dt>Paid With</dt><dd>{{ $o->pay_with === 'bill' ? 'Added to the next electricity bill' : 'Card '.($o->method ? $o->method->type.' •••• '.$o->method->last4 : '') }}</dd>
         </dl></div></div>
 

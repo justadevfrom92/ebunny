@@ -39,7 +39,7 @@ class PageController extends Controller
     public function index(Request $request): View
     {
         $site = $this->site($request);
-        $pages = $site->pages()->with('template')->withCount('components')->orderBy('path')->get();
+        $pages = $site->pages()->with(['template', 'updatedBy'])->withCount('components')->orderBy('path')->get();
 
         // Per page: views in the last 7 days, visitors on it now, and admins editing it
         $ids = $site->pages()->pluck('id');

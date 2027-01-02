@@ -23,6 +23,6 @@ class ShopProduct extends Model
     public function toShop(): array
     {
         return ['sku' => $this->sku, 'name' => $this->name, 'cat' => $this->cat, 'price' => $this->price, 'was' => $this->was, 'rating' => $this->rating, 'reviews' => $this->reviews,
-            'stars' => $this->stars, 'stock' => $this->stock, 'badge' => $this->badge, 'icon' => $this->icon, 'blurb' => $this->blurb, 'order' => $this->position, 'slug' => strtolower($this->sku)];
+            'stars' => $this->stars, 'stock' => $this->stock, 'limit' => $this->limit_per_account, 'badge' => $this->badge, 'icon' => $this->icon, 'blurb' => $this->blurb, 'order' => $this->position, 'slug' => strtolower($this->sku)];
     }
 }

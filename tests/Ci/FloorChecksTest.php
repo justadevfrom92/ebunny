@@ -178,7 +178,7 @@ class FloorChecksTest extends TestCase
     public function test_a_missed_job_is_shown_and_sheriff_is_told_once(): void
     {
         JobRun::query()->delete();
-        JobRun::create(['command' => 'et:sitemap', 'status' => 'OK', 'started_at' => now()->subDays(3), 'finished_at' => now()->subDays(3)]);
+        JobRun::create(['command' => 'et:sitemap', 'status' => 'OK', 'started_at' => now()->subDays(8), 'finished_at' => now()->subDays(8)]);   // weekly job: 8 days ago is always a missed run
         $this->assertTrue(MissedJobs::all()->has('et:sitemap'));
         Artisan::call('et:missed-jobs');
         Artisan::call('et:missed-jobs');

@@ -47,6 +47,7 @@ class OpsRoundTwoRefusedTest extends TestCase
     {
         $c = $this->demo();
         $c->forceFill(['bill_due_day' => null, 'due_date' => today()->addDay(), 'autopay_days_before' => 0])->saveQuietly();
+        config(['billing.autopay_skip_min_days' => 5]);   // a weekend due date moves to Monday, so leave room for it
         $this->actingAs($c, 'customer')->post(route('myaccount.autopay-skip'))->assertSessionHasErrors('skip');
         $this->assertNull($c->fresh()->autopay_skip_due);
     }

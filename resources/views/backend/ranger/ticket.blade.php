@@ -9,9 +9,15 @@
         $owner = $t->assigned_to === $me->id;
         $joined = $t->watchers->contains('id', $me->id);
         $canWork = ! $t->assigned_to || $owner || $joined || $manager;
+        // A Lead's lock: only they can reply until they unlock it
+        $lockedByOther = $t->locked_by && $t->locked_by !== $me->id;
+        $canLock = ($me->isLead() || $manager) && ! $t->isDone() && (! $t->locked_by || ! $lockedByOther || $me->isLead());
         [$sLabel, $sTone] = \App\Models\SupportTicket::STATUSES[$t->status];
         $team = fn ($uid) => isset($agentOf[$uid]) ? \App\Models\RangerAgent::TEAMS[$agentOf[$uid]->team] : null;
         $actions = '';
+        if ($canLock) {
+            $actions .= '<form method="post" action="'.route('ranger.tickets.lock', $t).'" class="inline">'.csrf_field().'<button class="btn ghost">'.($t->locked_by ? 'Unlock Replies' : 'Lock Replies').'</button></form>';
+        }
         if ($manager && ! $owner) {
             $actions .= '<form method="post" action="'.route('ranger.tickets.take-over', $t).'" class="inline" data-confirm="Take over '.$t->number().'?|It becomes yours'.($t->assignee ? '; '.e($t->assignee->name).' stays on it as a watcher' : '').'.|Take Over">'.csrf_field().'<button class="btn cyan">Take Over</button></form>';
             if (! $joined && $t->assigned_to) {
@@ -95,7 +101,10 @@
                 </div>
             </div>
 
-            @if ($canWork)
+            @if ($t->locked_by)
+                <div class="alert {{ $lockedByOther ? 'bad' : 'info' }}" id="ticket-lock"><b>Replies locked by {{ $t->locker?->name ?? 'a Lead' }}</b> on {{ $t->locked_at?->format('n/j/Y g:i A') }}. {{ $lockedByOther ? 'Only they can reply to the customer. Notes still work.' : 'Only you can reply until you unlock it.' }}</div>
+            @endif
+            @if ($canWork && ! $lockedByOther)
                 <form method="post" action="{{ route('ranger.tickets.reply', $t) }}" class="panel rt-reply">@csrf
                     <div class="panel-head"><h2>Reply to the Customer</h2></div>
                     <div class="panel-body" style="display:flex;flex-direction:column;gap:12px">
@@ -122,7 +131,7 @@
                         <div><button class="btn cyan">Save</button> <span class="help">Messages and emails reach the customer; call notes stay with the team.</span></div>
                     </div>
                 </form>
-            @else
+            @elseif (! $lockedByOther)
                 <div class="alert info"><b>{{ $t->assignee?->name }} has this ticket.</b> A manager can join you in or take it over.</div>
             @endif
 

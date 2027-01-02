@@ -17,7 +17,7 @@ class CustomerText
     public static function get(Customer $c, string $key, array $params = []): string
     {
         $lang = self::lang($c);
-        $params += ['name' => $c->first_name ?: trans('customer.there', [], $lang)];
+        $params += ['name' => $c->first_name ?: trans('customer.there', [], $lang), 'brand' => config('brand.name')];
 
         return trim(preg_replace('/\s+([,.:])/', '$1', trans('customer.'.$key, $params, $lang)));
     }

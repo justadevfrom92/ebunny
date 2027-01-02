@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\PaymentMethod;
+use App\Models\ShopCart;
 use App\Models\ShopOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -33,6 +34,7 @@ class ShopCartTest extends TestCase
         // Checkout is in My Account
         $this->get('/myaccount/checkout')->assertRedirect('/myaccount/login');
         $c = Customer::where('username', 'demo.customer')->firstOrFail();
+        ShopCart::where('customer_id', $c->id)->delete();   // the sample data leaves items in this account's cart; the signed-out cart moves onto it
         $this->post(route('myaccount.login.test', $c));
         $this->get('/myaccount/checkout')->assertOk()->assertSee('Place Order')->assertSee('Add $702.54 to my next electricity bill')->assertSee('Cart &amp; Checkout (2)', false);
         $this->post('/myaccount/checkout', ['pay_with' => 'bill', 'ship' => 'other'])->assertSessionHasErrors(['street', 'city', 'zip', 'agree']);

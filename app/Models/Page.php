@@ -18,6 +18,21 @@ class Page extends Model
         return ['no_index' => 'boolean', 'canonical' => 'boolean', 'hard_cache' => 'boolean', 'publish_at' => 'datetime', 'reviewed_at' => 'datetime'];
     }
 
+    /** Who saved it last (List Pages shows them with the date). */
+    protected static function booted(): void
+    {
+        static::saving(function (Page $p) {
+            if (auth()->check() && $p->isDirty()) {
+                $p->updated_by = auth()->id();
+            }
+        });
+    }
+
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
     public function template(): BelongsTo
     {
         return $this->belongsTo(Template::class);

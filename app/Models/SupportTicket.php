@@ -26,7 +26,7 @@ class SupportTicket extends Model
 
     protected function casts(): array
     {
-        return ['tags' => 'array', 'first_response_at' => 'datetime', 'solved_at' => 'datetime', 'rated_at' => 'datetime', 'rating_asked_at' => 'datetime', 'escalated_at' => 'datetime', 'auto_assigned_at' => 'datetime', 'auto_closed_at' => 'datetime', 'last_activity_at' => 'datetime', 'manager_requested_at' => 'datetime'];
+        return ['tags' => 'array', 'first_response_at' => 'datetime', 'solved_at' => 'datetime', 'rated_at' => 'datetime', 'rating_asked_at' => 'datetime', 'escalated_at' => 'datetime', 'auto_assigned_at' => 'datetime', 'auto_closed_at' => 'datetime', 'last_activity_at' => 'datetime', 'manager_requested_at' => 'datetime', 'locked_at' => 'datetime'];
     }
 
     public function number(): string
@@ -37,6 +37,12 @@ class SupportTicket extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /** The Lead who locked replies (only they can reply), if any. */
+    public function locker(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'locked_by');
     }
 
     public function assignee(): BelongsTo

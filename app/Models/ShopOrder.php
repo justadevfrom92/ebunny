@@ -12,7 +12,8 @@ class ShopOrder extends Model
 
     protected function casts(): array
     {
-        return ['items' => 'array', 'ship_to' => 'array', 'subtotal' => 'decimal:2', 'tax' => 'decimal:2', 'shipping' => 'decimal:2', 'total' => 'decimal:2', 'monthly' => 'decimal:2'];
+        return ['items' => 'array', 'ship_to' => 'array', 'subtotal' => 'decimal:2', 'tax' => 'decimal:2', 'shipping' => 'decimal:2', 'total' => 'decimal:2', 'monthly' => 'decimal:2', 'discount' => 'decimal:2', 'bundles' => 'array',
+            'shipped_at' => 'datetime', 'delivered_at' => 'datetime', 'unshipped_alerted_at' => 'datetime', 'arrival_asked_at' => 'datetime', 'arrival_answered_at' => 'datetime'];
     }
 
     public function getRouteKeyName(): string
@@ -29,6 +30,12 @@ class ShopOrder extends Model
     public function placedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'placed_by');
+    }
+
+    /** Still on its way: placed or shipped, not delivered or canceled. */
+    public function isOpen(): bool
+    {
+        return in_array($this->status, ['Placed', 'Shipped'], true);
     }
 
     public function method(): BelongsTo

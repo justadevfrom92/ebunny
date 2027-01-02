@@ -41,6 +41,7 @@
           <tr><th>Warranty</th><td>{{ $details['warranty'] }}</td></tr>
           <tr><th>Delivery</th><td>{{ $details['delivery'] }}</td></tr>
           <tr><th>Availability</th><td>{{ $p['stock'] ? 'In stock' : 'Out of stock' }}</td></tr>
+          @if ($p['limit'])<tr><th>Limit</th><td>{{ $p['limit'] }} per account</td></tr>@endif
         </tbody></table>
       </section>
       <section class="co-card" id="reviews"><h2>Ratings</h2>
@@ -52,6 +53,10 @@
       </section>
     </div>
 
+    @if ($together->isNotEmpty())
+      <h2 class="pd-related">Often bought with</h2>
+      <div class="shop-cards">@foreach ($together as $r)@include('frontend.shop._card', ['p' => $r])@endforeach</div>
+    @endif
     @if ($related->isNotEmpty())
       <h2 class="pd-related">You might also like</h2>
       <div class="shop-cards">@foreach ($related as $r)@include('frontend.shop._card', ['p' => $r])@endforeach</div>

@@ -56,6 +56,7 @@ class AdminNotification extends Model
         'lead_digest' => ['Lead morning digest', 'Leads: one email each weekday morning with what\'s waiting on Leads', '🌅'],
         'promo_ending' => ['Promo codes ending', 'A promo code ends in 7 days (Caboose)', '🏷'],
         'policy' => ['Policy updates', 'A policy change was posted for you to read', '📜'],
+        'shop_orders' => ['Shop order problems', 'Corral: a Shop order hasn\'t shipped in 5 days, or a customer says it never arrived', '📦'],
         'on_call' => ['On-call alerts', 'You\'re on call and a system alert came in after hours (Sheriff)', '📟'],
     ];
 
